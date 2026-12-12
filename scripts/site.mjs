@@ -65,7 +65,6 @@ h2{font-size:24px;margin:4px 0 14px}
 </style></head>
 <body>
 <header class="top"><div class="in">
-  <nav class="nav"><a class="btn" href="https://toodataa-ai.github.io/train-timer/">← あそびタイマー に もどる</a></nav>
   <h1>🚆 こども てつどうずかん</h1>
   <p>みたい でんしゃを タッチしてね！</p>
 </div></header>
@@ -109,7 +108,7 @@ main{max-width:1080px;margin:auto;padding:16px 12px}
 </style></head>
 <body>
 <header class="top"><div class="in">
-  <nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a><a class="btn" href="https://toodataa-ai.github.io/train-timer/">あそびタイマー</a></nav>
+  <nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav>
   <div class="kana" id="kana"></div>
   <div class="off" id="off"></div>
 </div></header>

@@ -57,9 +57,9 @@ test('一覧の各カードから閲覧ページへ、閲覧ページから実�
   }
 });
 
-test('図鑑からあそびタイマーへ行ける', () => {
-  assert.ok(read('index.html').includes('href="https://toodataa-ai.github.io/train-timer/"'));
-  assert.ok(read('viewer.html').includes('href="https://toodataa-ai.github.io/train-timer/"'));
+test('図鑑にタイマーへ戻るリンクは置かない（利用者の指定）', () => {
+  assert.ok(!read('index.html').includes('train-timer'));
+  assert.ok(!read('viewer.html').includes('train-timer'));
   assert.ok(read('viewer.html').includes('href="./"'));
 });
 
