@@ -90,3 +90,27 @@ test('新幹線チェックシートのPDFが実在し、一覧からリンク�
   assert.ok(read('index.html').includes('href="sheets/shinkansen-sheet.pdf"'));
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/shinkansen-sheet.pdf</loc>'));
 });
+
+test('アクセス計測（GoatCounter）のタグが一覧・車両ページ・出典ページにあり、転送ページにはない', () => {
+  const tag = 'data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"';
+  const pages = ['index.html', 'credits.html', ...data.trains.map((t) => `train/${t.slug}.html`)];
+  for (const f of pages) assert.ok(read(f).includes(tag), `${f}: 計測タグがない`);
+  assert.ok(!read('viewer.html').includes('goatcounter'));
+  assert.match(read('credits.html'), /アクセス数）を GoatCounter で数えています/);
+});
+
+test('?me=1 で開くとこの端末を除外に設定し、付けなくても設定は消えず、保存が使えなくても落ちない', () => {
+  const vm = require('node:vm');
+  const html = read('index.html');
+  const snippet = html.match(/<script>(try\{if\(\/\[\?&\]me=1[^<]*)<\/script>/)[1];
+  const run = (search, ls) => vm.runInNewContext(snippet, { location: { search }, localStorage: ls });
+  const mk = () => { const m = new Map(); return { m, setItem: (k, v) => m.set(k, v), getItem: (k) => (m.has(k) ? m.get(k) : null) }; };
+  for (const q of ['?me=1', '?a=1&me=1', '?me=1&a=1']) { const ls = mk(); run(q, ls); assert.equal(ls.getItem('skipgc'), 't', q); }
+  for (const q of ['', '?a=1', '?me=10', '?name=1']) { const ls = mk(); run(q, ls); assert.equal(ls.getItem('skipgc'), null, q); }
+  const ls = mk(); ls.setItem('skipgc', 't'); run('', ls); assert.equal(ls.getItem('skipgc'), 't');   // 付けない表示でも除外は続く
+  assert.doesNotThrow(() => vm.runInNewContext(snippet, { location: { search: '?me=1' }, get localStorage() { throw new Error('denied'); } }));
+});
+
+test('Google の確認タグは一覧に残っている（計測タグを足したあとも）', () => {
+  assert.ok(read('index.html').includes('google-site-verification'));
+});

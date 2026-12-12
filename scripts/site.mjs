@@ -46,6 +46,13 @@ const card = (t) => `
   </span>
 </a>`;
 
+// アクセス計測（GoatCounter。利用者が登録したサイトコード kodomo-zukan）。
+// URL に ?me=1 が付いて開かれたら、この端末の localStorage に skipgc=t を保存して以後の表示を数えない
+// （count.js が読み込み時にこの値を見て送信を止める。#toggle-goatcounter の切り替えもそのまま使える）。
+// 保存が使えない端末でもエラーにしない。viewer.html（転送だけのページ）には入れない。
+const GOATCOUNTER = `<script>try{if(/[?&]me=1(&|$)/.test(location.search))localStorage.setItem('skipgc','t')}catch(e){}</script>
+<script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+`;
 const SITE = 'https://toodataa-ai.github.io/kodomo-zukan/';
 const plain = (s) => String(s ?? '').replace(/\[([^\[\]|]+)\|[^\[\]|]+\]/g, '$1').replace(/\*\*|~~/g, '');
 const photoMap = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'sources/photos.json'), 'utf8')).map((p) => [p.id, p]));
@@ -87,7 +94,8 @@ h2{font-size:22px;margin:22px 0 10px}
 .line{display:flex;align-items:center;justify-content:center;min-height:56px;margin:12px 0 4px;padding:10px;border-radius:16px;background:#06c755;color:#fff;font-size:19px;font-weight:900;text-decoration:none}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pager .btn{color:var(--d);background:#fff}
-</style></head>
+</style>
+${GOATCOUNTER}</head>
 <body style="--c:${t.color.line};--d:${t.color.dark}">
 <header class="top" style="background:var(--d)"><div class="in">
   <nav class="nav"><a class="btn" href="../">← ずかんの いちらん</a></nav>
@@ -154,7 +162,8 @@ h2{font-size:24px;margin:4px 0 14px}
 .sheet small{font-size:15px;color:#4c5d52}
 .sheet .ic{font-size:40px}
 .go{display:block;margin-top:12px;padding:14px;border-radius:14px;background:var(--d);color:#fff;text-align:center;font-weight:900;font-size:21px}
-</style></head>
+</style>
+${GOATCOUNTER}</head>
 <body>
 <header class="top"><div class="in">
   <h1>🚆 こども てつどうずかん</h1>
@@ -182,10 +191,12 @@ const credits = `<!doctype html>
 <style>${COMMON_CSS}
 main{max-width:800px;margin:auto;padding:16px}
 li{margin:0 0 14px;line-height:1.7;overflow-wrap:anywhere}
-</style></head>
+</style>
+${GOATCOUNTER}</head>
 <body>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>写真の出典</h1></div></header>
 <main>
+<p>このサイトは、見られた回数（アクセス数）を GoatCounter で数えています。クッキーは使わず、見た人が誰かは分かりません。</p>
 <p>写真は Wikimedia Commons で公開されているものを、下の加工をして使っています。</p>
 ${data.trains.map((t) => `<h2 id="${esc(t.slug)}">No.${esc(t.no)}　${esc(t.name)}</h2>
 <ul>${photos.filter((p) => p.train === t.slug).map(photoItem).join('\n')}</ul>`).join('\n')}
