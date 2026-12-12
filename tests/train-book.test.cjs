@@ -141,5 +141,9 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
   assert.ok(html.includes('data-goatcounter='));
   assert.ok(read('index.html').includes('href="ouchi.html"'));
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/ouchi.html</loc>'));
-  for (const t of data.trains) assert.ok(!read(`train/${t.slug}.html`).includes('ouchi.html'), '車両ページから直接リンクしない');
+  for (const t of data.trains) {
+    const h = read(`train/${t.slug}.html`);
+    assert.ok(h.includes('href="../ouchi.html"') && h.includes('PR（広告をふくむ）'), '車両ページからは PR 表示つきで おうちの人へ ページに入る');
+    assert.ok(!h.includes('rakuten'), '車両ページに広告リンクそのものは置かない');
+  }
 });
