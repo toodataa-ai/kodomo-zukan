@@ -114,3 +114,32 @@ test('?me=1 で開くとこの端末を除外に設定し、付けなくても�
 test('Google の確認タグは一覧に残っている（計測タグを足したあとも）', () => {
   assert.ok(read('index.html').includes('google-site-verification'));
 });
+
+test('スタンプ帳のPDFが実在し、全車両ぶんのページ数で、一覧からリンクされ、sitemapに載っている', () => {
+  const pdf = fs.readFileSync(path.join(book, 'sheets/stamp-book.pdf'));
+  assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
+  const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  assert.equal(pages, Math.ceil(data.trains.length / 14));
+  assert.ok(read('index.html').includes('href="sheets/stamp-book.pdf"'));
+  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/stamp-book.pdf</loc>'));
+});
+
+test('おうちの人へページ: PR表記が一番上、広告リンクは属性つき・URLは data/ouchi.json と同じ、LINEボタンなし', () => {
+  const html = read('ouchi.html');
+  const ouchi = JSON.parse(read('data/ouchi.json'));
+  assert.equal(ouchi.items.length, 3);
+  assert.ok(html.indexOf('PR：このページには楽天アフィリエイトの広告リンクがあります') < html.indexOf('<ul>'));
+  const links = [...html.matchAll(/<a href="(https:\/\/hb\.afl\.rakuten\.co\.jp\/[^"]+)"([^>]*)>/g)];
+  assert.equal(links.length, 3);
+  links.forEach((m, i) => {
+    assert.equal(m[1].replace(/&amp;/g, '&'), ouchi.items[i].url);
+    assert.ok(m[2].includes('rel="sponsored nofollow noopener"') && m[2].includes('target="_blank"'));
+  });
+  assert.ok(!/<img/.test(html), '商品画像は載せない');
+  assert.ok(!/line\.me|LINEで送る/.test(html));
+  assert.ok(!/円|レビュー|件/.test(html.replace(/<style>[\s\S]*?<\/style>/, '')), '価格・レビュー件数は書かない');
+  assert.ok(html.includes('data-goatcounter='));
+  assert.ok(read('index.html').includes('href="ouchi.html"'));
+  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/ouchi.html</loc>'));
+  for (const t of data.trains) assert.ok(!read(`train/${t.slug}.html`).includes('ouchi.html'), '車両ページから直接リンクしない');
+});

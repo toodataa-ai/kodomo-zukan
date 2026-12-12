@@ -15,27 +15,14 @@
 - 数字を見るURL: https://kodomo-zukan.goatcounter.com/ （利用者がログインして見る）。ホーム画面に置くURLは https://toodataa-ai.github.io/kodomo-zukan/?me=1
 - X・LINE などのアプリ内ブラウザは保存が別になるので、?me=1 で開いても本人の表示が数えられることがある。
 
-## 乗ったよ！スタンプ帳（2026-12-13 利用者が選択）
-- data/trains.json の全車両を並べ、乗ったら丸を付ける欄がある印刷用 A4 PDF を作る。ふりがな付き。
-- 写真を使う場合はライセンスとクレジットを紙面に入れる。
-- 一覧ページからリンクする（scripts/site.mjs）。車両が増えたら再生成できる形にする。
-- できた紙面を画像で利用者に見せ、OKをもらってから公開する。
+## 完了（2026-12-13）スタンプ帳
+- sheets/stamp-book.pdf（A4たて・全車両・14マス/ページ）。生成は `node scripts/stamp.mjs`（車両を data/trains.json に足して再実行、続けて `node scripts/site.mjs`）。
+- 各マスに写真・No.・よみがな・正式名（ふりがな）・作者とライセンス・「のった！」の丸。一覧ページの下からリンク、sitemap にも掲載。
+- 利用者が画像でOK済み。
 
-## 「おうちの人へ」ページ（楽天アフィリエイト、2026-12-13 利用者が選択）
-楽天のサイト情報には https://toodataa-ai.github.io/kodomo-zukan/ を登録済み。
+## 完了（2026-12-13）「おうちの人へ」ページ
+- ouchi.html（scripts/site.mjs が data/ouchi.json から作る）。一覧ページの一番下の「おうちの人へ」からリンク。一番上にPR表記。リンクURLは data/ouchi.json（元の文字列そのまま）。
+- 未確認: スケーター お弁当箱のプラレール柄の有無（楽天ページがこの環境から読めない）。ページには「柄をえらぶページ」とだけ書いている。
+- 一覧のフッターの「広告はありません」は「広告リンクがあるのは おうちの人へ ページだけ」に変更。
+- 利用者が画像でOK済み。
 
-- scripts/site.mjs で ouchi.html を作り、一覧ページの一番下から「おうちの人へ」でリンクする。車両ページからは直接リンクを置かない。
-- ページの一番上に「PR：このページには楽天アフィリエイトの広告リンクがあります」と分かりやすく書く。
-- テキストリンクだけにする（商品画像は転載しない）。価格・レビュー件数は書かない。使った感想のような書き方はしない。
-- リンクには rel="sponsored nofollow noopener" と target="_blank" を付ける。URLは下の文字列を一字も変えない。
-- このページには「LINEで送る」を付けない。sitemap と計測タグは他のページと同じ扱い。tests を追加する。
-- できたページを画像で利用者に見せ、OKをもらってから公開する。
-
-1. 図鑑「でんしゃのずかん」（コドモエのずかん。絵の図鑑）
-https://hb.afl.rakuten.co.jp/ichiba/5ad0c0e6.e91d5f5e.5ad0c0ec.31500381/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fbook%2F14773066%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9
-
-2. プラレール ベストセレクションセット（対象年齢3歳以上と書く）
-https://hb.afl.rakuten.co.jp/ichiba/5ad0bb10.52706803.5ad0bb11.7020118d/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fshaddy%2F001678089%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9
-
-3. スケーターのお弁当箱 360ml（柄を選ぶページ。プラレール柄があるか確認し、なければ利用者に知らせる）
-https://hb.afl.rakuten.co.jp/ichiba/5ad0c20d.fec7f726.5ad0c20e.2b845c32/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fsime-fabric%2Fsf-qaf2ba%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9
