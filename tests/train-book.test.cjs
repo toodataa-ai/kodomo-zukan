@@ -71,3 +71,7 @@ test('写真の出典ページに全写真の元ページがあり、一覧と�
   assert.ok(read('index.html').includes('href="credits.html"'));
   assert.ok(read('train/yamanote.html').includes('href="../credits.html#'));
 });
+
+test('Search Console の所有権確認タグは消さない', () => {
+  assert.ok(read('index.html').includes('name="google-site-verification" content="3RHEWF7nqgOqViTkXZYH47cWRAKXhCx9xtWkesnp4hw"'));
+});
