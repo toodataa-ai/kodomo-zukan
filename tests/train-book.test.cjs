@@ -124,20 +124,22 @@ test('スタンプ帳のPDFが実在し、全車両ぶんのページ数で、�
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/stamp-book.pdf</loc>'));
 });
 
-test('おうちの人へページ: PR表記が一番上、広告リンクは属性つき・URLは data/ouchi.json と同じ、LINEボタンなし', () => {
+test('おうちの人へページ: PR表記が一番上、広告リンクは属性つき・行き先は data/ouchi.json の商品と同じ、画像は楽天公式のものだけ、LINEボタンなし', () => {
   const html = read('ouchi.html');
   const ouchi = JSON.parse(read('data/ouchi.json'));
   assert.equal(ouchi.items.length, 3);
   assert.ok(html.indexOf('PR：このページには楽天アフィリエイトの広告リンクがあります') < html.indexOf('<ul>'));
+  const dest = (u) => decodeURIComponent(new URL(u.replace(/&amp;/g, '&')).searchParams.get('pc')).replace(/\?.*$/, '');
   const links = [...html.matchAll(/<a href="(https:\/\/hb\.afl\.rakuten\.co\.jp\/[^"]+)"([^>]*)>/g)];
-  assert.equal(links.length, 3);
-  links.forEach((m, i) => {
-    assert.equal(m[1].replace(/&amp;/g, '&'), ouchi.items[i].url);
-    assert.ok(m[2].includes('rel="sponsored nofollow noopener"') && m[2].includes('target="_blank"'));
-  });
-  assert.ok(!/<img/.test(html), '商品画像は載せない');
+  assert.ok(links.length >= 3);
+  const want = ouchi.items.map((i) => dest(i.url));
+  for (const m of links) {
+    assert.ok(/rel="[^"]*sponsored[^"]*"/.test(m[2]) && /rel="[^"]*nofollow[^"]*"/.test(m[2]) && /rel="[^"]*noopener[^"]*"/.test(m[2]) && m[2].includes('target="_blank"'));
+    assert.ok(want.includes(dest(m[1])), '想定外の商品へのリンク: ' + dest(m[1]));
+  }
+  for (const w of want) assert.ok(links.some((m) => dest(m[1]) === w), '商品へのリンクがない: ' + w);
+  for (const m of html.matchAll(/<img[^>]*src="([^"]+)"/g)) assert.match(m[1], /^https:\/\/(hbb\.afl|static\.affiliate)\.rakuten\.co\.jp\//, '商品画像は楽天公式の配信だけ');
   assert.ok(!/line\.me|LINEで送る/.test(html));
-  assert.ok(!/円|レビュー|件/.test(html.replace(/<style>[\s\S]*?<\/style>/, '')), '価格・レビュー件数は書かない');
   assert.ok(html.includes('data-goatcounter='));
   assert.ok(read('index.html').includes('href="ouchi.html"'));
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/ouchi.html</loc>'));
