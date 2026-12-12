@@ -46,26 +46,28 @@ test('写真はすべてライセンスと作者の記録がある', () => {
   }
 });
 
-test('一覧の各カードから閲覧ページへ、閲覧ページから実物のPDFへ行ける', () => {
+test('一覧の各カードから車両ページへ、車両ページから実物のPDFへ行ける', () => {
   const index = read('index.html');
-  const viewer = read('viewer.html');
+  const sitemap = read('sitemap.xml');
   for (const t of data.trains) {
-    assert.ok(index.includes(`href="viewer.html?t=${t.slug}"`), `card ${t.slug}`);
+    const page = read(`train/${t.slug}.html`);
+    assert.ok(index.includes(`href="train/${t.slug}.html"`), `card ${t.slug}`);
     assert.ok(index.includes(`images/${t.slug}/card.jpg`), `photo ${t.slug}`);
-    assert.ok(index.includes('ずかんを みる'));
-    assert.ok(viewer.includes(`"pdf":"pdf/${t.pdf}"`), `pdf ${t.slug}`);
+    assert.ok(page.includes(`href="../pdf/${t.pdf}"`), `pdf ${t.slug}`);
+    assert.match(page, /<meta name="description" content="[^"]+">/);
+    assert.ok(!page.includes('train-timer'));
+    assert.ok(sitemap.includes(`train/${t.slug}.html</loc>`), `sitemap ${t.slug}`);
   }
 });
 
 test('図鑑にタイマーへ戻るリンクは置かない（利用者の指定）', () => {
   assert.ok(!read('index.html').includes('train-timer'));
-  assert.ok(!read('viewer.html').includes('train-timer'));
-  assert.ok(read('viewer.html').includes('href="./"'));
+  assert.ok(read('viewer.html').includes("'train/' + t + '.html'"));
 });
 
 test('写真の出典ページに全写真の元ページがあり、一覧と閲覧ページから行ける', () => {
   const credits = read('credits.html');
   for (const p of JSON.parse(read('sources/photos.json'))) assert.ok(credits.includes(`href="${p.page.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`), p.id);
   assert.ok(read('index.html').includes('href="credits.html"'));
-  assert.ok(read('viewer.html').includes('href="credits.html#'));
+  assert.ok(read('train/yamanote.html').includes('href="../credits.html#'));
 });

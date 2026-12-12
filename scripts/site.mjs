@@ -1,6 +1,6 @@
-// 図鑑サイト（index.html と viewer.html）を data/trains.json から作る。
+// 図鑑サイト（index.html・train/・sitemap.xml など）を data/trains.json から作る。
 // 使い方: node scripts/site.mjs   （PDF とプレビュー画像は先に scripts/build.mjs で作っておく）
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rb } from '../templates/page.mjs';
@@ -36,7 +36,7 @@ footer a{color:inherit}
 `;
 
 const card = (t) => `
-<a class="card" href="viewer.html?t=${esc(t.slug)}" style="--c:${t.color.line};--d:${t.color.dark}" aria-label="${esc(t.kana)}（${esc(t.official)}）の ずかんを みる">
+<a class="card" href="train/${t.slug}.html" style="--c:${t.color.line};--d:${t.color.dark}" aria-label="${esc(t.kana)}（${esc(t.official)}）の ずかんを みる">
   <span class="no">No.${esc(t.no)}</span>
   <img src="images/${esc(t.slug)}/card.jpg" alt="${esc(t.name)}の写真" width="800" height="533" loading="lazy">
   <span class="txt">
@@ -46,10 +46,95 @@ const card = (t) => `
   </span>
 </a>`;
 
+const SITE = 'https://toodataa-ai.github.io/kodomo-zukan/';
+const plain = (s) => String(s ?? '').replace(/\[([^\[\]|]+)\|[^\[\]|]+\]/g, '$1').replace(/\*\*|~~/g, '');
+const photoMap = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'sources/photos.json'), 'utf8')).map((p) => [p.id, p]));
+const metaTags = (title, desc, url, image) => `<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}${image}">
+<meta name="twitter:card" content="summary_large_image">`;
+
+// 車両ごとのページ（train/<slug>.html）。検索で見つけてもらえるよう、内容を HTML に直接書く
+function trainPage(t, i) {
+  const d = JSON.parse(readFileSync(join(ROOT, 'data/trains', `${t.slug}.json`), 'utf8'));
+  const n = data.trains.length;
+  const prev = data.trains[(i + n - 1) % n], next = data.trains[(i + 1) % n];
+  const title = `${t.name}の図鑑（ふりがなつき・PDF）｜こども てつどうずかん`;
+  const desc = `${t.name}（${t.company}）を、写真・路線図・ふりがなつきの解説で紹介する子ども向けの無料の電車図鑑です。印刷できるPDF（A4・2ページ）もあります。`;
+  const hp = photoMap[d.front.photo.id];
+  const rows = (list) => `<dl>${list.map((x) => `<div><dt>${rb(x.k)}</dt><dd>${rb(x.v)}</dd></div>`).join('')}</dl>`;
+  return `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+${metaTags(title, desc, `${SITE}train/${t.slug}.html`, `previews/${t.slug}-1.jpg`)}
+<style>${COMMON_CSS}
+.top h1{font-size:clamp(30px,7vw,48px);margin:12px 0 0;line-height:1.5}
+main{max-width:1080px;margin:auto;padding:16px 12px}
+.photo{width:100%;height:auto;border-radius:12px;display:block}
+.cap{font-size:13px;color:#4c5d52;line-height:2;margin:6px 2px 16px}
+.act{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:16px;background:var(--d);color:#fff;font-size:21px;font-weight:900;text-decoration:none}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:16px 0}
+dl div{background:#fff;border-left:8px solid var(--c);border-radius:10px;padding:8px 12px;line-height:2}
+dt{font-size:14px;color:#4c5d52}dd{margin:0;font-size:21px;font-weight:900}
+.page{margin:0 0 22px;background:#fff;border-radius:12px;overflow:hidden}
+.page img{display:block;width:100%;height:auto}
+h2{font-size:22px;margin:22px 0 10px}
+.pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pager .btn{color:var(--d);background:#fff}
+</style></head>
+<body style="--c:${t.color.line};--d:${t.color.dark}">
+<header class="top" style="background:var(--d)"><div class="in">
+  <nav class="nav"><a class="btn" href="../">← ずかんの いちらん</a></nav>
+  <h1>No.${esc(t.no)}　${esc(t.kana)}</h1>
+  <div>${officialRuby(t.name)}</div>
+</div></header>
+<main>
+<img class="photo" src="../images/${d.front.photo.id}" alt="${esc(t.name)}の写真">
+<p class="cap">${rb(d.front.photo.cap)}<br>写真：${esc(hp.author)}／${esc(hp.license)}（<a href="../credits.html#${t.slug}">出典</a>）</p>
+<a class="act" href="../pdf/${t.pdf}" target="_blank" rel="noopener">📖 PDFで ひらく</a>
+${rows(d.front.facts)}
+${rows(d.back.stats)}
+<h2>ずかんの ページ</h2>
+${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" target="_blank" rel="noopener"><img src="../previews/${t.slug}-${p}.jpg" width="1754" height="1240" loading="lazy" alt="${esc(t.name)}の図鑑 ${p}ページめ"></a></div>`).join('\n')}
+<nav class="pager"><a class="btn" href="${prev.slug}.html">← ${esc(prev.kana)}</a><a class="btn" href="../">いちらん</a><a class="btn" href="${next.slug}.html">${esc(next.kana)} →</a></nav>
+</main>
+<footer>調べた日：${esc(data.checkedAt)}。資料は図鑑の2ページめに載せています。</footer>
+</body></html>
+`;
+}
+mkdirSync(join(ROOT, 'train'), { recursive: true });
+data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html'];
+writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+
+// 以前の viewer.html?t=○○ は車両ページへ移す
+const viewer = `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>こども てつどうずかん</title>
+<script>
+const SLUGS = ${JSON.stringify(data.trains.map((t) => t.slug))};
+const t = new URLSearchParams(location.search).get('t') || location.hash.slice(1);
+location.replace(SLUGS.includes(t) ? 'train/' + t + '.html' : './');
+</script></head>
+<body><p><a href="./">ずかんの いちらん へ</a></p></body></html>
+`;
+
 const index = `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>こども てつどうずかん</title>
+<title>こども てつどうずかん｜無料の電車図鑑（ふりがな・路線図・PDF）</title>
+${metaTags('こども てつどうずかん', `電車と新幹線 ${data.trains.length}種類を、写真・路線図・ふりがなつきで紹介する子ども向けの無料図鑑。印刷できるPDFもあります。`, SITE, `previews/${data.trains[0].slug}-1.jpg`)}
 <style>${COMMON_CSS}
 main{max-width:1080px;margin:auto;padding:20px 14px 10px}
 h2{font-size:24px;margin:4px 0 14px}
@@ -80,71 +165,6 @@ h2{font-size:24px;margin:4px 0 14px}
 </body></html>
 `;
 
-const viewerData = data.trains.map((t) => ({
-  no: t.no, slug: t.slug, kana: t.kana, name: t.name, official: t.official,
-  officialRuby: officialRuby(t.official), pdf: `pdf/${t.pdf}`, line: t.color.line, dark: t.color.dark,
-}));
-
-const viewer = `<!doctype html>
-<html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>こども てつどうずかん</title>
-<style>${COMMON_CSS}
-.top{background:var(--d,#21382a)}
-.top .kana{font-size:clamp(30px,7vw,48px);font-weight:900;margin:12px 0 0;line-height:1.3}
-.top .off{font-size:17px;opacity:.95}
-main{max-width:1080px;margin:auto;padding:16px 12px}
-.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 8px}
-.act{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:12px;border-radius:16px;background:var(--d);color:#fff;font-size:21px;font-weight:900;text-decoration:none;border:0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.act.sub{background:#fff;color:var(--d);border:3px solid var(--d)}
-.hint{font-size:13px;color:#4c5d52;margin:6px 2px 16px;line-height:1.7}
-.page{margin:0 0 22px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);overflow:hidden}
-.page h2{margin:0;padding:8px 14px;font-size:18px;background:var(--c);color:#1b2b22}
-.page a{display:block}
-.page img{display:block;width:100%;height:auto}
-.pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.pager .btn{color:var(--d);background:#fff}
-.err{padding:30px;font-size:20px}
-</style></head>
-<body>
-<header class="top"><div class="in">
-  <nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav>
-  <div class="kana" id="kana"></div>
-  <div class="off" id="off"></div>
-</div></header>
-<main id="main">
-  <noscript><p class="err">ずかんの いちらん から PDF を ひらいてね。</p></noscript>
-</main>
-<footer id="foot"></footer>
-<script>
-const TRAINS = ${JSON.stringify(viewerData)};
-const q = new URLSearchParams(location.search).get('t') || location.hash.slice(1);
-const i = TRAINS.findIndex((t) => t.slug === q);
-const main = document.getElementById('main');
-if (i < 0) {
-  main.innerHTML = '<p class="err">でんしゃが みつかりません。<a href="./">いちらん に もどる</a></p>';
-} else {
-  const t = TRAINS[i];
-  document.title = t.kana + '（' + t.official + '）｜こども てつどうずかん';
-  document.body.style.setProperty('--c', t.line);
-  document.body.style.setProperty('--d', t.dark);
-  document.getElementById('kana').textContent = 'No.' + t.no + '　' + t.kana;
-  document.getElementById('off').innerHTML = t.officialRuby;
-  const prev = TRAINS[(i + TRAINS.length - 1) % TRAINS.length], next = TRAINS[(i + 1) % TRAINS.length];
-  main.innerHTML =
-    '<div class="acts">' +
-      '<a class="act" id="openPdf" href="' + t.pdf + '" target="_blank" rel="noopener">📖 PDFで ひらく</a>' +
-    '</div>' +
-    '<p class="hint">おうちの方へ：PDFは A4よこ・2ページです。ひらいたPDFは指で拡大できます。</p>' +
-    '<section class="page"><h2>1ページめ（おもて）</h2><a href="previews/' + t.slug + '-1.jpg" target="_blank" rel="noopener"><img src="previews/' + t.slug + '-1.jpg" width="1754" height="1240" alt="' + t.name + ' 図鑑 1ページめ"></a></section>' +
-    '<section class="page"><h2>2ページめ（うら）</h2><a href="previews/' + t.slug + '-2.jpg" target="_blank" rel="noopener"><img src="previews/' + t.slug + '-2.jpg" width="1754" height="1240" alt="' + t.name + ' 図鑑 2ページめ" loading="lazy"></a></section>' +
-    '<nav class="pager"><a class="btn" href="viewer.html?t=' + prev.slug + '">← ' + prev.kana + '</a><a class="btn" href="./">いちらん</a><a class="btn" href="viewer.html?t=' + next.slug + '">' + next.kana + ' →</a></nav>';
-  document.getElementById('foot').innerHTML = 'ページの画像は完成したPDFから作ったものです。出典と写真のクレジットは2ページめの下にあります。<br><a href="credits.html#' + t.slug + '">写真の出典（ライセンスへのリンク）</a>';
-}
-</script>
-</body></html>
-`;
-
 const photos = JSON.parse(readFileSync(join(ROOT, 'sources/photos.json'), 'utf8'));
 const photoItem = (p) => `<li><a href="${esc(p.page)}">${esc(p.file)}</a><br>作者：${esc(p.author)}／ライセンス：${p.licenseUrl ? `<a href="${esc(p.licenseUrl)}">${esc(p.license)}</a>` : esc(p.license)}<br>加工：${esc(p.modification)}</li>`;
 const credits = `<!doctype html>
@@ -168,4 +188,4 @@ ${data.trains.map((t) => `<h2 id="${esc(t.slug)}">No.${esc(t.no)}　${esc(t.name
 writeFileSync(join(ROOT, 'credits.html'), credits);
 writeFileSync(join(ROOT, 'index.html'), index);
 writeFileSync(join(ROOT, 'viewer.html'), viewer);
-console.log('✓ index.html / viewer.html / credits.html');
+console.log('✓ index.html / viewer.html / credits.html / train/ / sitemap.xml');
