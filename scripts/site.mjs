@@ -235,7 +235,7 @@ ${GOATCOUNTER}</head>
 <p class="pr">PR：このページには楽天アフィリエイトの広告リンクがあります。リンク先で購入されると、このサイトに収入が入ることがあります。</p>
 <p>こども鉄道図鑑は、お子さんが電車を好きになるきっかけになればと作っています。電車や鉄道に関する本やおもちゃのうち、ご家庭で気になるかもしれないものを紹介します。</p>
 <ul>
-${ouchiData.items.map((i, n) => existsSync(join(ROOT, `data/ouchi/${n + 1}.html`)) ? `<li class="rk">${readFileSync(join(ROOT, `data/ouchi/${n + 1}.html`), 'utf8')}<br>${esc(i.note)}</li>` : `<li><a href="${esc(i.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(i.title)}</a><br>${esc(i.note)}</li>`).join('\n')}
+${ouchiData.items.map((i, n) => existsSync(join(ROOT, `data/ouchi/${n + 1}.html`)) ? `<li class="rk">${readFileSync(join(ROOT, `data/ouchi/${n + 1}.html`), 'utf8')}${i.note ? `<br>${esc(i.note)}` : ''}</li>` : `<li><a href="${esc(i.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(i.title)}</a><br>${esc(i.note)}</li>`).join('\n')}
 </ul>
 <p>リンク先は楽天市場の商品ページです。価格や在庫などの最新の情報は、リンク先でご確認ください。</p>
 </main>
