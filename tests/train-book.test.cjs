@@ -75,3 +75,18 @@ test('写真の出典ページに全写真の元ページがあり、一覧と�
 test('Search Console の所有権確認タグは消さない', () => {
   assert.ok(read('index.html').includes('name="google-site-verification" content="3RHEWF7nqgOqViTkXZYH47cWRAKXhCx9xtWkesnp4hw"'));
 });
+
+test('車両ページに「LINEで送る」の共有ボタンがあり、その車両ページ自身のURLを送る', () => {
+  for (const t of data.trains) {
+    const html = read(`train/${t.slug}.html`);
+    const url = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`https://toodataa-ai.github.io/kodomo-zukan/train/${t.slug}.html`)}`;
+    assert.ok(html.includes(`href="${url}"`), `${t.slug}: LINE共有リンクがない`);
+  }
+});
+
+test('新幹線チェックシートのPDFが実在し、一覧からリンクされ、sitemapに載っている', () => {
+  const pdf = fs.readFileSync(path.join(book, 'sheets/shinkansen-sheet.pdf'));
+  assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
+  assert.ok(read('index.html').includes('href="sheets/shinkansen-sheet.pdf"'));
+  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/shinkansen-sheet.pdf</loc>'));
+});

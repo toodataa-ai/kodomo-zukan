@@ -84,6 +84,7 @@ dt{font-size:14px;color:#4c5d52}dd{margin:0;font-size:21px;font-weight:900}
 .page{margin:0 0 22px;background:#fff;border-radius:12px;overflow:hidden}
 .page img{display:block;width:100%;height:auto}
 h2{font-size:22px;margin:22px 0 10px}
+.line{display:flex;align-items:center;justify-content:center;min-height:56px;margin:12px 0 4px;padding:10px;border-radius:16px;background:#06c755;color:#fff;font-size:19px;font-weight:900;text-decoration:none}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pager .btn{color:var(--d);background:#fff}
 </style></head>
@@ -97,6 +98,7 @@ h2{font-size:22px;margin:22px 0 10px}
 <img class="photo" src="../images/${d.front.photo.id}" alt="${esc(t.name)}の写真">
 <p class="cap">${rb(d.front.photo.cap)}<br>写真：${esc(hp.author)}／${esc(hp.license)}（<a href="../credits.html#${t.slug}">出典</a>）</p>
 <a class="act" href="../pdf/${t.pdf}" target="_blank" rel="noopener">📖 PDFで ひらく</a>
+<a class="line" href="https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(SITE + 'train/' + t.slug + '.html')}" target="_blank" rel="noopener">💬 LINEで おくる</a>
 ${rows(d.front.facts)}
 ${rows(d.back.stats)}
 <h2>ずかんの ページ</h2>
@@ -109,7 +111,7 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'sheets/shinkansen-sheet.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
@@ -147,6 +149,10 @@ h2{font-size:24px;margin:4px 0 14px}
 .card .txt{display:flex;flex-direction:column;padding:12px 16px 16px;border-top:8px solid var(--c)}
 .card strong{font-size:30px;line-height:1.3}
 .card small{font-size:15px;color:#4c5d52;margin-top:4px}
+.sheet{display:flex;align-items:center;gap:14px;margin:26px 0 8px;padding:16px 18px;background:#fff;border:4px solid #1f5fbf;border-radius:22px;color:inherit;text-decoration:none;box-shadow:0 5px 0 #17478f}
+.sheet b{display:block;font-size:24px}
+.sheet small{font-size:15px;color:#4c5d52}
+.sheet .ic{font-size:40px}
 .go{display:block;margin-top:12px;padding:14px;border-radius:14px;background:var(--d);color:#fff;text-align:center;font-weight:900;font-size:21px}
 </style></head>
 <body>
@@ -158,6 +164,7 @@ h2{font-size:24px;margin:4px 0 14px}
 <h2>でんしゃを えらぼう（${data.trains.length}さつ）</h2>
 <div class="cards">${data.trains.map(card).join('')}
 </div>
+<a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 </main>
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
