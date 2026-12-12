@@ -94,6 +94,10 @@ h2{font-size:22px;margin:22px 0 10px}
 .line{display:flex;align-items:center;justify-content:center;min-height:56px;margin:12px 0 4px;padding:10px;border-radius:16px;background:#06c755;color:#fff;font-size:19px;font-weight:900;text-decoration:none}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pager .btn{color:var(--d);background:#fff}
+.ouchi-card{display:block;margin:22px 0 4px;padding:12px 16px;border:2px dashed #8a9a90;border-radius:14px;background:#fff;color:inherit;text-decoration:none;line-height:1.7}
+.ouchi-card small{display:block;font-size:12px;color:#6a786f}
+.ouchi-card b{font-size:18px}
+.ouchi-card span{display:block;font-size:14px;color:#4c5d52}
 </style>
 ${GOATCOUNTER}</head>
 <body style="--c:${t.color.line};--d:${t.color.dark}">
@@ -112,6 +116,7 @@ ${rows(d.back.stats)}
 <h2>ずかんの ページ</h2>
 ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" target="_blank" rel="noopener"><img src="../previews/${t.slug}-${p}.jpg" width="1754" height="1240" loading="lazy" alt="${esc(t.name)}の図鑑 ${p}ページめ"></a></div>`).join('\n')}
 <nav class="pager"><a class="btn" href="${prev.slug}.html">← ${esc(prev.kana)}</a><a class="btn" href="../">いちらん</a><a class="btn" href="${next.slug}.html">${esc(next.kana)} →</a></nav>
+<a class="ouchi-card" href="../ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
 <footer>調べた日：${esc(data.checkedAt)}。資料は図鑑の2ページめに載せています。</footer>
 </body></html>
@@ -161,7 +166,10 @@ h2{font-size:24px;margin:4px 0 14px}
 .sheet b{display:block;font-size:24px}
 .sheet small{font-size:15px;color:#4c5d52}
 .sheet .ic{font-size:40px}
-.ouchi{text-align:center;margin:18px 0 4px;font-size:15px}
+.ouchi-card{display:block;margin:18px 0 4px;padding:12px 16px;border:2px dashed #8a9a90;border-radius:14px;background:#fff;color:inherit;text-decoration:none;line-height:1.7}
+.ouchi-card small{display:block;font-size:12px;color:#6a786f}
+.ouchi-card b{font-size:18px}
+.ouchi-card span{display:block;font-size:14px;color:#4c5d52}
 .go{display:block;margin-top:12px;padding:14px;border-radius:14px;background:var(--d);color:#fff;text-align:center;font-weight:900;font-size:21px}
 </style>
 ${GOATCOUNTER}</head>
@@ -176,7 +184,7 @@ ${GOATCOUNTER}</head>
 </div>
 <a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="sheets/stamp-book.pdf" target="_blank" rel="noopener"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
-<p class="ouchi"><a href="ouchi.html">おうちの人へ</a></p>
+<a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
@@ -217,6 +225,8 @@ main{max-width:800px;margin:auto;padding:16px;line-height:1.8}
 .pr{background:#fff3cd;border:2px solid #d9a400;border-radius:10px;padding:10px 14px;font-weight:700}
 li{margin:0 0 16px}
 li a{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.rk{list-style:none;margin-left:-24px}
+@media(max-width:560px){.rk>table{zoom:.66}}
 </style>
 ${GOATCOUNTER}</head>
 <body>
@@ -225,7 +235,7 @@ ${GOATCOUNTER}</head>
 <p class="pr">PR：このページには楽天アフィリエイトの広告リンクがあります。リンク先で購入されると、このサイトに収入が入ることがあります。</p>
 <p>こども鉄道図鑑は、お子さんが電車を好きになるきっかけになればと作っています。電車や鉄道に関する本やおもちゃのうち、ご家庭で気になるかもしれないものを紹介します。</p>
 <ul>
-${ouchiData.items.map((i) => `<li><a href="${esc(i.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(i.title)}</a><br>${esc(i.note)}</li>`).join('\n')}
+${ouchiData.items.map((i, n) => existsSync(join(ROOT, `data/ouchi/${n + 1}.html`)) ? `<li class="rk">${readFileSync(join(ROOT, `data/ouchi/${n + 1}.html`), 'utf8')}${i.note ? `<br>${esc(i.note)}` : ''}</li>` : `<li><a href="${esc(i.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(i.title)}</a><br>${esc(i.note)}</li>`).join('\n')}
 </ul>
 <p>リンク先は楽天市場の商品ページです。価格や在庫などの最新の情報は、リンク先でご確認ください。</p>
 </main>
