@@ -148,7 +148,7 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
     assert.ok(h.includes('href="../ouchi.html"') && h.includes('PR（広告をふくむ）'), '車両ページからは PR 表示つきで おうちの人へ ページに入る');
     const shop = h.match(/<section class="shop">([\s\S]*?)<\/section>/);
     assert.ok(shop, '車両ページの一番下に PR の欄がある');
-    assert.ok(shop[1].includes('PR（おうちの人へ）'), 'PR 表記がある');
+    assert.ok(shop[1].includes('<small>PR</small>'), 'PR 表記がある（景品表示法のステマ規制）');
     const before = h.slice(0, h.indexOf('<section class="shop">'));
     assert.ok(!before.includes('rakuten'), '広告リンクは PR の欄の中だけ');
     for (const m of shop[1].matchAll(/<a href="([^"]+)"([^>]*)>/g)) {

@@ -73,7 +73,7 @@ function shopBlock(t) {
   const items = own.length ? own : OUCHI_ITEMS.filter((x) => x.onTrainPages);
   if (!items.length) return '';
   const head = own.length ? `${esc(t.kana)}の おもちゃ・本` : '電車の おもちゃ・本';
-  return `<section class="shop"><small>PR（おうちの人へ）楽天アフィリエイトの広告リンクです。リンク先で購入されると、このサイトに収入が入ることがあります。</small><b>${head}</b><ul>${items.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(x.title)}</a></li>`).join('')}</ul></section>`;
+  return `<section class="shop"><small>PR</small><b>${head}</b><ul>${items.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(x.title)}</a></li>`).join('')}</ul></section>`;
 }
 
 // 車両ごとのページ（train/<slug>.html）。検索で見つけてもらえるよう、内容を HTML に直接書く
