@@ -83,7 +83,7 @@ function lineMap(m, h) {
     const x = xs[i];
     const big = !!s.big;
     if (s.mark === 'pass') {
-      svg += `<circle cx="${x}" cy="${y}" r="0.95" fill="#fff" stroke="#9aa39c" stroke-width="0.45"/>`;
+      svg += `<circle cx="${x}" cy="${y}" r="0.7" fill="#d9ddda" stroke="#b3bab5" stroke-width="0.35"/>`;
     } else {
       svg += `<circle cx="${x}" cy="${y}" r="${big ? 1.3 : 0.95}" fill="#fff" stroke="var(--line-dark)" stroke-width="${big ? 0.55 : 0.45}"/>`;
       if (big) svg += `<circle cx="${x}" cy="${y}" r="0.52" fill="var(--line-dark)"/>`;
