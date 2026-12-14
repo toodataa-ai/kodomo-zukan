@@ -36,6 +36,9 @@ https://toodataa-ai.github.io/kodomo-zukan/
 | 025 | こまち E6系 | `pdf/025-komachi-e6.pdf` |
 | 026 | かがやき E7系・W7系 | `pdf/026-kagayaki-e7.pdf` |
 | 027 | つばさ E8系 | `pdf/027-tsubasa-e8.pdf` |
+| 028 | ロマンスカーGSE 70000形 | `pdf/028-romancecar-gse.pdf` |
+| 029 | スペーシア X N100系 | `pdf/029-spacia-x.pdf` |
+| 030 | 成田エクスプレス E259系 | `pdf/030-narita-express.pdf` |
 
 ## フォルダ
 
