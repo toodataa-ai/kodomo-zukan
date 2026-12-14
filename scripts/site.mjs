@@ -36,7 +36,7 @@ footer a{color:inherit}
 `;
 
 // 一覧の絞り込み。車両の分類は data/trains.json の kind（分け方は README）
-const KINDS = [['all', 'ぜんぶ'], ['shinkansen', 'しんかんせん'], ['tokkyu', 'とっきゅう'], ['densha', 'でんしゃ'], ['chikatetsu', 'ちかてつ・モノレール']];
+const KINDS = [['all', 'ぜんぶ'], ['shinkansen', 'しんかんせん'], ['tokkyu', 'とっきゅう'], ['densha', 'まちの でんしゃ'], ['chikatetsu', 'ちかてつ・モノレール']];
 for (const t of data.trains) {
   if (!KINDS.slice(1).some(([k]) => k === t.kind)) throw new Error(`kind がない、または違う: ${t.slug}`);
   if (t.wrap && t.wrap.replaceAll('|', '') !== t.kana) throw new Error(`wrap が kana と合わない: ${t.slug}`);
