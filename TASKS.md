@@ -16,6 +16,7 @@
 - 理由: 写真を取得できない。この実行環境の通信設定が upload.wikimedia.org への接続を拒否した（403）。commons.wikimedia.org と ja.wikipedia.org にもコマンドからは接続できない。別の経路での取得はしていない。
 - ブランチ: `preview/tokkyu`（下調べメモ TOKKYU-MEMO.md だけ。ページ・画像・preview-shots/ はまだない）。
 - 再開に必要なこと: claude.ai をブラウザで開き、Settings > Capabilities の許可ドメインに upload.wikimedia.org と commons.wikimedia.org を足してから、改修係をもう一度動かす。
+- 再実行（2026-12-14、手動起動）: 接続はまだ拒否されたまま（upload.wikimedia.org・commons.wikimedia.org）。0件完了、1件未完了で、理由は同じ。
 
 ## 完了（2026-12-13）
 - 車両ページ（train/）の共有ボタン「LINEで送る」（scripts/site.mjs。LINE公式の共有URL `social-plugins.line.me/lineit/share` にその車両ページのURLを渡す）。
