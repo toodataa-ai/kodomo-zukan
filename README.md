@@ -43,7 +43,7 @@ https://toodataa-ai.github.io/kodomo-zukan/
 ## フォルダ
 
 ```
-index.html        一覧（カード。写真・ひらがな名・形式・「ずかんを みる」）※ scripts/site.mjs が生成
+index.html        一覧（カード。写真・No.・よみがな。上に絞り込みボタン）※ scripts/site.mjs が生成
 viewer.html       以前のURL（viewer.html?t=○○）を train/ へ移すだけ
 train/            車両ごとのページ（検索用）※ scripts/site.mjs が生成
 sitemap.xml       検索エンジン向けのページ一覧 ※ scripts/site.mjs が生成
@@ -74,6 +74,20 @@ node --test tests/*.test.cjs
 - PDFが2ページでない
 
 必要なもの：Node.js、Playwright（Chromium）、poppler-utils（pdfinfo / pdftoppm）、Noto Sans CJK JP フォント。
+
+## 一覧の分類（車両を足すとき）
+
+`data/trains.json` の各車両に `kind` を書きます（ないと `scripts/site.mjs` が止まります）。
+
+| kind | ボタン | 入れる車両 |
+|---|---|---|
+| `shinkansen` | しんかんせん | 新幹線（ドクターイエローも） |
+| `tokkyu` | とっきゅう | 在来線・私鉄の特急 |
+| `densha` | でんしゃ | ほかのどれでもない車両 |
+| `chikatetsu` | ちかてつ・モノレール | 地下鉄、モノレール、路面電車 |
+
+よみがなが長くてスマホのカードで2行になるときは、`wrap` に改行してよい位置を `|` で書きます（例: `とうきゅう|とうよこせん`）。
+車両を足したら `tests/train-book.test.cjs` の車両数と分類の一覧も直します。
 
 ## 内容のきまり
 

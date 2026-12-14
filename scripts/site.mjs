@@ -35,14 +35,33 @@ footer{max-width:1080px;margin:auto;padding:18px 16px 40px;font-size:12px;color:
 footer a{color:inherit}
 `;
 
+// 一覧の絞り込み。車両の分類は data/trains.json の kind（分け方は README）
+const KINDS = [['all', 'ぜんぶ'], ['shinkansen', 'しんかんせん'], ['tokkyu', 'とっきゅう'], ['densha', 'でんしゃ'], ['chikatetsu', 'ちかてつ・モノレール']];
+for (const t of data.trains) {
+  if (!KINDS.slice(1).some(([k]) => k === t.kind)) throw new Error(`kind がない、または違う: ${t.slug}`);
+  if (t.wrap && t.wrap.replaceAll('|', '') !== t.kana) throw new Error(`wrap が kana と合わない: ${t.slug}`);
+}
+// ボタンは JavaScript が動くときだけ出す。動かなければ全部の車両が見えたまま
+const FILTER = `<div class="filter" role="group" aria-label="でんしゃの しゅるいで えらぶ" hidden>
+${KINDS.map(([k, label]) => `<button type="button" data-kind="${k}" aria-pressed="${k === 'all'}">${label.replace('・', '・<wbr>')}</button>`).join('\n')}
+</div>`;
+const FILTER_JS = `<script>(function(){
+var bar=document.querySelector('.filter'),buttons=bar.querySelectorAll('button'),cards=document.querySelectorAll('.card');
+bar.addEventListener('click',function(e){
+var b=e.target.closest('button');if(!b)return;
+var k=b.getAttribute('data-kind');
+buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+cards.forEach(function(c){c.hidden=k!=='all'&&c.getAttribute('data-kind')!==k});
+});
+bar.hidden=false;
+})();</script>`;
+
 const card = (t) => `
-<a class="card" href="train/${t.slug}.html" style="--c:${t.color.line};--d:${t.color.dark}" aria-label="${esc(t.kana)}（${esc(t.official)}）の ずかんを みる">
+<a class="card" data-kind="${t.kind}" href="train/${t.slug}.html" style="--c:${t.color.line};--d:${t.color.dark}" aria-label="${esc(t.kana)}（${esc(t.official)}）の ずかんを みる">
   <span class="no">No.${esc(t.no)}</span>
   <img src="images/${esc(t.slug)}/card.jpg" alt="${esc(t.name)}の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>${esc(t.kana)}</strong>
-    <small>${officialRuby(t.official)}</small>
-    <span class="go">ずかんを みる →</span>
+    <strong>${(t.wrap || t.kana).split('|').map(esc).join('<wbr>')}</strong>
   </span>
 </a>`;
 
@@ -161,7 +180,20 @@ h2{font-size:24px;margin:4px 0 14px}
 .card .no{position:absolute;top:10px;left:10px;background:var(--d);color:#fff;font-weight:900;font-size:14px;padding:4px 10px;border-radius:999px}
 .card .txt{display:flex;flex-direction:column;padding:12px 16px 16px;border-top:8px solid var(--c)}
 .card strong{font-size:30px;line-height:1.3}
-.card small{font-size:15px;color:#4c5d52;margin-top:4px}
+.card[hidden]{display:none}
+.card .txt{flex:1}
+.card strong{word-break:keep-all;overflow-wrap:anywhere}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.filter[hidden]{display:none}
+.filter button{min-height:48px;padding:8px 16px;border:3px solid #21382a;border-radius:999px;background:#fff;color:#21382a;font:inherit;font-weight:900;font-size:17px;line-height:1.3;cursor:pointer}
+.filter button[aria-pressed="true"]{background:#21382a;color:#fff}
+@media(max-width:599px){
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.card{border-width:3px;border-radius:16px}
+.card .no{top:6px;left:6px;font-size:12px;padding:2px 8px}
+.card .txt{justify-content:center;padding:8px 6px 10px;border-top-width:6px;text-align:center}
+.card strong{font-size:18px;line-height:1.4}
+}
 .sheet{display:flex;align-items:center;gap:14px;margin:26px 0 8px;padding:16px 18px;background:#fff;border:4px solid #1f5fbf;border-radius:22px;color:inherit;text-decoration:none;box-shadow:0 5px 0 #17478f}
 .sheet b{display:block;font-size:24px}
 .sheet small{font-size:15px;color:#4c5d52}
@@ -170,7 +202,6 @@ h2{font-size:24px;margin:4px 0 14px}
 .ouchi-card small{display:block;font-size:12px;color:#6a786f}
 .ouchi-card b{font-size:18px}
 .ouchi-card span{display:block;font-size:14px;color:#4c5d52}
-.go{display:block;margin-top:12px;padding:14px;border-radius:14px;background:var(--d);color:#fff;text-align:center;font-weight:900;font-size:21px}
 </style>
 ${GOATCOUNTER}</head>
 <body>
@@ -180,8 +211,10 @@ ${GOATCOUNTER}</head>
 </div></header>
 <main>
 <h2>でんしゃを えらぼう（${data.trains.length}さつ）</h2>
+${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
+${FILTER_JS}
 <a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="sheets/stamp-book.pdf" target="_blank" rel="noopener"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>

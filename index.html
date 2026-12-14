@@ -35,7 +35,20 @@ h2{font-size:24px;margin:4px 0 14px}
 .card .no{position:absolute;top:10px;left:10px;background:var(--d);color:#fff;font-weight:900;font-size:14px;padding:4px 10px;border-radius:999px}
 .card .txt{display:flex;flex-direction:column;padding:12px 16px 16px;border-top:8px solid var(--c)}
 .card strong{font-size:30px;line-height:1.3}
-.card small{font-size:15px;color:#4c5d52;margin-top:4px}
+.card[hidden]{display:none}
+.card .txt{flex:1}
+.card strong{word-break:keep-all;overflow-wrap:anywhere}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.filter[hidden]{display:none}
+.filter button{min-height:48px;padding:8px 16px;border:3px solid #21382a;border-radius:999px;background:#fff;color:#21382a;font:inherit;font-weight:900;font-size:17px;line-height:1.3;cursor:pointer}
+.filter button[aria-pressed="true"]{background:#21382a;color:#fff}
+@media(max-width:599px){
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.card{border-width:3px;border-radius:16px}
+.card .no{top:6px;left:6px;font-size:12px;padding:2px 8px}
+.card .txt{justify-content:center;padding:8px 6px 10px;border-top-width:6px;text-align:center}
+.card strong{font-size:18px;line-height:1.4}
+}
 .sheet{display:flex;align-items:center;gap:14px;margin:26px 0 8px;padding:16px 18px;background:#fff;border:4px solid #1f5fbf;border-radius:22px;color:inherit;text-decoration:none;box-shadow:0 5px 0 #17478f}
 .sheet b{display:block;font-size:24px}
 .sheet small{font-size:15px;color:#4c5d52}
@@ -44,7 +57,6 @@ h2{font-size:24px;margin:4px 0 14px}
 .ouchi-card small{display:block;font-size:12px;color:#6a786f}
 .ouchi-card b{font-size:18px}
 .ouchi-card span{display:block;font-size:14px;color:#4c5d52}
-.go{display:block;margin-top:12px;padding:14px;border-radius:14px;background:var(--d);color:#fff;text-align:center;font-weight:900;font-size:21px}
 </style>
 <script>try{if(/[?&]me=1(&|$)/.test(location.search))localStorage.setItem('skipgc','t')}catch(e){}</script>
 <script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -56,278 +68,235 @@ h2{font-size:24px;margin:4px 0 14px}
 </div></header>
 <main>
 <h2>でんしゃを えらぼう（30さつ）</h2>
+<div class="filter" role="group" aria-label="でんしゃの しゅるいで えらぶ" hidden>
+<button type="button" data-kind="all" aria-pressed="true">ぜんぶ</button>
+<button type="button" data-kind="shinkansen" aria-pressed="false">しんかんせん</button>
+<button type="button" data-kind="tokkyu" aria-pressed="false">とっきゅう</button>
+<button type="button" data-kind="densha" aria-pressed="false">でんしゃ</button>
+<button type="button" data-kind="chikatetsu" aria-pressed="false">ちかてつ・<wbr>モノレール</button>
+</div>
 <div class="cards">
-<a class="card" href="train/yamanote.html" style="--c:#7fc342;--d:#4a8a1c" aria-label="やまのてせん（E235系0番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/yamanote.html" style="--c:#7fc342;--d:#4a8a1c" aria-label="やまのてせん（E235系0番台）の ずかんを みる">
   <span class="no">No.001</span>
   <img src="images/yamanote/card.jpg" alt="山手線 E235系0番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>やまのてせん</strong>
-    <small>E235<ruby>系<rt>けい</rt></ruby>0<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/hayabusa.html" style="--c:#2f9478;--d:#1d6b55" aria-label="はやぶさ（E5系）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/hayabusa.html" style="--c:#2f9478;--d:#1d6b55" aria-label="はやぶさ（E5系）の ずかんを みる">
   <span class="no">No.002</span>
   <img src="images/hayabusa/card.jpg" alt="はやぶさ E5系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>はやぶさ</strong>
-    <small>E5<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/doctor-yellow.html" style="--c:#f2c400;--d:#1d4fa0" aria-label="ドクターイエロー（923形 T4・T5編成）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/doctor-yellow.html" style="--c:#f2c400;--d:#1d4fa0" aria-label="ドクターイエロー（923形 T4・T5編成）の ずかんを みる">
   <span class="no">No.003</span>
   <img src="images/doctor-yellow/card.jpg" alt="ドクターイエロー 923形の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>ドクターイエロー</strong>
-    <small>923<ruby>形<rt>がた</rt></ruby> T4・T5<ruby>編成<rt>へんせい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>ドクター<wbr>イエロー</strong>
   </span>
 </a>
-<a class="card" href="train/sobu.html" style="--c:#ffd400;--d:#8f6a00" aria-label="そうぶせん（E231系500番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/sobu.html" style="--c:#ffd400;--d:#8f6a00" aria-label="そうぶせん（E231系500番台）の ずかんを みる">
   <span class="no">No.004</span>
   <img src="images/sobu/card.jpg" alt="総武線 E231系500番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>そうぶせん</strong>
-    <small>E231<ruby>系<rt>けい</rt></ruby>500<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/chuo.html" style="--c:#f15a22;--d:#c2410e" aria-label="ちゅうおうせんかいそく（E233系0番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/chuo.html" style="--c:#f15a22;--d:#c2410e" aria-label="ちゅうおうせんかいそく（E233系0番台）の ずかんを みる">
   <span class="no">No.005</span>
   <img src="images/chuo/card.jpg" alt="中央線 E233系0番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>ちゅうおうせんかいそく</strong>
-    <small>E233<ruby>系<rt>けい</rt></ruby>0<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>ちゅうおうせん<wbr>かいそく</strong>
   </span>
 </a>
-<a class="card" href="train/joban.html" style="--c:#00a77e;--d:#007a5c" aria-label="じょうばんせん（E231系0番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/joban.html" style="--c:#00a77e;--d:#007a5c" aria-label="じょうばんせん（E231系0番台）の ずかんを みる">
   <span class="no">No.006</span>
   <img src="images/joban/card.jpg" alt="常磐線快速 E231系0番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>じょうばんせん</strong>
-    <small>E231<ruby>系<rt>けい</rt></ruby>0<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/toden.html" style="--c:#ee86a7;--d:#c2416c" aria-label="さくらトラム（都電荒川線 8900形）の ずかんを みる">
+<a class="card" data-kind="chikatetsu" href="train/toden.html" style="--c:#ee86a7;--d:#c2416c" aria-label="さくらトラム（都電荒川線 8900形）の ずかんを みる">
   <span class="no">No.007</span>
   <img src="images/toden/card.jpg" alt="東京さくらトラム 8900形の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>さくらトラム</strong>
-    <small>都電荒川線 8900<ruby>形<rt>がた</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>さくら<wbr>トラム</strong>
   </span>
 </a>
-<a class="card" href="train/shonan.html" style="--c:#f68b1e;--d:#1d7a3a" aria-label="しょうなんしんじゅくライン（E233系3000番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/shonan.html" style="--c:#f68b1e;--d:#1d7a3a" aria-label="しょうなんしんじゅくライン（E233系3000番台）の ずかんを みる">
   <span class="no">No.008</span>
   <img src="images/shonan/card.jpg" alt="湘南新宿ライン E233系3000番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>しょうなんしんじゅくライン</strong>
-    <small>E233<ruby>系<rt>けい</rt></ruby>3000<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>しょうなん<wbr>しんじゅく<wbr>ライン</strong>
   </span>
 </a>
-<a class="card" href="train/oda.html" style="--c:#004fc4;--d:#003a8f" aria-label="おだきゅうせん（小田急5000形（2代））の ずかんを みる">
+<a class="card" data-kind="densha" href="train/oda.html" style="--c:#004fc4;--d:#003a8f" aria-label="おだきゅうせん（小田急5000形（2代））の ずかんを みる">
   <span class="no">No.009</span>
   <img src="images/oda/card.jpg" alt="小田急線 5000形の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>おだきゅうせん</strong>
-    <small>小田急5000<ruby>形<rt>がた</rt></ruby>（2代）</small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/keio.html" style="--c:#dd0077;--d:#a3005a" aria-label="けいおうせん（京王5000系（2代））の ずかんを みる">
+<a class="card" data-kind="densha" href="train/keio.html" style="--c:#dd0077;--d:#a3005a" aria-label="けいおうせん（京王5000系（2代））の ずかんを みる">
   <span class="no">No.010</span>
   <img src="images/keio/card.jpg" alt="京王線 5000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>けいおうせん</strong>
-    <small>京王5000<ruby>系<rt>けい</rt></ruby>（2代）</small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/ino.html" style="--c:#2a3f9a;--d:#1c2b6e" aria-label="いのかしらせん（京王1000系（2代））の ずかんを みる">
+<a class="card" data-kind="densha" href="train/ino.html" style="--c:#2a3f9a;--d:#1c2b6e" aria-label="いのかしらせん（京王1000系（2代））の ずかんを みる">
   <span class="no">No.011</span>
   <img src="images/ino/card.jpg" alt="井の頭線 1000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>いのかしらせん</strong>
-    <small>京王1000<ruby>系<rt>けい</rt></ruby>（2代）</small>
-    <span class="go">ずかんを みる →</span>
+    <strong>いのかしら<wbr>せん</strong>
   </span>
 </a>
-<a class="card" href="train/tama.html" style="--c:#ff6633;--d:#c94a1d" aria-label="たまモノレール（多摩都市モノレール1000系）の ずかんを みる">
+<a class="card" data-kind="chikatetsu" href="train/tama.html" style="--c:#ff6633;--d:#c94a1d" aria-label="たまモノレール（多摩都市モノレール1000系）の ずかんを みる">
   <span class="no">No.012</span>
   <img src="images/tama/card.jpg" alt="多摩モノレール 1000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>たまモノレール</strong>
-    <small>多摩都市モノレール1000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>たま<wbr>モノレール</strong>
   </span>
 </a>
-<a class="card" href="train/maru.html" style="--c:#f62e36;--d:#b8141f" aria-label="まるのうちせん（東京メトロ2000系）の ずかんを みる">
+<a class="card" data-kind="chikatetsu" href="train/maru.html" style="--c:#f62e36;--d:#b8141f" aria-label="まるのうちせん（東京メトロ2000系）の ずかんを みる">
   <span class="no">No.013</span>
   <img src="images/maru/card.jpg" alt="丸ノ内線 2000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>まるのうちせん</strong>
-    <small>東京メトロ2000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>まるのうち<wbr>せん</strong>
   </span>
 </a>
-<a class="card" href="train/gin.html" style="--c:#ff9500;--d:#b86400" aria-label="ぎんざせん（東京メトロ1000系）の ずかんを みる">
+<a class="card" data-kind="chikatetsu" href="train/gin.html" style="--c:#ff9500;--d:#b86400" aria-label="ぎんざせん（東京メトロ1000系）の ずかんを みる">
   <span class="no">No.014</span>
   <img src="images/gin/card.jpg" alt="銀座線 1000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>ぎんざせん</strong>
-    <small>東京メトロ1000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/ut.html" style="--c:#f68b1e;--d:#1d7a3a" aria-label="うえのとうきょうライン（E231系1000番台）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/ut.html" style="--c:#f68b1e;--d:#1d7a3a" aria-label="うえのとうきょうライン（E231系1000番台）の ずかんを みる">
   <span class="no">No.015</span>
   <img src="images/ut/card.jpg" alt="上野東京ライン E231系1000番台の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>うえのとうきょうライン</strong>
-    <small>E231<ruby>系<rt>けい</rt></ruby>1000<ruby>番台<rt>ばんだい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>うえの<wbr>とうきょう<wbr>ライン</strong>
   </span>
 </a>
-<a class="card" href="train/rk.html" style="--c:#00a3a6;--d:#00389e" aria-label="りんかいせん（東京臨海高速鉄道71-000形）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/rk.html" style="--c:#00a3a6;--d:#00389e" aria-label="りんかいせん（東京臨海高速鉄道71-000形）の ずかんを みる">
   <span class="no">No.016</span>
   <img src="images/rk/card.jpg" alt="りんかい線 71-000形の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>りんかいせん</strong>
-    <small>東京臨海高速鉄道71-000<ruby>形<rt>がた</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/sei.html" style="--c:#2f6fd0;--d:#1f4f9e" aria-label="せいぶいけぶくろせん（西武40000系）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/sei.html" style="--c:#2f6fd0;--d:#1f4f9e" aria-label="せいぶいけぶくろせん（西武40000系）の ずかんを みる">
   <span class="no">No.017</span>
   <img src="images/sei/card.jpg" alt="西武池袋線 40000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>せいぶいけぶくろせん</strong>
-    <small>西武40000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>せいぶ<wbr>いけぶくろせん</strong>
   </span>
 </a>
-<a class="card" href="train/seis.html" style="--c:#1d9a86;--d:#167464" aria-label="せいぶしんじゅくせん（西武30000系）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/seis.html" style="--c:#1d9a86;--d:#167464" aria-label="せいぶしんじゅくせん（西武30000系）の ずかんを みる">
   <span class="no">No.018</span>
   <img src="images/seis/card.jpg" alt="西武新宿線 30000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>せいぶしんじゅくせん</strong>
-    <small>西武30000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>せいぶ<wbr>しんじゅくせん</strong>
   </span>
 </a>
-<a class="card" href="train/tozai.html" style="--c:#009bbf;--d:#00748f" aria-label="とうざいせん（東京メトロ15000系）の ずかんを みる">
+<a class="card" data-kind="chikatetsu" href="train/tozai.html" style="--c:#009bbf;--d:#00748f" aria-label="とうざいせん（東京メトロ15000系）の ずかんを みる">
   <span class="no">No.019</span>
   <img src="images/tozai/card.jpg" alt="東西線 15000系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>とうざいせん</strong>
-    <small>東京メトロ15000<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/toyoko.html" style="--c:#da0442;--d:#a40332" aria-label="とうきゅうとうよこせん（東急5050系）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/toyoko.html" style="--c:#da0442;--d:#a40332" aria-label="とうきゅうとうよこせん（東急5050系）の ずかんを みる">
   <span class="no">No.020</span>
   <img src="images/toyoko/card.jpg" alt="東急東横線 5050系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>とうきゅうとうよこせん</strong>
-    <small>東急5050<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>とうきゅう<wbr>とうよこせん</strong>
   </span>
 </a>
-<a class="card" href="train/dento.html" style="--c:#20a288;--d:#187a66" aria-label="とうきゅうでんえんとしせん（東急2020系）の ずかんを みる">
+<a class="card" data-kind="densha" href="train/dento.html" style="--c:#20a288;--d:#187a66" aria-label="とうきゅうでんえんとしせん（東急2020系）の ずかんを みる">
   <span class="no">No.021</span>
   <img src="images/dento/card.jpg" alt="東急田園都市線 2020系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>とうきゅうでんえんとしせん</strong>
-    <small>東急2020<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>とうきゅう<wbr>でんえんとしせん</strong>
   </span>
 </a>
-<a class="card" href="train/nozomi.html" style="--c:#e5a800;--d:#674c00" aria-label="のぞみ（N700S）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/nozomi.html" style="--c:#e5a800;--d:#674c00" aria-label="のぞみ（N700S）の ずかんを みる">
   <span class="no">No.022</span>
   <img src="images/nozomi/card.jpg" alt="のぞみ N700Sの写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>のぞみ</strong>
-    <small>N700S</small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/hikari.html" style="--c:#d7263d;--d:#a11c2e" aria-label="ひかり（N700A（N700系1000番台））の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/hikari.html" style="--c:#d7263d;--d:#a11c2e" aria-label="ひかり（N700A（N700系1000番台））の ずかんを みる">
   <span class="no">No.023</span>
   <img src="images/hikari/card.jpg" alt="ひかり N700Aの写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>ひかり</strong>
-    <small>N700A（N700<ruby>系<rt>けい</rt></ruby>1000<ruby>番台<rt>ばんだい</rt></ruby>）</small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/kodama.html" style="--c:#1f5fbf;--d:#17478f" aria-label="こだま（N700S）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/kodama.html" style="--c:#1f5fbf;--d:#17478f" aria-label="こだま（N700S）の ずかんを みる">
   <span class="no">No.024</span>
   <img src="images/kodama/card.jpg" alt="こだま N700Sの写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>こだま</strong>
-    <small>N700S</small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/komachi.html" style="--c:#d61b2a;--d:#a01420" aria-label="こまち（E6系）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/komachi.html" style="--c:#d61b2a;--d:#a01420" aria-label="こまち（E6系）の ずかんを みる">
   <span class="no">No.025</span>
   <img src="images/komachi/card.jpg" alt="こまち E6系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>こまち</strong>
-    <small>E6<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/kagayaki.html" style="--c:#0158e5;--d:#0142ac" aria-label="かがやき（E7系・W7系）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/kagayaki.html" style="--c:#0158e5;--d:#0142ac" aria-label="かがやき（E7系・W7系）の ずかんを みる">
   <span class="no">No.026</span>
   <img src="images/kagayaki/card.jpg" alt="かがやき E7系・W7系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>かがやき</strong>
-    <small>E7<ruby>系<rt>けい</rt></ruby>・W7<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/tsubasa.html" style="--c:#8e44ad;--d:#6a3382" aria-label="つばさ（E8系）の ずかんを みる">
+<a class="card" data-kind="shinkansen" href="train/tsubasa.html" style="--c:#8e44ad;--d:#6a3382" aria-label="つばさ（E8系）の ずかんを みる">
   <span class="no">No.027</span>
   <img src="images/tsubasa/card.jpg" alt="つばさ E8系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>つばさ</strong>
-    <small>E8<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/gse.html" style="--c:#d9452f;--d:#a93220" aria-label="ロマンスカー（小田急70000形）の ずかんを みる">
+<a class="card" data-kind="tokkyu" href="train/gse.html" style="--c:#d9452f;--d:#a93220" aria-label="ロマンスカー（小田急70000形）の ずかんを みる">
   <span class="no">No.028</span>
   <img src="images/gse/card.jpg" alt="ロマンスカーGSE 70000形の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>ロマンスカー</strong>
-    <small>小田急70000<ruby>形<rt>がた</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/spacia.html" style="--c:#9a8356;--d:#6b5932" aria-label="スペーシア エックス（東武N100系）の ずかんを みる">
+<a class="card" data-kind="tokkyu" href="train/spacia.html" style="--c:#9a8356;--d:#6b5932" aria-label="スペーシア エックス（東武N100系）の ずかんを みる">
   <span class="no">No.029</span>
   <img src="images/spacia/card.jpg" alt="スペーシア X N100系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
     <strong>スペーシア エックス</strong>
-    <small>東武N100<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
   </span>
 </a>
-<a class="card" href="train/nex.html" style="--c:#d3163c;--d:#9e0f2c" aria-label="なりたエクスプレス（E259系）の ずかんを みる">
+<a class="card" data-kind="tokkyu" href="train/nex.html" style="--c:#d3163c;--d:#9e0f2c" aria-label="なりたエクスプレス（E259系）の ずかんを みる">
   <span class="no">No.030</span>
   <img src="images/nex/card.jpg" alt="成田エクスプレス E259系の写真" width="800" height="533" loading="lazy">
   <span class="txt">
-    <strong>なりたエクスプレス</strong>
-    <small>E259<ruby>系<rt>けい</rt></ruby></small>
-    <span class="go">ずかんを みる →</span>
+    <strong>なりた<wbr>エクスプレス</strong>
   </span>
 </a>
 </div>
+<script>(function(){
+var bar=document.querySelector('.filter'),buttons=bar.querySelectorAll('button'),cards=document.querySelectorAll('.card');
+bar.addEventListener('click',function(e){
+var b=e.target.closest('button');if(!b)return;
+var k=b.getAttribute('data-kind');
+buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+cards.forEach(function(c){c.hidden=k!=='all'&&c.getAttribute('data-kind')!==k});
+});
+bar.hidden=false;
+})();</script>
 <a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="sheets/stamp-book.pdf" target="_blank" rel="noopener"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・3まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
