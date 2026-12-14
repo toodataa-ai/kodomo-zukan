@@ -2560,5 +2560,89 @@
    825
   ],
   "modification": "縮小（長辺最大1100px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "gse/main.jpg",
+  "train": "gse",
+  "file": "Odakyu-Series70000 GSE.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Odakyu-Series70000_GSE.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/d/db/Odakyu-Series70000_GSE.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2021-11-24",
+  "description": "Limited express romance car \"Hakone\" No. 15 bound for Hakone Yumoto by 70000 typ",
+  "originalSize": [
+   4582,
+   3056
+  ],
+  "stored": [
+   1920,
+   1281
+  ],
+  "modification": "縮小（長辺最大1920px）・JPEG再圧縮・写り込んだ人の顔の部分をぼかし。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "gse/sub1.jpg",
+  "train": "gse",
+  "file": "Odakyu Series70000 Hakone-7.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Odakyu_Series70000_Hakone-7.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Odakyu_Series70000_Hakone-7.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2024-05-03",
+  "description": "Hakone 7, a limited express train bound for Hakone Yumoto, is a 70000-class trai",
+  "originalSize": [
+   2736,
+   1824
+  ],
+  "stored": [
+   1100,
+   733
+  ],
+  "modification": "縮小（長辺最大1100px）・JPEG再圧縮・写り込んだ人の顔の部分をぼかし。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "spacia/main.jpg",
+  "train": "spacia",
+  "file": "Tobu Series-N100-N101.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tobu_Series-N100-N101.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Tobu_Series-N100-N101.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "",
+  "description": "N100 series \"Spacia X\" No. 4 runs between Itaga Station and Kitakanuma Station o",
+  "originalSize": [
+   3671,
+   2447
+  ],
+  "stored": [
+   1920,
+   1280
+  ],
+  "modification": "縮小（長辺最大1920px）・JPEG再圧縮・写り込んだ人の顔の部分をぼかし。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "nex/main.jpg",
+  "train": "nex",
+  "file": "JR E259 成田エクスプレス Narita Express 恵比寿駅 (20251229).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JR_E259_%E6%88%90%E7%94%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9_Narita_Express_%E6%81%B5%E6%AF%94%E5%AF%BF%E9%A7%85_(20251229).jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/e3/JR_E259_%E6%88%90%E7%94%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9_Narita_Express_%E6%81%B5%E6%AF%94%E5%AF%BF%E9%A7%85_%2820251229%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Takeshi Aida",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2025-12-29",
+  "description": "JR East E259 series on the Narita Express at Ebisu",
+  "originalSize": [
+   7161,
+   4774
+  ],
+  "stored": [
+   1280,
+   853
+  ],
+  "modification": "縮小（長辺最大1920px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]

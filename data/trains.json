@@ -28,6 +28,9 @@
     {"no": "024", "slug": "kodama", "name": "こだま N700S", "kana": "こだま", "official": "N700S", "company": "JR東海", "pdf": "024-kodama-n700s.pdf", "color": {"line": "#1f5fbf", "dark": "#17478f", "deep": "#113469", "tint": "#e9eff9", "tint2": "#c7d7ef"}},
     {"no": "025", "slug": "komachi", "name": "こまち E6系", "kana": "こまち", "official": "E6系", "company": "JR東日本", "pdf": "025-komachi-e6.pdf", "color": {"line": "#d61b2a", "dark": "#a01420", "deep": "#760f17", "tint": "#fbe8ea", "tint2": "#f6cbce"}},
     {"no": "026", "slug": "kagayaki", "name": "かがやき E7系・W7系", "kana": "かがやき", "official": "E7系・W7系", "company": "JR東日本・JR西日本", "pdf": "026-kagayaki-e7.pdf", "color": {"line": "#0158e5", "dark": "#0142ac", "deep": "#01307e", "tint": "#e6eefc", "tint2": "#c5d9f9"}},
-    {"no": "027", "slug": "tsubasa", "name": "つばさ E8系", "kana": "つばさ", "official": "E8系", "company": "JR東日本", "pdf": "027-tsubasa-e8.pdf", "color": {"line": "#8e44ad", "dark": "#6a3382", "deep": "#4e255f", "tint": "#f4ecf7", "tint2": "#e5d4ec"}}
+    {"no": "027", "slug": "tsubasa", "name": "つばさ E8系", "kana": "つばさ", "official": "E8系", "company": "JR東日本", "pdf": "027-tsubasa-e8.pdf", "color": {"line": "#8e44ad", "dark": "#6a3382", "deep": "#4e255f", "tint": "#f4ecf7", "tint2": "#e5d4ec"}},
+    {"no": "028", "slug": "gse", "checkedAt": "2026-12-14", "name": "ロマンスカーGSE 70000形", "kana": "ロマンスカー", "official": "小田急70000形", "company": "小田急電鉄", "pdf": "028-romancecar-gse.pdf", "color": {"line": "#d9452f", "dark": "#a93220", "deep": "#7d2316", "tint": "#fcece9", "tint2": "#f7d2cc"}},
+    {"no": "029", "slug": "spacia", "checkedAt": "2026-12-14", "name": "スペーシア X N100系", "kana": "スペーシア エックス", "official": "東武N100系", "company": "東武鉄道", "pdf": "029-spacia-x.pdf", "color": {"line": "#9a8356", "dark": "#6b5932", "deep": "#4c3f22", "tint": "#f5f2ea", "tint2": "#e8e0cc"}},
+    {"no": "030", "slug": "nex", "checkedAt": "2026-12-14", "name": "成田エクスプレス E259系", "kana": "なりたエクスプレス", "official": "E259系", "company": "JR東日本", "pdf": "030-narita-express.pdf", "color": {"line": "#d3163c", "dark": "#9e0f2c", "deep": "#2a2a30", "tint": "#fbe8ec", "tint2": "#f5c8d1"}}
   ]
 }
