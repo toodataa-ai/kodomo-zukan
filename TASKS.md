@@ -11,12 +11,12 @@
 - 新しいページなので承認が必要: `preview/tokkyu` に push し、3両それぞれのページの画像を preview-shots/ に入れる。
 - 写真や出典がそろわない車両は無理に作らず、理由を書いて残りを進める。
 
-### 状態（2026-12-14 改修係）: 0件完了、1件未完了
-- 3両（GSE・スペーシアX・成田エクスプレス）とも冊子は未作成。承認待ちのものはない。
-- 理由: 写真を取得できない。この実行環境の通信設定が upload.wikimedia.org への接続を拒否した（403）。commons.wikimedia.org と ja.wikipedia.org にもコマンドからは接続できない。別の経路での取得はしていない。
-- ブランチ: `preview/tokkyu`（下調べメモ TOKKYU-MEMO.md だけ。ページ・画像・preview-shots/ はまだない）。
-- 再開に必要なこと: claude.ai をブラウザで開き、Settings > Capabilities の許可ドメインに upload.wikimedia.org と commons.wikimedia.org を足してから、改修係をもう一度動かす。
-- 再実行（2026-12-14、手動起動）: 接続はまだ拒否されたまま（upload.wikimedia.org・commons.wikimedia.org）。0件完了、1件未完了で、理由は同じ。
+### 状態（2026-12-14 改修係・再開後）: 0件完了、1件未完了（承認待ち）
+- ブランチ `preview/tokkyu` に3両（No.028 ロマンスカーGSE、029 スペーシアX、030 成田エクスプレス）を作成した。確認用の画像は preview-shots/。
+- 未完了の理由: 利用者の承認待ち。OK後に main へ取り込む（preview-shots/ は入れない）。
+- 写真: Wikimedia Commons の回数制限（429）で、そろったのは GSE 2枚、スペーシアX 1枚、成田エクスプレス 1枚。裏面の写真欄は空きがある。写り込んだ人の顔はぼかした。
+- 確認が弱い点: Wikipedia は一部2025年の保存版。成田エクスプレスの停車駅は2025年3月時点の記述で、2027年3月の変更は「予定」と記載。
+- 通信設定: claude.ai の Settings > Capabilities の許可サイトに upload.wikimedia.org と commons.wikimedia.org を利用者が追加し、取得できるようになった。
 
 ## 完了（2026-12-13）
 - 車両ページ（train/）の共有ボタン「LINEで送る」（scripts/site.mjs。LINE公式の共有URL `social-plugins.line.me/lineit/share` にその車両ページのURLを渡す）。
