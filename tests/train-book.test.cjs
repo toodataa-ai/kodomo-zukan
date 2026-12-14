@@ -76,11 +76,10 @@ test('Search Console の所有権確認タグは消さない', () => {
   assert.ok(read('index.html').includes('name="google-site-verification" content="3RHEWF7nqgOqViTkXZYH47cWRAKXhCx9xtWkesnp4hw"'));
 });
 
-test('車両ページに「LINEで送る」の共有ボタンがあり、その車両ページ自身のURLを送る', () => {
+test('車両ページに LINE の共有ボタンを置かない（子どもが押して送ってしまうため。2026-12-15 利用者の指定）', () => {
   for (const t of data.trains) {
     const html = read(`train/${t.slug}.html`);
-    const url = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`https://toodataa-ai.github.io/kodomo-zukan/train/${t.slug}.html`)}`;
-    assert.ok(html.includes(`href="${url}"`), `${t.slug}: LINE共有リンクがない`);
+    assert.ok(!/line\.me|LINEで/.test(html), `${t.slug}: LINE共有リンクが残っている`);
   }
 });
 

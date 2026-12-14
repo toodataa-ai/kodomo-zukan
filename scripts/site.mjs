@@ -110,7 +110,6 @@ dt{font-size:14px;color:#4c5d52}dd{margin:0;font-size:21px;font-weight:900}
 .page{margin:0 0 22px;background:#fff;border-radius:12px;overflow:hidden}
 .page img{display:block;width:100%;height:auto}
 h2{font-size:22px;margin:22px 0 10px}
-.line{display:flex;align-items:center;justify-content:center;min-height:56px;margin:12px 0 4px;padding:10px;border-radius:16px;background:#06c755;color:#fff;font-size:19px;font-weight:900;text-decoration:none}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pager .btn{color:var(--d);background:#fff}
 .ouchi-card{display:block;margin:22px 0 4px;padding:12px 16px;border:2px dashed #8a9a90;border-radius:14px;background:#fff;color:inherit;text-decoration:none;line-height:1.7}
@@ -129,7 +128,6 @@ ${GOATCOUNTER}</head>
 <img class="photo" src="../images/${d.front.photo.id}" alt="${esc(t.name)}の写真">
 <p class="cap">${rb(d.front.photo.cap)}<br>写真：${esc(hp.author)}／${esc(hp.license)}（<a href="../credits.html#${t.slug}">出典</a>）</p>
 <a class="act" href="../pdf/${t.pdf}" target="_blank" rel="noopener">📖 PDFで ひらく</a>
-<a class="line" href="https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(SITE + 'train/' + t.slug + '.html')}" target="_blank" rel="noopener">💬 LINEで おくる</a>
 ${rows(d.front.facts)}
 ${rows(d.back.stats)}
 <h2>ずかんの ページ</h2>
