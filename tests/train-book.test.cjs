@@ -149,3 +149,53 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
     assert.ok(!h.includes('rakuten'), '車両ページに広告リンクそのものは置かない');
   }
 });
+
+test('一覧の絞り込み: 分類は指定どおりで、どのカードも data の分類を持つ', () => {
+  const want = {
+    shinkansen: ['hayabusa', 'doctor-yellow', 'nozomi', 'hikari', 'kodama', 'komachi', 'kagayaki', 'tsubasa'],
+    tokkyu: ['gse', 'spacia', 'nex'],
+    chikatetsu: ['toden', 'tama', 'maru', 'gin', 'tozai'],
+  };
+  for (const [kind, slugs] of Object.entries(want)) {
+    assert.deepEqual(data.trains.filter((t) => t.kind === kind).map((t) => t.slug).sort(), [...slugs].sort(), kind);
+  }
+  assert.equal(data.trains.filter((t) => t.kind === 'densha').length, 30 - 16);
+  const index = read('index.html');
+  for (const t of data.trains) assert.ok(index.includes(`<a class="card" data-kind="${t.kind}" href="train/${t.slug}.html"`), t.slug);
+});
+
+test('一覧のカードは写真・No.・よみがなだけで、aria-label は残る', () => {
+  const cards = read('index.html').match(/<a class="card"[\s\S]*?<\/a>/g);
+  assert.equal(cards.length, data.trains.length);
+  cards.forEach((c, i) => {
+    const t = data.trains[i];
+    assert.ok(c.includes(`aria-label="${t.kana}（${t.official}）の ずかんを みる"`), t.slug);
+    assert.ok(!/<small|class="go"|<ruby/.test(c), t.slug);
+    assert.equal(c.replace(/<[^>]+>/g, '').replace(/\s+/g, ''), `No.${t.no}${t.kana}`.replace(/\s+/g, ''));
+  });
+});
+
+test('絞り込みボタン: JavaScript なしでは出さずに全部見せ、押すと同じ分類だけ残る', () => {
+  const vm = require('node:vm');
+  const index = read('index.html');
+  assert.match(index, /<div class="filter" role="group"[^>]* hidden>/);
+  assert.ok(!/<a class="card"[^>]*\shidden/.test(index));
+  assert.ok(index.includes('.card[hidden]{display:none}'));
+  assert.ok(index.indexOf('class="filter"') < index.indexOf('class="cards"'));
+  const min = Number(index.match(/\.filter button\{min-height:(\d+)px/)[1]);
+  assert.ok(min >= 44);
+  const el = (kind) => ({ kind, hidden: false, attrs: {}, getAttribute: () => kind, setAttribute(k, v) { this.attrs[k] = v; }, closest() { return this; } });
+  const buttons = ['all', 'shinkansen', 'tokkyu', 'densha', 'chikatetsu'].map(el);
+  assert.deepEqual([...index.matchAll(/<button type="button" data-kind="([a-z]+)"/g)].map((m) => m[1]), buttons.map((b) => b.kind));
+  const cards = data.trains.map((t) => el(t.kind));
+  let click;
+  const bar = { hidden: true, querySelectorAll: () => buttons, addEventListener: (_, f) => { click = f; } };
+  const script = index.match(/<script>(\(function\(\)\{[\s\S]*?)<\/script>/)[1];
+  vm.runInNewContext(script, { document: { querySelector: () => bar, querySelectorAll: () => cards } });
+  assert.equal(bar.hidden, false);
+  for (const b of buttons) {
+    click({ target: b });
+    assert.deepEqual(cards.map((c) => !c.hidden), data.trains.map((t) => b.kind === 'all' || t.kind === b.kind), b.kind);
+    assert.deepEqual(buttons.map((x) => x.attrs['aria-pressed']), buttons.map((x) => String(x === b)));
+  }
+});
