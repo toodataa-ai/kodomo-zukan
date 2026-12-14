@@ -146,6 +146,14 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
   for (const t of data.trains) {
     const h = read(`train/${t.slug}.html`);
     assert.ok(h.includes('href="../ouchi.html"') && h.includes('PR（広告をふくむ）'), '車両ページからは PR 表示つきで おうちの人へ ページに入る');
-    assert.ok(!h.includes('rakuten'), '車両ページに広告リンクそのものは置かない');
+    const shop = h.match(/<section class="shop">([\s\S]*?)<\/section>/);
+    assert.ok(shop, '車両ページの一番下に PR の欄がある');
+    assert.ok(shop[1].includes('PR（おうちの人へ）'), 'PR 表記がある');
+    const before = h.slice(0, h.indexOf('<section class="shop">'));
+    assert.ok(!before.includes('rakuten'), '広告リンクは PR の欄の中だけ');
+    for (const m of shop[1].matchAll(/<a href="([^"]+)"([^>]*)>/g)) {
+      assert.match(m[1], /^https:\/\/hb\.afl\.rakuten\.co\.jp\//, '広告リンクは楽天アフィリエイトだけ');
+      assert.ok(/rel="sponsored nofollow noopener"/.test(m[2]) && m[2].includes('target="_blank"'));
+    }
   }
 });

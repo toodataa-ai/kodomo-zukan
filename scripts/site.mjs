@@ -65,6 +65,17 @@ const metaTags = (title, desc, url, image) => `<meta name="description" content=
 <meta property="og:image" content="${SITE}${image}">
 <meta name="twitter:card" content="summary_large_image">`;
 
+// 車両ページの下の広告（PR）。data/shop.json に車両ごとの楽天リンクがあればそれを、なければ ouchi.json の onTrainPages の商品を出す
+const SHOP = existsSync(join(ROOT, 'data/shop.json')) ? JSON.parse(readFileSync(join(ROOT, 'data/shop.json'), 'utf8')) : {};
+const OUCHI_ITEMS = JSON.parse(readFileSync(join(ROOT, 'data/ouchi.json'), 'utf8')).items;
+function shopBlock(t) {
+  const own = SHOP[t.slug] || [];
+  const items = own.length ? own : OUCHI_ITEMS.filter((x) => x.onTrainPages);
+  if (!items.length) return '';
+  const head = own.length ? `${esc(t.kana)}の おもちゃ・本` : '電車の おもちゃ・本';
+  return `<section class="shop"><small>PR（おうちの人へ）楽天アフィリエイトの広告リンクです。リンク先で購入されると、このサイトに収入が入ることがあります。</small><b>${head}</b><ul>${items.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="sponsored nofollow noopener">${esc(x.title)}</a></li>`).join('')}</ul></section>`;
+}
+
 // 車両ごとのページ（train/<slug>.html）。検索で見つけてもらえるよう、内容を HTML に直接書く
 function trainPage(t, i) {
   const d = JSON.parse(readFileSync(join(ROOT, 'data/trains', `${t.slug}.json`), 'utf8'));
@@ -98,6 +109,11 @@ h2{font-size:22px;margin:22px 0 10px}
 .ouchi-card small{display:block;font-size:12px;color:#6a786f}
 .ouchi-card b{font-size:18px}
 .ouchi-card span{display:block;font-size:14px;color:#4c5d52}
+.shop{margin:22px 0 4px;padding:12px 16px;border:2px dashed #8a9a90;border-radius:14px;background:#fff;line-height:1.7}
+.shop small{display:block;font-size:12px;color:#6a786f}
+.shop b{font-size:18px}
+.shop ul{margin:6px 0 0;padding-left:1.2em;font-size:16px}
+.shop li{margin:6px 0}
 </style>
 ${GOATCOUNTER}</head>
 <body style="--c:${t.color.line};--d:${t.color.dark}">
@@ -116,6 +132,7 @@ ${rows(d.back.stats)}
 <h2>ずかんの ページ</h2>
 ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" target="_blank" rel="noopener"><img src="../previews/${t.slug}-${p}.jpg" width="1754" height="1240" loading="lazy" alt="${esc(t.name)}の図鑑 ${p}ページめ"></a></div>`).join('\n')}
 <nav class="pager"><a class="btn" href="${prev.slug}.html">← ${esc(prev.kana)}</a><a class="btn" href="../">いちらん</a><a class="btn" href="${next.slug}.html">${esc(next.kana)} →</a></nav>
+${shopBlock(t)}
 <a class="ouchi-card" href="../ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
 <footer>調べた日：${esc(data.checkedAt)}。資料は図鑑の2ページめに載せています。</footer>
@@ -188,7 +205,7 @@ ${GOATCOUNTER}</head>
 </main>
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
-写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンクがあるのは、おうちの人向けの <a href="ouchi.html">おうちの人へ</a> ページだけです。
+写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンク（PR）があるのは、おうちの人向けの <a href="ouchi.html">おうちの人へ</a> ページと、各車両ページの一番下の「PR（おうちの人へ）」の欄です。
 </footer>
 </body></html>
 `;
