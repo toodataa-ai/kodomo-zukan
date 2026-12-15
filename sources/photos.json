@@ -2604,6 +2604,48 @@
   "modification": "縮小（長辺最大1100px）・JPEG再圧縮・写り込んだ人の顔の部分をぼかし。PDF内では枠に合わせてトリミング表示"
  },
  {
+  "id": "gse/sub2.jpg",
+  "train": "gse",
+  "file": "Odakyu Series70000-70051 Observation-seat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Odakyu_Series70000-70051_Observation-seat.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Odakyu_Series70000-70051_Observation-seat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2025-08-30",
+  "description": "Observation seat section inside the Odakyu Electric Railway 70000 series train (70051)",
+  "originalSize": [
+   2619,
+   1746
+  ],
+  "stored": [
+   1280,
+   853
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "gse/sub3.jpg",
+  "train": "gse",
+  "file": "Odakyu Series70000-70001 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Odakyu_Series70000-70001_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Odakyu_Series70000-70001_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2025-08-30",
+  "description": "Inside the middle car of the Odakyu Electric Railway 70000 series train (70001)",
+  "originalSize": [
+   2657,
+   1771
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮・写り込んだ人の部分をぼかし。PDF内では枠に合わせてトリミング表示"
+ },
+ {
   "id": "spacia/main.jpg",
   "train": "spacia",
   "file": "Tobu Series-N100-N101.jpg",
@@ -2625,6 +2667,69 @@
   "modification": "縮小（長辺最大1920px）・JPEG再圧縮・写り込んだ人の顔の部分をぼかし。PDF内では枠に合わせてトリミング表示"
  },
  {
+  "id": "spacia/sub1.jpg",
+  "train": "spacia",
+  "file": "Tobu N100 series N101F premium seat 20230812.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tobu_N100_series_N101F_premium_seat_20230812.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/0/07/Tobu_N100_series_N101F_premium_seat_20230812.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Rsa",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "date": "Taken on 12 August 2023",
+  "description": "東武N100系電車 車内",
+  "originalSize": [
+   5127,
+   3367
+  ],
+  "stored": [
+   960,
+   630
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "spacia/sub2.jpg",
+  "train": "spacia",
+  "file": "スペーシアXコックピットスイート20240713-P1045453.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%E3%82%B9%E3%83%9A%E3%83%BC%E3%82%B7%E3%82%A2X%E3%82%B3%E3%83%83%E3%82%AF%E3%83%94%E3%83%83%E3%83%88%E3%82%B9%E3%82%A4%E3%83%BC%E3%83%8820240713-P1045453.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/6/65/%E3%82%B9%E3%83%9A%E3%83%BC%E3%82%B7%E3%82%A2X%E3%82%B3%E3%83%83%E3%82%AF%E3%83%94%E3%83%83%E3%83%88%E3%82%B9%E3%82%A4%E3%83%BC%E3%83%8820240713-P1045453.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "くろふね",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "date": "13 July 2024, 17:35:04",
+  "description": "スペーシアXコックピットスイート",
+  "originalSize": [
+   1600,
+   1200
+  ],
+  "stored": [
+   960,
+   720
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮・写り込んだ人の部分をぼかし。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "spacia/sub3.jpg",
+  "train": "spacia",
+  "file": "Tobu N100 series N101F Cockpit lounge 20230812.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tobu_N100_series_N101F_Cockpit_lounge_20230812.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Tobu_N100_series_N101F_Cockpit_lounge_20230812.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Rsa",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "date": "Taken on 12 August 2023",
+  "description": "東武N100系電車 車内",
+  "originalSize": [
+   5184,
+   3456
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
   "id": "nex/main.jpg",
   "train": "nex",
   "file": "JR E259 成田エクスプレス Narita Express 恵比寿駅 (20251229).jpg",
@@ -2644,5 +2749,68 @@
    853
   ],
   "modification": "縮小（長辺最大1920px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "nex/sub1.jpg",
+  "train": "nex",
+  "file": "JRE Kuro-E259-15 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_Kuro-E259-15_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/c/cd/JRE_Kuro-E259-15_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-11-04",
+  "description": "Inside the green car of JR East E259 series train (Kuro E259-15)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "nex/sub2.jpg",
+  "train": "nex",
+  "file": "JRE Moha-E258-8 Luggage-rack.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_Moha-E258-8_Luggage-rack.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/JRE_Moha-E258-8_Luggage-rack.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-11-04",
+  "description": "JR East E259 series passenger luggage rack (Moha E258-8)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "nex/sub3.jpg",
+  "train": "nex",
+  "file": "JRE Kuha-E258-15 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_Kuha-E258-15_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/e4/JRE_Kuha-E258-15_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-11-04",
+  "description": "JR East E259 series train normal car (Kuha E258-15)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]
