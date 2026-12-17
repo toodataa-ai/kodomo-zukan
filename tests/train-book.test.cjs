@@ -86,7 +86,7 @@ test('車両ページに LINE の共有ボタンを置かない（子どもが�
 test('新幹線チェックシートのPDFが実在し、一覧からリンクされ、sitemapに載っている', () => {
   const pdf = fs.readFileSync(path.join(book, 'sheets/shinkansen-sheet.pdf'));
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
-  assert.ok(read('index.html').includes('href="sheets/shinkansen-sheet.pdf"'));
+  assert.ok(read('shinkansen-sheet.html').includes('href="sheets/shinkansen-sheet.pdf"'));
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/shinkansen-sheet.pdf</loc>'));
 });
 
@@ -119,7 +119,7 @@ test('スタンプ帳のPDFが実在し、全車両ぶんのページ数で、�
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   assert.equal(pages, Math.ceil(data.trains.length / 14));
-  assert.ok(read('index.html').includes('href="sheets/stamp-book.pdf"'));
+  assert.ok(read('stamp-book.html').includes('href="sheets/stamp-book.pdf"'));
   assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/stamp-book.pdf</loc>'));
 });
 
@@ -197,4 +197,26 @@ test('絞り込みボタン: JavaScript なしでは出さずに全部見せ、�
     assert.deepEqual(cards.map((c) => !c.hidden), data.trains.map((t) => b.kind === 'all' || t.kind === b.kind), b.kind);
     assert.deepEqual(buttons.map((x) => x.attrs['aria-pressed']), buttons.map((x) => String(x === b)));
   }
+});
+
+test('印刷物の専用ページ（スタンプ帳・新幹線チェックシート）', () => {
+  for (const [file, pdf, kw] of [['stamp-book.html', 'sheets/stamp-book.pdf', 'スタンプ帳 無料 印刷'], ['shinkansen-sheet.html', 'sheets/shinkansen-sheet.pdf', 'チェックシート 無料 印刷']]) {
+    const h = read(file);
+    assert.match(h, /<title>[^<]*/);
+    assert.ok(h.match(/<title>([^<]*)/)[1].includes(kw), `${file} title`);
+    assert.match(h, /<meta name="description" content="[^"]{20,}"/);
+    assert.ok(h.includes(`<link rel="canonical" href="https://toodataa-ai.github.io/kodomo-zukan/${file}">`));
+    assert.ok(h.includes('og:title') && h.includes('og:image'));
+    assert.ok(h.includes('data-goatcounter="https://kodomo-zukan.goatcounter.com/count"'));
+    assert.ok(h.includes(`href="${pdf}"`) && h.includes('PDFを ひらく（A4）'));
+    assert.ok(h.includes('href="./"'), '一覧へ戻る');
+    assert.ok(read('sitemap.xml').includes(`/kodomo-zukan/${file}</loc>`));
+    assert.ok(read('index.html').includes(`href="${file}"`));
+    assert.ok(!read('index.html').includes(`href="${pdf}"`), '一覧からPDFへ直接リンクしない');
+    for (const m of h.matchAll(/(?:href|src)="((?:train\/|previews\/)[^"#]+)"/g)) assert.ok(fs.existsSync(path.join(book, m[1])), m[1]);
+  }
+  const st = read('stamp-book.html');
+  for (const t of data.trains) assert.ok(st.includes(`href="train/${t.slug}.html"`), `スタンプ帳ページに ${t.slug}`);
+  const sh = read('shinkansen-sheet.html');
+  for (const slug of ['hayabusa', 'komachi', 'tsubasa', 'kagayaki', 'nozomi', 'hikari', 'kodama', 'doctor-yellow']) assert.ok(sh.includes(`href="train/${slug}.html"`), slug);
 });
