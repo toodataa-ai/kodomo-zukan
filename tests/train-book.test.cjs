@@ -198,3 +198,29 @@ test('絞り込みボタン: JavaScript なしでは出さずに全部見せ、�
     assert.deepEqual(buttons.map((x) => x.attrs['aria-pressed']), buttons.map((x) => String(x === b)));
   }
 });
+
+test('ぬりえ（試作）: 対象車両のPDFはA4たて1枚、専用ページ・車両ページ・一覧・sitemapからつながる', () => {
+  const targets = data.trains.filter((t) => t.nurie);
+  assert.deepEqual(targets.map((t) => t.slug), ['yamanote', 'hayabusa', 'doctor-yellow']);
+  const h = read('nurie.html');
+  const title = h.match(/<title>([^<]*)/)[1];
+  assert.ok(title.includes('ぬりえ') && title.includes('無料 印刷'), title);
+  assert.match(h, /<meta name="description" content="[^"]{20,}"/);
+  assert.ok(h.includes('<link rel="canonical" href="https://toodataa-ai.github.io/kodomo-zukan/nurie.html">'));
+  assert.ok(h.includes('og:title') && h.includes('data-goatcounter="https://kodomo-zukan.goatcounter.com/count"'));
+  assert.ok(h.includes('href="./"'), '一覧へ戻る');
+  assert.ok(read('index.html').includes('href="nurie.html"'));
+  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/nurie.html</loc>'));
+  for (const t of targets) {
+    const buf = fs.readFileSync(path.join(book, 'nurie', `${t.slug}.pdf`)).toString('latin1');
+    assert.equal(buf.slice(0, 5), '%PDF-');
+    assert.match(buf, /\/Type\s*\/Pages\s*\/Count 1\b/);
+    const m = buf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/);
+    assert.ok(Math.abs(Number(m[1]) - 595.28) < 1 && Math.abs(Number(m[2]) - 841.89) < 1, 'A4たて');
+    assert.ok(fs.existsSync(path.join(book, 'nurie', `${t.slug}.jpg`)));
+    assert.ok(h.includes(`href="nurie/${t.slug}.pdf"`) && h.includes(`href="train/${t.slug}.html"`));
+    assert.ok(read(`train/${t.slug}.html`).includes(`href="../nurie/${t.slug}.pdf"`) && read(`train/${t.slug}.html`).includes('ぬりえ（印刷）'));
+    assert.ok(read('sitemap.xml').includes(`/kodomo-zukan/nurie/${t.slug}.pdf</loc>`));
+  }
+  for (const t of data.trains.filter((x) => !x.nurie)) assert.ok(!read(`train/${t.slug}.html`).includes('ぬりえ（印刷）'), `${t.slug} にはまだリンクを出さない`);
+});

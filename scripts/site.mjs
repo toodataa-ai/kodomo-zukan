@@ -104,6 +104,7 @@ main{max-width:1080px;margin:auto;padding:16px 12px}
 .photo{width:100%;height:auto;border-radius:12px;display:block}
 .cap{font-size:13px;color:#4c5d52;line-height:2;margin:6px 2px 16px}
 .act{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:16px;background:var(--d);color:#fff;font-size:21px;font-weight:900;text-decoration:none}
+.act.nurie{margin-top:10px;background:#fff;color:var(--d);border:3px solid var(--d)}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:16px 0}
 dl div{background:#fff;border-left:8px solid var(--c);border-radius:10px;padding:8px 12px;line-height:2}
 dt{font-size:14px;color:#4c5d52}dd{margin:0;font-size:21px;font-weight:900}
@@ -128,7 +129,7 @@ ${GOATCOUNTER}</head>
 <img class="photo" src="../images/${d.front.photo.id}" alt="${esc(t.name)}の写真">
 <p class="cap">${rb(d.front.photo.cap)}<br>写真：${esc(hp.author)}／${esc(hp.license)}（<a href="../credits.html#${t.slug}">出典</a>）</p>
 <a class="act" href="../pdf/${t.pdf}" target="_blank" rel="noopener">📖 PDFで ひらく</a>
-${rows(d.front.facts)}
+${t.nurie ? `<a class="act nurie" href="../nurie/${t.slug}.pdf" target="_blank" rel="noopener">🖍️ ぬりえ（印刷）</a>\n` : ''}${rows(d.front.facts)}
 ${rows(d.back.stats)}
 <h2>ずかんの ページ</h2>
 ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" target="_blank" rel="noopener"><img src="../previews/${t.slug}-${p}.jpg" width="1754" height="1240" loading="lazy" alt="${esc(t.name)}の図鑑 ${p}ページめ"></a></div>`).join('\n')}
@@ -141,11 +142,51 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
 </urlset>
+`);
+
+// ぬりえの専用ページ（試作：data/trains.json で nurie:true の車両だけ）
+const nurieTrains = data.trains.filter((t) => t.nurie);
+for (const t of nurieTrains) for (const f of [`nurie/${t.slug}.pdf`, `nurie/${t.slug}.jpg`]) if (!existsSync(join(ROOT, f))) throw new Error(`見つからない: ${f}（node scripts/nurie.mjs）`);
+const nurieTitle = '電車・新幹線のぬりえ 無料 印刷（PDF）｜こども てつどうずかん';
+const nurieDesc = `${nurieTrains.map((t) => t.kana).join('・')}の、子どもが塗りやすい太い線のぬりえです。無料で印刷できるPDF（A4・1枚）。電車の名前はふりがなつき。`;
+writeFileSync(join(ROOT, 'nurie.html'), `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(nurieTitle)}</title>
+${metaTags(nurieTitle, nurieDesc, `${SITE}nurie.html`, `nurie/${nurieTrains[0].slug}.jpg`)}
+<style>${COMMON_CSS}
+.top h1{font-size:clamp(22px,6vw,40px)}
+main{max-width:800px;margin:auto;padding:16px 14px;line-height:1.8}
+h2{font-size:22px;margin:26px 0 10px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.list a{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:8px 12px;background:#fff;border-radius:10px;border-left:8px solid var(--c);color:inherit;font-weight:700;text-decoration:none}
+.list small{font-size:12px;font-weight:400;color:#4c5d52}
+.pager{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.pager .btn{background:#fff;color:#21382a}
+.nu{padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.nu a{display:block;background:#fff;border:4px solid var(--c);border-radius:18px;padding:10px;color:inherit;text-decoration:none;text-align:center;box-shadow:0 5px 0 var(--d)}
+.nu img{display:block;width:100%;height:auto;border:1px solid #c9d3cc;border-radius:8px}
+.nu b{display:block;font-size:22px;margin-top:8px}
+.nu span{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:6px;border-radius:12px;background:var(--d);color:#fff;font-weight:900;font-size:18px}
+</style>
+${GOATCOUNTER}</head>
+<body>
+<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🖍️ でんしゃの ぬりえ</h1><p>すきな でんしゃを えらんで、いろを ぬって みよう！</p></div></header>
+<main>
+<h2>おうちの人へ</h2>
+<p>印刷して使える、電車と新幹線のぬりえです（A4・1枚）。線は太めで、小さなお子さんでも塗りやすくしています。電車の名前にはふりがなをつけました。今は${nurieTrains.length}種類です。無料です。</p>
+<ul class="nu">${nurieTrains.map((t) => `<li style="list-style:none"><a href="nurie/${t.slug}.pdf" target="_blank" rel="noopener" style="--c:${t.color.line};--d:${t.color.dark}"><img src="nurie/${t.slug}.jpg" alt="${esc(t.kana)}のぬりえ（見本）" width="661" height="935" loading="lazy"><b>${esc(t.kana)}</b><span>🖨️ PDFを ひらく（A4）</span></a></li>`).join('')}</ul>
+<h2>ずかんも みてみよう</h2>
+<ul class="list">${nurieTrains.map((t) => `<li><a href="train/${t.slug}.html" style="--c:${t.color.line}"><b>${esc(t.kana)}</b><small>${esc(t.official)}</small></a></li>`).join('')}</ul>
+<nav class="pager"><a class="btn" href="stamp-book.html">🎫 のったよ！ スタンプ帳</a><a class="btn" href="./">いちらんへ もどる</a></nav>
+</main>
+<footer>ぬりえの線は、このサイトで描いたオリジナルのイラストです。調べた日：${esc(data.checkedAt)}。</footer>
+</body></html>
 `);
 
 // 以前の viewer.html?t=○○ は車両ページへ移す
@@ -215,6 +256,7 @@ ${FILTER}
 ${FILTER_JS}
 <a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="sheets/stamp-book.pdf" target="_blank" rel="noopener"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
+<a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>
 <a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
 <footer>
