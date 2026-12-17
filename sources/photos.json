@@ -2980,5 +2980,173 @@
    720
   ],
   "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "keikyu-2100/main.jpg",
+  "train": "keikyu-2100",
+  "file": "Keikyu Series2100-2108.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keikyu_Series2100-2108.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/13/Keikyu_Series2100-2108.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2025-07-10",
+  "description": "モーニング・ウィング3号 立会川駅に接近",
+  "originalSize": [
+   2598,
+   1732
+  ],
+  "stored": [
+   1920,
+   1280
+  ],
+  "modification": "縮小（幅1920pxの配布サイズ）・運転士の顔をぼかし・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "keikyu-2100/sub1.jpg",
+  "train": "keikyu-2100",
+  "file": "Keikyu Type 2100-2133F Limited Express.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keikyu_Type_2100-2133F_Limited_Express.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Keikyu_Type_2100-2133F_Limited_Express.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Kuroc622",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2021-04-19",
+  "description": "快特 京急久里浜行き 新馬場駅（2133編成）",
+  "originalSize": [
+   5184,
+   3456
+  ],
+  "stored": [
+   1100,
+   733
+  ],
+  "modification": "縮小（幅1280pxの配布サイズから1100pxへ）・運転士の顔をぼかし・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "keikyu-2100/sub2.jpg",
+  "train": "keikyu-2100",
+  "file": "Keikyu Series2100-2109 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keikyu_Series2100-2109_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/0/02/Keikyu_Series2100-2109_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-11-05",
+  "description": "車内（2109）",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・広告の人物2か所をぼかし・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "keikyu-2100/sub3.jpg",
+  "train": "keikyu-2100",
+  "file": "Keikyu Series2100-2109 Seat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keikyu_Series2100-2109_Seat.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Keikyu_Series2100-2109_Seat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-11-05",
+  "description": "転換クロスシート（2109）",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "azusa-e353/main.jpg",
+  "train": "azusa-e353",
+  "file": "Series E353-S103 Azusa-12.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Series_E353-S103_Azusa-12.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/4/40/Series_E353-S103_Azusa-12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2024-12-27",
+  "description": "Limited Express \"Azusa\" No. 12 by E353 series S103 formation entering Musashisak",
+  "originalSize": [
+   3858,
+   2570
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "azusa-e353/sub1.jpg",
+  "train": "azusa-e353",
+  "file": "SeriesE353-S108 Kaiji-43.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:SeriesE353-S108_Kaiji-43.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/5/50/SeriesE353-S108_Kaiji-43.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2023-07-25",
+  "description": "Limited express ``Kaiji No. 43 from Tokyo to Kofu, run between Ochanomizu Statio",
+  "originalSize": [
+   4663,
+   3109
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "azusa-e353/sub2.jpg",
+  "train": "azusa-e353",
+  "file": "JRE Kuha-E352-9 Seat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_Kuha-E352-9_Seat.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/e/ec/JRE_Kuha-E352-9_Seat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-08-06",
+  "description": "JR East / E353 series regular seat (Kuha E352-9)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "azusa-e353/sub3.jpg",
+  "train": "azusa-e353",
+  "file": "JRE Saro-E353-9 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_Saro-E353-9_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/0/0d/JRE_Saro-E353-9_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-08-06",
+  "description": "Inside JR East E353 series green car (Salo E353-9)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]
