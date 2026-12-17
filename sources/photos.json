@@ -2812,5 +2812,173 @@
    640
   ],
   "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "skyliner-ae/main.jpg",
+  "train": "skyliner-ae",
+  "file": "Keisei AE series (II) EMU passing Narita Yukawa Station.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keisei_AE_series_(II)_EMU_passing_Narita_Yukawa_Station.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/10/Keisei_AE_series_%28II%29_EMU_passing_Narita_Yukawa_Station.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Cheng-en Cheng",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "date": "2015-06-25",
+  "description": "スカイライナー14号 成田湯川駅通過",
+  "originalSize": [
+   4605,
+   3069
+  ],
+  "stored": [
+   1920,
+   1280
+  ],
+  "modification": "縮小（幅1920pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "skyliner-ae/sub1.jpg",
+  "train": "skyliner-ae",
+  "file": "Keisei AE Skyliner Keisei Main Line over the Horikiri Bridge 2020-06-27.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keisei_AE_Skyliner_Keisei_Main_Line_over_the_Horikiri_Bridge_2020-06-27.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Keisei_AE_Skyliner_Keisei_Main_Line_over_the_Horikiri_Bridge_2020-06-27.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Real Estate Japan",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "date": "2020-06-27",
+  "description": "Photo credit: Scott Kouchi",
+  "originalSize": [
+   6240,
+   4160
+  ],
+  "stored": [
+   1100,
+   733
+  ],
+  "modification": "縮小（長辺最大1100px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "skyliner-ae/sub2.jpg",
+  "train": "skyliner-ae",
+  "file": "Keisei Series-AE7-1 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keisei_Series-AE7-1_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Keisei_Series-AE7-1_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2023-03-12",
+  "description": "Keisei Electric Railway AE type car (AE7-1)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "skyliner-ae/sub3.jpg",
+  "train": "skyliner-ae",
+  "file": "Keisei Series-AE7-8 Seat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keisei_Series-AE7-8_Seat.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Keisei_Series-AE7-8_Seat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2023-03-12",
+  "description": "Keisei Electric Railway AE type train seat (AE7-8)",
+  "originalSize": [
+   5472,
+   3648
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "saphir-e261/main.jpg",
+  "train": "saphir-e261",
+  "file": "E261-RS1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:E261-RS1.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/0/0c/E261-RS1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2021-07-29 12:44:44",
+  "description": "東海道本線の品川 - 大井町間を走行する、E261系RS1編成による特急「サフィール踊り子」",
+  "originalSize": [
+   5018,
+   3346
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "saphir-e261/sub1.jpg",
+  "train": "saphir-e261",
+  "file": "JRE SeriesE261 RS2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:JRE_SeriesE261_RS2.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/b/b0/JRE_SeriesE261_RS2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "29 April 2025",
+  "description": "The limited express \"Saphir Odoriko\" No. 1, bound for Izukyu-Shimoda from Tokyo,",
+  "originalSize": [
+   2736,
+   1824
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "saphir-e261/sub2.jpg",
+  "train": "saphir-e261",
+  "file": "Saphir Odoriko premium green car.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Saphir_Odoriko_premium_green_car.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Saphir_Odoriko_premium_green_car.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Indiana jo",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-02-25 14:16:38",
+  "description": "サフィール踊り子号1号車プレミアムグリーン車",
+  "originalSize": [
+   4320,
+   3240
+  ],
+  "stored": [
+   960,
+   720
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "saphir-e261/sub3.jpg",
+  "train": "saphir-e261",
+  "file": "Saphir Odoriko panorama green car.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Saphir_Odoriko_panorama_green_car.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/12/Saphir_Odoriko_panorama_green_car.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Indiana jo",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2022-02-25 14:11:29",
+  "description": "サフィール踊り子号8号車展望グリーン車",
+  "originalSize": [
+   4320,
+   3240
+  ],
+  "stored": [
+   960,
+   720
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]
