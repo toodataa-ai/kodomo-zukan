@@ -141,12 +141,81 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'stamp-book.html', 'shinkansen-sheet.html', 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
 </urlset>
 `);
+
+// 印刷物（スタンプ帳・新幹線チェックシート）の専用ページ。検索で見つけてもらう入口
+// 見本の画像は PDF の1ページめ（pdftoppm で previews/ に作る）
+const sheetBySlug = Object.fromEntries(data.trains.map((t) => [t.slug, t]));
+const SHEET_NAMES = [['hayabusa', 'はやぶさ'], ['komachi', 'こまち'], ['tsubasa', 'つばさ'], ['kagayaki', 'かがやき'], [null, 'とき'], ['nozomi', 'のぞみ'], ['hikari', 'ひかり'], ['kodama', 'こだま'], [null, 'さくら'], [null, 'つばめ'], [null, 'かもめ'], ['doctor-yellow', 'ドクターイエロー']];
+const PRINT_CSS = `${COMMON_CSS}
+.top h1{font-size:clamp(22px,6vw,40px)}
+main{max-width:800px;margin:auto;padding:16px 14px;line-height:1.8}
+h2{font-size:22px;margin:26px 0 10px}
+.sample{display:block;width:100%;max-width:420px;height:auto;margin:12px auto;border:1px solid #c9d3cc;border-radius:8px;background:#fff}
+.act{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:16px;background:#1f5fbf;color:#fff;font-size:21px;font-weight:900;text-decoration:none}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.list a,.list span{display:flex;align-items:center;min-height:48px;padding:8px 12px;background:#fff;border-radius:10px;border-left:8px solid var(--c,#8a9a90);color:inherit;font-weight:700;text-decoration:none}
+.list span{color:#4c5d52;font-weight:400}
+.list small{display:block;font-size:12px;font-weight:400;color:#4c5d52}
+.pager{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.pager .btn{background:#fff;color:#21382a}
+`;
+const trainLi = (t) => `<li><a href="train/${t.slug}.html" style="--c:${t.color.line}"><span style="all:unset"><b>${esc(t.kana)}</b><small>${esc(t.official)}</small></span></a></li>`;
+const printPage = ({ file, title, desc, h1, lead, use, image, imageAlt, pdf, pdfLabel, listTitle, list, other }) => `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+${metaTags(title, desc, `${SITE}${file}`, image)}
+<style>${PRINT_CSS}</style>
+${GOATCOUNTER}</head>
+<body>
+<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>${h1}</h1><p>${lead}</p></div></header>
+<main>
+<h2>おうちの人へ</h2>
+<p>${use}</p>
+<img class="sample" src="${image}" alt="${esc(imageAlt)}" width="${PRINT_W}" height="${PRINT_H}">
+<a class="act" href="${pdf}" target="_blank" rel="noopener">🖨️ ${pdfLabel}</a>
+<h2>${listTitle}</h2>
+<ul class="list">${list}</ul>
+<nav class="pager"><a class="btn" href="${other.file}">${other.label}</a><a class="btn" href="./">いちらんへ もどる</a></nav>
+</main>
+<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。調べた日：${esc(data.checkedAt)}。</footer>
+</body></html>
+`;
+const PRINT_W = 744, PRINT_H = 1053;
+const stampPages = Math.ceil(data.trains.length / 14);
+for (const f of ['previews/sheet-stamp-book-1.jpg', 'previews/sheet-shinkansen-sheet-1.jpg']) if (!existsSync(join(ROOT, f))) throw new Error(`見つからない: ${f}（pdftoppm で PDF の1ページめから作る）`);
+writeFileSync(join(ROOT, 'stamp-book.html'), printPage({
+  file: 'stamp-book.html',
+  title: '電車 スタンプ帳 無料 印刷（PDF）｜こども てつどうずかん',
+  desc: `のった電車にスタンプやシールをはる、子ども向けの電車スタンプ帳です。無料で印刷できるPDF（A4・${stampPages}枚）。山手線、新幹線、特急など${data.trains.length}種類ぶんの写真つき。`,
+  h1: '🎫 のったよ！ でんしゃスタンプ帳',
+  lead: 'のった でんしゃの ○ に スタンプか シールを はろう！',
+  use: `電車に乗ったり、見かけたりした記念に、スタンプやシールをはって遊べる印刷用のスタンプ帳です。A4のPDF（${stampPages}枚）を印刷してお使いください。1マスに電車の写真と名前（ふりがなつき）が入っています。無料です。`,
+  image: 'previews/sheet-stamp-book-1.jpg', imageAlt: 'スタンプ帳の1ページめ（見本）',
+  pdf: 'sheets/stamp-book.pdf', pdfLabel: 'PDFを ひらく（A4）',
+  listTitle: `のっている でんしゃ（${data.trains.length}しゅるい）`,
+  list: data.trains.map(trainLi).join(''),
+  other: { file: 'shinkansen-sheet.html', label: '🚄 しんかんせん みつけたシート' },
+}));
+writeFileSync(join(ROOT, 'shinkansen-sheet.html'), printPage({
+  file: 'shinkansen-sheet.html',
+  title: '新幹線 チェックシート 無料 印刷（PDF）｜こども てつどうずかん',
+  desc: '見つけた新幹線に○をつける、子ども向けの新幹線チェックシート。はやぶさ・のぞみ・ドクターイエローなど12種類。無料で印刷できるPDF（A4・1枚）です。',
+  h1: '📝 しんかんせん みつけたシート',
+  lead: 'みつけたら □ に まるを かこう！',
+  use: '駅や線路ぎわで見つけた新幹線に、○をつけて遊べる印刷用のチェックシートです。A4・1枚のPDFで、はやぶさ・のぞみ・ドクターイエローなど12種類がのっています。それぞれの走る区間もかいてあります。ドクターイエローは「みられたら ラッキー！」としています。無料です。',
+  image: 'previews/sheet-shinkansen-sheet-1.jpg', imageAlt: '新幹線チェックシート（見本）',
+  pdf: 'sheets/shinkansen-sheet.pdf', pdfLabel: 'PDFを ひらく（A4）',
+  listTitle: 'のっている しんかんせん（12しゅるい）',
+  list: SHEET_NAMES.map(([slug, name]) => slug ? trainLi(sheetBySlug[slug]).replace(`<b>${esc(sheetBySlug[slug].kana)}</b>`, `<b>${name}</b>`) : `<li><span>${name}</span></li>`).join(''),
+  other: { file: 'stamp-book.html', label: '🎫 のったよ！ スタンプ帳' },
+}));
 
 // 以前の viewer.html?t=○○ は車両ページへ移す
 const viewer = `<!doctype html>
@@ -213,8 +282,8 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
-<a class="sheet" href="sheets/shinkansen-sheet.pdf" target="_blank" rel="noopener"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
-<a class="sheet" href="sheets/stamp-book.pdf" target="_blank" rel="noopener"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
+<a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
+<a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
 <footer>
