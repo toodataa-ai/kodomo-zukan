@@ -18,7 +18,8 @@
   3. 残り（JR・私鉄・地下鉄・路面・モノレールの21両）を2回に分ける → `preview/p2-local-1`、`preview/p2-local-2`
 - 承認が必要。組ごとに、各車両の2ページめの画像（previews/*-2.jpg と同じもの）を preview-shots/ に入れ、文字数の前後を TASKS.md に書く。冊子を作る前に字体を確かめる（TEAM.md）。
 
-### 状態（2026-12-18 改修係・2回め）: E は4組のうち2組めの特急8両を承認待ち、残り2組（local-1・local-2）が未着手（1回の実行で1組のきまり）
+### 状態（2026-12-18 改修係・3回め）: 特急8両は利用者が「ファクトならOK」と答え（2026-12-18）、`preview/p2-tokkyu` を main に取り込んで公開した。preview-shots/ は main に置いていない。取り込み前に、出典が記事の題名だけだったサフィール踊り子の年表1件（2019.11.06）を外した（文字数 772→約750）。tests 88件成功。残り2組（local-1・local-2）は未着手。次は `preview/p2-local-1`。
+### 以前の状態（2026-12-18 改修係・2回め）: E は4組のうち2組めの特急8両を承認待ち、残り2組（local-1・local-2）が未着手（1回の実行で1組のきまり）
 - 承認待ち: `preview/p2-tokkyu`（gse, spacia, nex, skyliner-ae, saphir-e261, azusa-e353, doctor-yellow, hayabusa）。tests 88件成功（終了コード0）、build.mjs の自動チェックも8両とも通過（前後の字体は Noto Sans CJK JP を確認済み）。確認用画像は preview-shots/p2-tokkyu-<車両>-2.jpg。
 - 文字数（ふりがな・出典を除く back.cols。前→後）: gse 448→903、spacia 413→875、nex 454→881、skyliner-ae 524→973、saphir-e261 393→772、azusa-e353 473→867、doctor-yellow 758→805、hayabusa 864→910。
 - 目安の約850字に届かなかったのは saphir-e261（772）。理由: 4段組みの高さに収まる量が限られること、Wikipedia の本文に書かれていて確かめられた事実だけを書いたこと（最高速度・全長・電圧は本文にない）。doctor-yellow（805）と hayabusa（910）は元から文字が多く、2ページめがすでに満杯だったため、年表だけ足した（小見出しは足せなかった）。
