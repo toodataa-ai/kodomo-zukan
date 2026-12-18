@@ -126,7 +126,7 @@
 - 本人の除外: URL に `?me=1` が付くと localStorage の `skipgc=t`（count.js が読み込み時に見る公式のキー）を毎回保存し、その表示も数えない。保存が使えなくてもエラーにしない。`#toggle-goatcounter` も使える。
 - credits.html に計測していることを書いた。Google の確認タグはそのまま。
 - 確認: tests 65件。本物の count.js を実ブラウザで動かし、通常は数えられ、?me=1 の端末はページを移っても数えられないことを確かめた。
-- 数字を見るURL: https://kodomo-zukan.goatcounter.com/ （利用者がログインして見る）。ホーム画面に置くURLは https://toodataa-ai.github.io/kodomo-zukan/?me=1
+- 数字を見るURL: https://kodomo-zukan.goatcounter.com/ （利用者がログインして見る）。ホーム画面に置くURLは https://kodomo-zukan-e4m.pages.dev/?me=1 （2026-12-18 に新URLで開き直し済み。古い URL の設定は新URLに引き継がれない）
 - X・LINE などのアプリ内ブラウザは保存が別になるので、?me=1 で開いても本人の表示が数えられることがある。
 
 ## 完了（2026-12-13）スタンプ帳
