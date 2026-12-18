@@ -18,6 +18,15 @@
   3. 残り（JR・私鉄・地下鉄・路面・モノレールの21両）を2回に分ける → `preview/p2-local-1`、`preview/p2-local-2`
 - 承認が必要。組ごとに、各車両の2ページめの画像（previews/*-2.jpg と同じもの）を preview-shots/ に入れ、文字数の前後を TASKS.md に書く。冊子を作る前に字体を確かめる（TEAM.md）。
 
+### 状態（2026-12-18 改修係・2回め）: E は4組のうち2組めの特急8両を承認待ち、残り2組（local-1・local-2）が未着手（1回の実行で1組のきまり）
+- 承認待ち: `preview/p2-tokkyu`（gse, spacia, nex, skyliner-ae, saphir-e261, azusa-e353, doctor-yellow, hayabusa）。tests 88件成功（終了コード0）、build.mjs の自動チェックも8両とも通過（前後の字体は Noto Sans CJK JP を確認済み）。確認用画像は preview-shots/p2-tokkyu-<車両>-2.jpg。
+- 文字数（ふりがな・出典を除く back.cols。前→後）: gse 448→903、spacia 413→875、nex 454→881、skyliner-ae 524→973、saphir-e261 393→772、azusa-e353 473→867、doctor-yellow 758→805、hayabusa 864→910。
+- 目安の約850字に届かなかったのは saphir-e261（772）。理由: 4段組みの高さに収まる量が限られること、Wikipedia の本文に書かれていて確かめられた事実だけを書いたこと（最高速度・全長・電圧は本文にない）。doctor-yellow（805）と hayabusa（910）は元から文字が多く、2ページめがすでに満杯だったため、年表だけ足した（小見出しは足せなかった）。
+- 写真: 6両（gse〜azusa）は3枚のまま。1列めの写真を2列めに移して、2列めに2枚・3列めに1枚の小さめの並びにした。doctor-yellow・hayabusa は今のまま。
+- 出典の注意: 読んだのは Wikipedia 日本語版の保存版（2025年4月9日取得）。その後の変更は未確認で、資料の行に書いた。hayabusa の保存版は後半の原文を読めず、前半だけ使った。「予定」と書いたものは足していない。
+- 食い違い（直していない・利用者に確認したい）: doctor-yellow の保存版は「2027年度を目途に退役」と書くが、年表の「2027.01 T5検測終了予定」はJR西日本の2026年6月22日の発表による（そのまま）。hayabusa の定員は保存版の文が724名で、図鑑の723人と違う（そのまま）。
+- 利用者に見てほしい点: 8両の2ページめの文章量と写真の小ささ、小見出しの言い方（「ふつうの台車で 7両」「トンネルで 耳が いたくならない」など）。OK なら main に取り込む（preview-shots/ は入れない）。
+- 未着手（次回以降、1回に1組）: 3. 残り21両 `preview/p2-local-1`・`preview/p2-local-2`。
 ### 状態（2026-12-18 まとめ役）: 1組め（新幹線6両）は利用者がOKし公開済み（preview/p2-shinkansen を main に取り込み。つばさの年表は「2025.12 E3系の定期運転が終わる」に直した。根拠は FACTCHECK.md）。残り3組は未着手。次は 2. 特急8両 `preview/p2-tokkyu`
 ### 以前の状態（2026-12-18 改修係）: E は4組のうち1組（新幹線6両）を承認待ち、3組が未着手（1回の実行で1組のきまり）
 - 承認待ち: `preview/p2-shinkansen`（nozomi, hikari, kodama, komachi, kagayaki, tsubasa）。tests 88件成功（終了コード0）、build.mjs の自動チェックも6両とも通過。確認用画像は preview-shots/p2-shinkansen-<車両>-2.jpg（前後の字体は Noto Sans CJK JP を確認済み）。
