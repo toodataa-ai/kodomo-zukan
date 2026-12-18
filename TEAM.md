@@ -74,3 +74,4 @@
 | 2026-12-15 | 特急3両（gse・spacia・nex）を公開。利用者が Search Console でインデックス登録をリクエスト（これまでに計7ページ） | ― | ― | 完了 |
 | 2026-12-17 | GoatCounter 12/10〜12/17: 29訪問（17回は1日に集中）、Google 1、X 1、特急3両は0。目安は1月末に週100人 | ― | ― | 記録 |
 | 2026-12-17 | X: 12/16（水）の下書きを利用者が投稿済み。次の GoatCounter で t.co（X）からの訪問を見る | ― | ― | 記録 |
+| 2026-12-18 | Search Console に新URL（https://kodomo-zukan-e4m.pages.dev/）を登録・確認し、sitemap.xml を送信（利用者） | ― | ― | 完了 |
