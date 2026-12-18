@@ -18,7 +18,8 @@
   3. 残り（JR・私鉄・地下鉄・路面・モノレールの21両）を2回に分ける → `preview/p2-local-1`、`preview/p2-local-2`
 - 承認が必要。組ごとに、各車両の2ページめの画像（previews/*-2.jpg と同じもの）を preview-shots/ に入れ、文字数の前後を TASKS.md に書く。冊子を作る前に字体を確かめる（TEAM.md）。
 
-### 状態（2026-12-18 改修係）: E は4組のうち1組（新幹線6両）を承認待ち、3組が未着手（1回の実行で1組のきまり）
+### 状態（2026-12-18 まとめ役）: 1組め（新幹線6両）は利用者がOKし公開済み（preview/p2-shinkansen を main に取り込み。つばさの年表は「2025.12 E3系の定期運転が終わる」に直した。根拠は FACTCHECK.md）。残り3組は未着手。次は 2. 特急8両 `preview/p2-tokkyu`
+### 以前の状態（2026-12-18 改修係）: E は4組のうち1組（新幹線6両）を承認待ち、3組が未着手（1回の実行で1組のきまり）
 - 承認待ち: `preview/p2-shinkansen`（nozomi, hikari, kodama, komachi, kagayaki, tsubasa）。tests 88件成功（終了コード0）、build.mjs の自動チェックも6両とも通過。確認用画像は preview-shots/p2-shinkansen-<車両>-2.jpg（前後の字体は Noto Sans CJK JP を確認済み）。
 - 文字数（ふりがな・出典を除く back.cols。前→後）: nozomi 567→806、hikari 544→897、kodama 549→871、komachi 461→830、kagayaki 486→794、tsubasa 501→763。
 - 目安の約850字に届かなかったのは4両（nozomi・komachi・kagayaki・tsubasa）。理由: 4段組みの高さに収まる量が限られること、確かめられた事実だけを書いたこと。kagayaki は E7系・W7系の車両の記事を読めなかったため、車体色・台車・ブレーキなどを足せなかった。tsubasa はブレーキ・モーター・受賞が出典に書かれていなかった。
