@@ -5,7 +5,7 @@
 - 判断・承認は選択式の質問で聞く。報告は「何件完了、何件未完了、理由」を件数で書く。
 
 ## 現状
-- 公開URL: https://toodataa-ai.github.io/kodomo-zukan/ （main を GitHub Pages で公開）
+- 公開URL: https://kodomo-zukan-e4m.pages.dev/ （main を Cloudflare Pages で公開。2026-12-18 に GitHub Pages から移した。.html を外した URL に 308 で転送される。preview/ ブランチも Cloudflare が自動で確認用URLを作る）
 - 30冊（2026-12-13 に No.025 こまち E6系・026 かがやき E7系・W7系・027 つばさ E8系を追加）。2026-12-14 に特急の No.028 ロマンスカーGSE・029 スペーシアX・030 成田エクスプレスを追加。車両ページ train/、sitemap.xml、Search Console 登録済み（index.html の確認タグは消さない）。
 - 図鑑にあそびタイマーへ戻るリンクは置かない（利用者の指定）。
 - X（@kodomo_train）の投稿は利用者が行う。投稿文の定期作成（毎週金曜）は別に設定済み。

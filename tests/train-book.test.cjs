@@ -56,7 +56,7 @@ test('一覧の各カードから車両ページへ、車両ページから実�
     assert.ok(page.includes(`href="../pdf/${t.pdf}"`), `pdf ${t.slug}`);
     assert.match(page, /<meta name="description" content="[^"]+">/);
     assert.ok(!page.includes('train-timer'));
-    assert.ok(sitemap.includes(`train/${t.slug}.html</loc>`), `sitemap ${t.slug}`);
+    assert.ok(sitemap.includes(`train/${t.slug}</loc>`), `sitemap ${t.slug}`);
   }
 });
 
@@ -87,7 +87,7 @@ test('新幹線チェックシートのPDFが実在し、一覧からリンク�
   const pdf = fs.readFileSync(path.join(book, 'sheets/shinkansen-sheet.pdf'));
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   assert.ok(read('shinkansen-sheet.html').includes('href="sheets/shinkansen-sheet.pdf"'));
-  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/shinkansen-sheet.pdf</loc>'));
+  assert.ok(read('sitemap.xml').includes('.pages.dev/sheets/shinkansen-sheet.pdf</loc>'));
 });
 
 test('アクセス計測（GoatCounter）のタグが一覧・車両ページ・出典ページにあり、転送ページにはない', () => {
@@ -120,7 +120,7 @@ test('スタンプ帳のPDFが実在し、全車両ぶんのページ数で、�
   const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
   assert.equal(pages, Math.ceil(data.trains.length / 14));
   assert.ok(read('stamp-book.html').includes('href="sheets/stamp-book.pdf"'));
-  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/sheets/stamp-book.pdf</loc>'));
+  assert.ok(read('sitemap.xml').includes('.pages.dev/sheets/stamp-book.pdf</loc>'));
 });
 
 test('おうちの人へページ: PR表記が一番上、広告リンクは属性つき・行き先は data/ouchi.json の商品と同じ、画像は楽天公式のものだけ、LINEボタンなし', () => {
@@ -141,7 +141,7 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
   assert.ok(!/line\.me|LINEで送る/.test(html));
   assert.ok(html.includes('data-goatcounter='));
   assert.ok(read('index.html').includes('href="ouchi.html"'));
-  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/ouchi.html</loc>'));
+  assert.ok(read('sitemap.xml').includes('.pages.dev/ouchi</loc>'));
   for (const t of data.trains) {
     const h = read(`train/${t.slug}.html`);
     assert.ok(h.includes('href="../ouchi.html"') && h.includes('PR（広告をふくむ）'), '車両ページからは PR 表示つきで おうちの人へ ページに入る');
@@ -205,12 +205,12 @@ test('印刷物の専用ページ（スタンプ帳・新幹線チェックシ�
     assert.match(h, /<title>[^<]*/);
     assert.ok(h.match(/<title>([^<]*)/)[1].includes(kw), `${file} title`);
     assert.match(h, /<meta name="description" content="[^"]{20,}"/);
-    assert.ok(h.includes(`<link rel="canonical" href="https://toodataa-ai.github.io/kodomo-zukan/${file}">`));
+    assert.ok(h.includes(`<link rel="canonical" href="https://kodomo-zukan-e4m.pages.dev/${file.replace(/\.html$/, '')}">`));
     assert.ok(h.includes('og:title') && h.includes('og:image'));
     assert.ok(h.includes('data-goatcounter="https://kodomo-zukan.goatcounter.com/count"'));
     assert.ok(h.includes(`href="${pdf}"`) && h.includes('PDFを ひらく（A4）'));
     assert.ok(h.includes('href="./"'), '一覧へ戻る');
-    assert.ok(read('sitemap.xml').includes(`/kodomo-zukan/${file}</loc>`));
+    assert.ok(read('sitemap.xml').includes(`.pages.dev/${file.replace(/\.html$/, '')}</loc>`));
     assert.ok(read('index.html').includes(`href="${file}"`));
     assert.ok(!read('index.html').includes(`href="${pdf}"`), '一覧からPDFへ直接リンクしない');
     for (const m of h.matchAll(/(?:href|src)="((?:train\/|previews\/)[^"#]+)"/g)) assert.ok(fs.existsSync(path.join(book, m[1])), m[1]);
@@ -228,11 +228,11 @@ test('ぬりえ（試作）: 対象車両のPDFはA4たて1枚、専用ページ
   const title = h.match(/<title>([^<]*)/)[1];
   assert.ok(title.includes('ぬりえ') && title.includes('無料 印刷'), title);
   assert.match(h, /<meta name="description" content="[^"]{20,}"/);
-  assert.ok(h.includes('<link rel="canonical" href="https://toodataa-ai.github.io/kodomo-zukan/nurie.html">'));
+  assert.ok(h.includes('<link rel="canonical" href="https://kodomo-zukan-e4m.pages.dev/nurie">'));
   assert.ok(h.includes('og:title') && h.includes('data-goatcounter="https://kodomo-zukan.goatcounter.com/count"'));
   assert.ok(h.includes('href="./"'), '一覧へ戻る');
   assert.ok(read('index.html').includes('href="nurie.html"'));
-  assert.ok(read('sitemap.xml').includes('/kodomo-zukan/nurie.html</loc>'));
+  assert.ok(read('sitemap.xml').includes('.pages.dev/nurie</loc>'));
   for (const t of targets) {
     const buf = fs.readFileSync(path.join(book, 'nurie', `${t.slug}.pdf`)).toString('latin1');
     assert.equal(buf.slice(0, 5), '%PDF-');
@@ -242,7 +242,7 @@ test('ぬりえ（試作）: 対象車両のPDFはA4たて1枚、専用ページ
     assert.ok(fs.existsSync(path.join(book, 'nurie', `${t.slug}.jpg`)));
     assert.ok(h.includes(`href="nurie/${t.slug}.pdf"`) && h.includes(`href="train/${t.slug}.html"`));
     assert.ok(read(`train/${t.slug}.html`).includes(`href="../nurie/${t.slug}.pdf"`) && read(`train/${t.slug}.html`).includes('ぬりえ（印刷）'));
-    assert.ok(read('sitemap.xml').includes(`/kodomo-zukan/nurie/${t.slug}.pdf</loc>`));
+    assert.ok(read('sitemap.xml').includes(`.pages.dev/nurie/${t.slug}.pdf</loc>`));
   }
   for (const t of data.trains.filter((x) => !x.nurie)) assert.ok(!read(`train/${t.slug}.html`).includes('ぬりえ（印刷）'), `${t.slug} にはまだリンクを出さない`);
 });

@@ -36,7 +36,7 @@ const pageHtml = (items, pi) => `<section class="pg">
 <header><h1>${rb('のったよ！ スタンプ[帳|ちょう]')}</h1>
 <p>${rb('のった[電車|でんしゃ]の')} ○ に スタンプか シールを はろう！　<span class="nm">${rb('[名前|なまえ]')}　　　　　　　　</span></p></header>
 <div class="grid">${items.map(cell).join('\n')}</div>
-<footer>${rb('[写真|しゃしん]')}は Wikimedia Commons の${rb('[自由|じゆう]ライセンス')}写真（縮小・トリミング）。作者とライセンスは${rb('[各|かく]マス')}に${rb('[記載|きさい]')}。${rb('[詳|くわ]しくは')} toodataa-ai.github.io/kodomo-zukan/credits.html　／　${pi + 1}/${pages.length}</footer>
+<footer>${rb('[写真|しゃしん]')}は Wikimedia Commons の${rb('[自由|じゆう]ライセンス')}写真（縮小・トリミング）。作者とライセンスは${rb('[各|かく]マス')}に${rb('[記載|きさい]')}。${rb('[詳|くわ]しくは')} kodomo-zukan-e4m.pages.dev/credits　／　${pi + 1}/${pages.length}</footer>
 </section>`;
 
 const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>のったよ！ スタンプちょう（${data.trains.length}しゅるい）</title>

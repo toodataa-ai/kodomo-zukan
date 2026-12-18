@@ -116,7 +116,7 @@ ${scene()}
 <g>${ART[t.slug]()}</g>
 </svg>
 <div class="name">なまえ <i></i></div>
-<div class="foot"><span>こども てつどうずかん</span><span>toodataa-ai.github.io/kodomo-zukan/train/${esc(t.slug)}.html</span></div>
+<div class="foot"><span>こども てつどうずかん</span><span>kodomo-zukan-e4m.pages.dev/train/${esc(t.slug)}</span></div>
 </body></html>`;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
