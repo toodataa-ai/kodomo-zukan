@@ -3148,5 +3148,26 @@
    640
   ],
   "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "tokyo-monorail-10000/main.jpg",
+  "train": "tokyo-monorail-10000",
+  "file": "Tokyo-Monorail-Type10000 Haneda-Airport-Line.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tokyo-Monorail-Type10000_Haneda-Airport-Line.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Tokyo-Monorail-Type10000_Haneda-Airport-Line.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2021-01-16",
+  "description": "東京モノレール羽田空港線の羽田空港第3ターミナル - 新整備場間を走行する10000形車両",
+  "originalSize": [
+   4991,
+   3327
+  ],
+  "stored": [
+   1920,
+   1280
+  ],
+  "modification": "縮小（長辺1920px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]
