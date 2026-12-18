@@ -3148,5 +3148,89 @@
    640
   ],
   "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "tokyo-monorail-10000/main.jpg",
+  "train": "tokyo-monorail-10000",
+  "file": "Tokyo-Monorail-Type10000 Haneda-Airport-Line.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tokyo-Monorail-Type10000_Haneda-Airport-Line.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Tokyo-Monorail-Type10000_Haneda-Airport-Line.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "date": "2021-01-16",
+  "description": "東京モノレール羽田空港線の羽田空港第3ターミナル - 新整備場間を走行する10000形車両",
+  "originalSize": [
+   4991,
+   3327
+  ],
+  "stored": [
+   1920,
+   1280
+  ],
+  "modification": "縮小（長辺1920px）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "tokyo-monorail-10000/sub1.jpg",
+  "train": "tokyo-monorail-10000",
+  "file": "Tokyo-Monorail 10081 Inside.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tokyo-Monorail_10081_Inside.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Tokyo-Monorail_10081_Inside.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2024-12-23",
+  "description": "Inside the Tokyo Monorail 10000 series train (first car 10081)",
+  "originalSize": [
+   5334,
+   3556
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "tokyo-monorail-10000/sub2.jpg",
+  "train": "tokyo-monorail-10000",
+  "file": "Tokyo-Monorail 10082 Luggage-shelf.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tokyo-Monorail_10082_Luggage-shelf.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/4/49/Tokyo-Monorail_10082_Luggage-shelf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2024-12-23",
+  "description": "Tokyo Monorail 10000 series train luggage rack and long seat (10082)",
+  "originalSize": [
+   5373,
+   3582
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
+ },
+ {
+  "id": "tokyo-monorail-10000/sub3.jpg",
+  "train": "tokyo-monorail-10000",
+  "file": "Tokyo-Monorail 10082 Cross-seat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tokyo-Monorail_10082_Cross-seat.jpg",
+  "original": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Tokyo-Monorail_10082_Cross-seat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "MaedaAkihiko",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "date": "2024-12-23",
+  "description": "Fixed cross seat for Tokyo Monorail 10000 series trains (10082)",
+  "originalSize": [
+   5411,
+   3607
+  ],
+  "stored": [
+   960,
+   640
+  ],
+  "modification": "縮小（幅960pxの配布サイズ）・左上の掲示物の絵をぼかし・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
  }
 ]
