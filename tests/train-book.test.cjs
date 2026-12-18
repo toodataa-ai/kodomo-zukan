@@ -74,6 +74,7 @@ test('写真の出典ページに全写真の元ページがあり、一覧と�
 
 test('Search Console の所有権確認タグは消さない', () => {
   assert.ok(read('index.html').includes('name="google-site-verification" content="3RHEWF7nqgOqViTkXZYH47cWRAKXhCx9xtWkesnp4hw"'));
+  assert.ok(read('index.html').includes('name="google-site-verification" content="5zcG9rdRk5Iznx8oY2rVjuhoA1pcpRG_Uql1rc084po"')); // pages.dev 用（2026-12-18）
 });
 
 test('車両ページに LINE の共有ボタンを置かない（子どもが押して送ってしまうため。2026-12-15 利用者の指定）', () => {

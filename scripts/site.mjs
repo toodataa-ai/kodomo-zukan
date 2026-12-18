@@ -278,6 +278,7 @@ const index = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>こども てつどうずかん｜無料の電車図鑑（ふりがな・路線図・PDF）</title>
 <meta name="google-site-verification" content="3RHEWF7nqgOqViTkXZYH47cWRAKXhCx9xtWkesnp4hw">
+<meta name="google-site-verification" content="5zcG9rdRk5Iznx8oY2rVjuhoA1pcpRG_Uql1rc084po">
 ${metaTags('こども てつどうずかん', `電車と新幹線 ${data.trains.length}種類を、写真・路線図・ふりがなつきで紹介する子ども向けの無料図鑑。印刷できるPDFもあります。`, SITE, `previews/${data.trains[0].slug}-1.jpg`)}
 <style>${COMMON_CSS}
 main{max-width:1080px;margin:auto;padding:20px 14px 10px}
