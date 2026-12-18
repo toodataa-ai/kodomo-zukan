@@ -1,6 +1,6 @@
 # こども鉄道図鑑
 
-https://toodataa-ai.github.io/kodomo-zukan/
+https://kodomo-zukan-e4m.pages.dev/
 
 
 あそびタイマー（toodataa-ai/train-timer）の「📚 てつどうずかん を みる」からも開く図鑑です。2026-12-13 に train-timer の train-book/ から分けました。

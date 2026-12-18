@@ -72,15 +72,17 @@ const card = (t) => `
 const GOATCOUNTER = `<script>try{if(/[?&]me=1(&|$)/.test(location.search))localStorage.setItem('skipgc','t')}catch(e){}</script>
 <script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 `;
-const SITE = 'https://toodataa-ai.github.io/kodomo-zukan/';
+const SITE = 'https://kodomo-zukan-e4m.pages.dev/';
+// Cloudflare Pages は .html を外した URL に転送する（308）。canonical・og:url・sitemap はその URL にそろえる
+const pretty = (u) => u.replace(/\.html$/, '');
 const plain = (s) => String(s ?? '').replace(/\[([^\[\]|]+)\|[^\[\]|]+\]/g, '$1').replace(/\*\*|~~/g, '');
 const photoMap = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'sources/photos.json'), 'utf8')).map((p) => [p.id, p]));
 const metaTags = (title, desc, url, image) => `<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${url}">
+<link rel="canonical" href="${pretty(url)}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${url}">
+<meta property="og:url" content="${pretty(url)}">
 <meta property="og:image" content="${SITE}${image}">
 <meta name="twitter:card" content="summary_large_image">`;
 
@@ -145,7 +147,7 @@ data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`
 const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
+${urls.map((u) => `<url><loc>${SITE}${pretty(u)}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 
