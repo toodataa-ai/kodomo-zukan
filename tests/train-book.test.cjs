@@ -10,9 +10,9 @@ const book = root;
 const data = JSON.parse(fs.readFileSync(path.join(book, 'data/trains.json'), 'utf8'));
 const read = (p) => fs.readFileSync(path.join(book, p), 'utf8');
 
-test('図鑑は32車種', () => {
-  assert.equal(data.trains.length, 32);
-  assert.deepEqual(data.trains.map((t) => t.no), ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032']);
+test('図鑑は34車種', () => {
+  assert.equal(data.trains.length, 34);
+  assert.deepEqual(data.trains.map((t) => t.no), ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032', '033', '034']);
 });
 
 for (const t of data.trains) {
@@ -152,13 +152,13 @@ test('おうちの人へページ: PR表記が一番上、広告リンクは属�
 test('一覧の絞り込み: 分類は指定どおりで、どのカードも data の分類を持つ', () => {
   const want = {
     shinkansen: ['hayabusa', 'doctor-yellow', 'nozomi', 'hikari', 'kodama', 'komachi', 'kagayaki', 'tsubasa'],
-    tokkyu: ['gse', 'spacia', 'nex', 'skyliner-ae', 'saphir-e261'],
+    tokkyu: ['gse', 'spacia', 'nex', 'skyliner-ae', 'saphir-e261', 'azusa-e353'],
     chikatetsu: ['toden', 'tama', 'maru', 'gin', 'tozai'],
   };
   for (const [kind, slugs] of Object.entries(want)) {
     assert.deepEqual(data.trains.filter((t) => t.kind === kind).map((t) => t.slug).sort(), [...slugs].sort(), kind);
   }
-  assert.equal(data.trains.filter((t) => t.kind === 'densha').length, 32 - 18);
+  assert.equal(data.trains.filter((t) => t.kind === 'densha').length, 34 - 19);
   const index = read('index.html');
   for (const t of data.trains) assert.ok(index.includes(`<a class="card" data-kind="${t.kind}" href="train/${t.slug}.html"`), t.slug);
 });
