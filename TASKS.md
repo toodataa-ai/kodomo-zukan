@@ -18,7 +18,14 @@
   3. 残り（JR・私鉄・地下鉄・路面・モノレールの21両）を2回に分ける → `preview/p2-local-1`、`preview/p2-local-2`
 - 承認が必要。組ごとに、各車両の2ページめの画像（previews/*-2.jpg と同じもの）を preview-shots/ に入れ、文字数の前後を TASKS.md に書く。冊子を作る前に字体を確かめる（TEAM.md）。
 
-### 状態（2026-12-18 改修係・5回め）: local-1（10両）は利用者が OK し（2026-12-18）、`preview/p2-local-1` を main に取り込んで公開した。preview-shots/ は main に置いていない。取り込み後 tests 88件成功。食い違い5件（下の4回めの記録）は直していない。残り1組（local-2）が未着手。次は `preview/p2-local-2`。
+### 状態（2026-12-18 改修係・6回め）: E は4組のうち最後の local-2（10両）を承認待ち。1件完了（承認待ち）、0件未完了。ブランチ `preview/p2-local-2`（画像は preview-shots/ の p2-local-2-*.jpg）。
+- 対象10両: toden、tama、maru、gin、rk（りんかい線71-000形）、tozai、toyoko、dento、keikyu-2100、tokyo-monorail-10000。
+- 文字数（目標850字）: 達したもの 4両（rk 945、toyoko 888、tozai 865、dento 855）。達しなかったもの 6両: toden 829、tama 822、gin 824、keikyu-2100 802、maru 788、tokyo-monorail-10000 735。理由: 4段組みがはみ出すため、はみ出した見出しを外した（toden・maru・gin・tozai・keikyu-2100・tokyo-monorail-10000 の一部）。資料で確かめた文だけを使い、要約でしか見つからなかった項目は使っていない。
+- rk（71-000形）: 資料のページは導入予定としか書いておらず仕様がないため、足した文は前の70-000形についてのみ。
+- 資料と図鑑の食い違い（直していない）: toden の色（ローズレッド／ローズピンク）、toden の定員62人は未確認、tama のモーター構成（0.5M／4M全電動車）、tozai 15000系の本数（13本130両／16本160両）と「ぱとれーる」、keikyu-2100 の設計・営業速度と定員、tokyo-monorail-10000 の定員76人とゴムタイヤの記述、toyoko の「地下鉄で80km/h」・2004.04.01・sustina が5両中1両のみ、dento の画面36台。
+- 検査: node --test 88件成功（終了コード0）、build.mjs 10両すべて ✓。
+- 利用者に見てほしい点: 上の「達しなかった6両」と食い違いを、このまま公開してよいか。OK なら main に取り込む（preview-shots/ は除く）。
+### 以前の状態（2026-12-18 改修係・5回め）: local-1（10両）は利用者が OK し（2026-12-18）、`preview/p2-local-1` を main に取り込んで公開した。preview-shots/ は main に置いていない。取り込み後 tests 88件成功。食い違い5件（下の4回めの記録）は直していない。残り1組（local-2）が未着手。次は `preview/p2-local-2`。
 ### 以前の状態（2026-12-18 改修係・4回め）: E は4組のうち3組めの local-1（10両）を承認待ち、残り1組（local-2）が未着手
 - 承認待ち: `preview/p2-local-1`（sobu, chuo, joban, shonan, oda, keio, ino, ut, sei, seis）。利用者の「お願い」を受けて着手。tests 88件成功（終了コード0）、build.mjs の自動チェックも10両とも通過（字体は Noto Sans CJK JP を確認済み）。確認用画像は preview-shots/p2-local-1-<車両>-2.jpg。
 - 文字数（ふりがな・出典を除く back.cols。前→後）: sobu 783→913、chuo 567→916、joban 585→844、shonan 615→765、oda 536→875、keio 540→843、ino 641→970、ut 553→767、sei 556→812、seis 529→875。
