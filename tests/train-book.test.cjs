@@ -247,3 +247,21 @@ test('ぬりえ（試作）: 対象車両のPDFはA4たて1枚、専用ページ
   }
   for (const t of data.trains.filter((x) => !x.nurie)) assert.ok(!read(`train/${t.slug}.html`).includes('ぬりえ（印刷）'), `${t.slug} にはまだリンクを出さない`);
 });
+
+test('でんしゃクイズ: 全車両が入り、写真の出典を表示し、広告・LINE・外部リンクなし、トップとサイトマップから入れる', () => {
+  const html = read('quiz.html');
+  const trains = JSON.parse(read('data/trains.json')).trains;
+  const m = html.match(/var T=(\[.*?\]),N=/s);
+  assert.ok(m, 'クイズのデータがある');
+  const T = JSON.parse(m[1]);
+  assert.equal(T.length, trains.length);
+  for (const t of T) {
+    assert.ok(t.a && t.l, `出典がある: ${t.s}`);
+    assert.ok(fs.existsSync(path.join(book, 'images', t.s, 'card.jpg')), `写真がある: ${t.s}`);
+  }
+  assert.ok(!/rakuten|line\.me|LINEで/.test(html), '広告・LINE がない');
+  const ext = [...html.matchAll(/href="(https?:[^"]+)"/g)].map((x) => x[1]).filter((u) => !u.startsWith('https://kodomo-zukan-e4m.pages.dev/'));
+  assert.deepEqual(ext, [], '外へのリンクがない');
+  assert.ok(read('index.html').includes('href="quiz.html"'));
+  assert.ok(read('sitemap.xml').includes('.pages.dev/quiz</loc>'));
+});
