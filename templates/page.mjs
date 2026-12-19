@@ -90,21 +90,28 @@ function lineMap(m, h) {
     }
     let top = y + 1.9;
     if (s.c) {
-      html += `<div class="vcode" style="left:${x}mm;top:${top}mm">${esc(s.c)}</div>`;
+      html += `<div class="vcode" style="left:${x + (s.cdx || 0)}mm;top:${top}mm">${esc(s.c)}</div>`;
       top += 2.6;
     }
     html += `<div class="vst${big ? ' big' : ''}${s.mark === 'pass' ? ' dim' : ''}" style="left:${x}mm;top:${top}mm;${s.style || ''}">${rb(s.n)}</div>`;
   });
   // 分かれる線（枝分かれ）。from の駅から、x・y を指定した駅へ順に線を引き、駅名は横書き
   (m.spurs || []).forEach((sp) => {
+    // path: 分かれ目から駅までの途中の折れ点 [[x, y], ...]（省略可）。below: 駅名を点の下に置く
     let px = xs[sp.from], py = y;
-    sp.stations.forEach((s) => {
-      svg += `<line x1="${px}" y1="${py}" x2="${s.x}" y2="${s.y}" stroke="var(--line)" stroke-width="1.7" stroke-linecap="round"/>`;
+    const pts = (sp.path || []).map((q) => ({ x: q[0], y: q[1] })).concat(sp.stations);
+    const w = sp.width ?? 1.7;
+    pts.forEach((s) => {
+      svg += `<line x1="${px}" y1="${py}" x2="${s.x}" y2="${s.y}" stroke="var(--line)" stroke-width="${w}" stroke-linecap="round"/>`;
       px = s.x; py = s.y;
     });
     sp.stations.forEach((s) => {
       svg += `<circle cx="${s.x}" cy="${s.y}" r="${s.big ? 1.3 : 0.95}" fill="#fff" stroke="var(--line-dark)" stroke-width="${s.big ? 0.55 : 0.45}"/>`;
       if (s.big) svg += `<circle cx="${s.x}" cy="${s.y}" r="0.52" fill="var(--line-dark)"/>`;
+      if (s.below) {
+        html += `<div class="mapnote" style="left:${s.x}mm;top:${s.y + 1.7}mm;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.2"><span class="cd" style="display:block;font-size:5.2pt;font-weight:700;color:var(--line-dark)">${esc(s.c || '')}</span><span style="display:block;line-height:1.55;font-weight:${s.big ? 900 : 700}">${rb(s.n)}</span></div>`;
+        return;
+      }
       const at = s.above ? `left:${s.x}mm;top:${s.y - 6}mm;transform:translateX(-50%)` : `left:${s.x + 2}mm;top:${s.y - 2.6}mm`;
       html += `<div class="mapnote" style="${at};white-space:nowrap;font-weight:${s.big ? 900 : 700}">${rb(s.n)}</div>`;
     });
