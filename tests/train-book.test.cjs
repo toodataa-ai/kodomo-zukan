@@ -264,6 +264,8 @@ test('でんしゃクイズ: 全車両が入り、写真の出典を表示し、
   for (const q of hq) assert.ok(T.some((t) => t.s === q.s) && q.x.length >= 2 && !q.x.includes(q.a), `むずかしい問題: ${q.s}`);
   const nq = JSON.parse(html.match(/,NQ=(\[.*?\]),HQ=/s)[1]);
   for (const q of nq) assert.ok(q.x.length >= 2 && !q.x.includes(q.a), `ふつうの問題: ${q.s}`);
+  const bare = (v) => /[\u4e00-\u9fff]/.test(v.replace(/<ruby>.*?<\/ruby>/g, ''));
+  for (const q of nq.concat(hq)) for (const v of [q.q, q.a, ...q.x]) assert.ok(!bare(v), `ふりがなの ない 漢字: ${v}`);
   assert.ok(!/rakuten|line\.me|LINEで/.test(html), '広告・LINE がない');
   const ext = [...html.matchAll(/href="(https?:[^"]+)"/g)].map((x) => x[1]).filter((u) => !u.startsWith('https://kodomo-zukan-e4m.pages.dev/'));
   assert.deepEqual(ext, [], '外へのリンクがない');
