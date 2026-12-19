@@ -370,7 +370,7 @@ main{max-width:800px;margin:auto;padding:16px;line-height:1.8}
 li{margin:0 0 16px}
 li a{font-size:18px;font-weight:700;overflow-wrap:anywhere}
 .rk{list-style:none;margin-left:-24px}
-@media(max-width:560px){.rk>table{zoom:.66}}
+.rk{overflow-x:auto}
 </style>
 ${GOATCOUNTER}</head>
 <body>
