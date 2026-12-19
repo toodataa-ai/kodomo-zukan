@@ -342,7 +342,6 @@ ${FILTER_JS}
 <ul class="rks">
 ${ouchiAds}
 </ul>
-<a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </section>
 </main>
 <footer>
