@@ -105,6 +105,10 @@ function lineMap(m, h) {
       svg += `<line x1="${px}" y1="${py}" x2="${s.x}" y2="${s.y}" stroke="var(--line)" stroke-width="${w}" stroke-linecap="round"/>`;
       px = s.x; py = s.y;
     });
+    // 分かれ目の駅の丸を線より後に描き直して、丸がはっきり見えるようにする
+    const bs = m.stations[sp.from];
+    svg += `<circle cx="${xs[sp.from]}" cy="${y}" r="${bs.big ? 1.3 : 0.95}" fill="#fff" stroke="var(--line-dark)" stroke-width="${bs.big ? 0.55 : 0.45}"/>`;
+    if (bs.big) svg += `<circle cx="${xs[sp.from]}" cy="${y}" r="0.52" fill="var(--line-dark)"/>`;
     sp.stations.forEach((s) => {
       svg += `<circle cx="${s.x}" cy="${s.y}" r="${s.big ? 1.3 : 0.95}" fill="#fff" stroke="var(--line-dark)" stroke-width="${s.big ? 0.55 : 0.45}"/>`;
       if (s.big) svg += `<circle cx="${s.x}" cy="${s.y}" r="0.52" fill="var(--line-dark)"/>`;
