@@ -73,6 +73,8 @@ const GOATCOUNTER = `<script>try{if(/[?&]me=1(&|$)/.test(location.search))localS
 <script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 `;
 const SITE = 'https://kodomo-zukan-e4m.pages.dev/';
+// 全ページの下に出す断り書き（2026-12-19 利用者OK）
+const DISCLAIMER = 'このサイトは個人が作ったもので、鉄道会社の公式のものではありません。電車の名前は各社の商標の場合があります。';
 // Cloudflare Pages は .html を外した URL に転送する（308）。canonical・og:url・sitemap はその URL にそろえる
 const pretty = (u) => u.replace(/\.html$/, '');
 const plain = (s) => String(s ?? '').replace(/\[([^\[\]|]+)\|[^\[\]|]+\]/g, '$1').replace(/\*\*|~~/g, '');
@@ -138,13 +140,13 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 <nav class="pager"><a class="btn" href="${prev.slug}.html">← ${esc(prev.kana)}</a><a class="btn" href="../">いちらん</a><a class="btn" href="${next.slug}.html">${esc(next.kana)} →</a></nav>
 <a class="ouchi-card" href="../ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
-<footer>調べた日：${esc(t.checkedAt || data.checkedAt)}。資料は図鑑の2ページめに載せています。</footer>
+<footer>調べた日：${esc(t.checkedAt || data.checkedAt)}。資料は図鑑の2ページめに載せています。<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${pretty(u)}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
@@ -187,7 +189,7 @@ ${GOATCOUNTER}</head>
 <ul class="list">${list}</ul>
 <nav class="pager"><a class="btn" href="${other.file}">${other.label}</a><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。調べた日：${esc(data.checkedAt)}。</footer>
+<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。調べた日：${esc(data.checkedAt)}。<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 const PRINT_W = 744, PRINT_H = 1053;
@@ -255,7 +257,142 @@ ${GOATCOUNTER}</head>
 <ul class="list">${nurieTrains.map((t) => `<li><a href="train/${t.slug}.html" style="--c:${t.color.line}"><b>${esc(t.kana)}</b><small>${esc(t.official)}</small></a></li>`).join('')}</ul>
 <nav class="pager"><a class="btn" href="stamp-book.html">🎫 のったよ！ スタンプ帳</a><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>ぬりえの線は、このサイトで描いたオリジナルのイラストです。調べた日：${esc(data.checkedAt)}。</footer>
+<footer>ぬりえの線は、このサイトで描いたオリジナルのイラストです。調べた日：${esc(data.checkedAt)}。<br>${DISCLAIMER}</footer>
+</body></html>
+`);
+
+// 3たくクイズ（quiz.html）。写真を見て でんしゃの なまえを 3つから えらぶ。広告・外へのリンクは置かない
+// 見た目がほとんど同じで写真だけでは見分けられない組は、同じ問題の選択肢に並べない
+const QUIZ_SAME = [['nozomi', 'hikari', 'kodama'], ['sei', 'seis'], ['ut', 'shonan']];
+const quizData = data.trains.map((t) => {
+  const p = photoMap[`${t.slug}/main.jpg`];
+  if (!p) throw new Error(`クイズの写真の出典がない: ${t.slug}`);
+  return { s: t.slug, k: t.kana, o: t.official, d: t.kind, c: t.color.line, dk: t.color.dark, a: p.author, l: p.license, g: (QUIZ_SAME.findIndex((g) => g.includes(t.slug)) + 1) || 0 };
+});
+const QUIZ_N = 10;
+writeFileSync(join(ROOT, 'quiz.html'), `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>でんしゃ クイズ（3たく）｜こども てつどうずかん</title>
+${metaTags('でんしゃ クイズ（3たく）｜こども てつどうずかん', `写真を見て、電車や新幹線の名前を3つの中から選ぶ、子ども向けの無料クイズです。${data.trains.length}種類の電車から${QUIZ_N}問。ひらがななので小さな子どもでも遊べます。`, `${SITE}quiz.html`, 'images/hayabusa/card.jpg')}
+<style>${COMMON_CSS}
+main{max-width:640px;margin:auto;padding:16px}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;margin:10px 0;padding:10px 16px;border:4px solid #21382a;border-radius:18px;background:#fff;color:#21382a;font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #21382a;touch-action:manipulation}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #21382a}
+.go{background:#1f5fbf;border-color:#17478f;color:#fff;box-shadow:0 5px 0 #17478f}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.kinds .big{font-size:18px;min-height:56px}
+.kinds .big[aria-pressed="true"]{background:#ffe27a}
+.bar{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px;margin:4px 0 8px}
+.dots{display:flex;gap:4px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#d5ddd8}
+.dots i.ok{background:#2e9e48}.dots i.ng{background:#d64545}
+.ph{position:relative;border-radius:16px;overflow:hidden;background:#dfe6e1;aspect-ratio:3/2;max-height:34vh;margin:auto}
+.playing .top p,.playing .top .nav{display:none}
+.playing .top h1{margin:0;font-size:22px}
+.playing .top{padding:8px 16px}
+.playing .ch .big{min-height:56px;margin:8px 0}
+.playing .q{font-size:20px;margin:6px 0 2px}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.cr{font-size:11px;color:#6a786f;margin:4px 2px 0;overflow-wrap:anywhere}
+.q{font-size:24px;font-weight:900;text-align:center;margin:12px 0 4px}
+.ch .big{font-size:24px}
+.ch .big.ok{background:#d9f5df;border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35}
+.ch .big.ng{background:#fbe0e0;border-color:#d64545;box-shadow:0 5px 0 #a33131}
+.ch .big:disabled{cursor:default;color:#21382a;opacity:1}
+.res{font-size:30px;font-weight:900;text-align:center;margin:8px 0;min-height:44px}
+.res.ok{color:#1f7a35}.res.ng{color:#a33131}
+.score{font-size:26px;font-weight:900;text-align:center;margin:18px 0 6px}
+.stars{font-size:44px;text-align:center;letter-spacing:4px}
+.list{display:grid;grid-template-columns:1fr;gap:8px;list-style:none;margin:10px 0;padding:0}
+.list a{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:8px 12px;background:#fff;border-radius:10px;border-left:10px solid var(--c);color:inherit;font-weight:700;text-decoration:none}
+.list small{font-size:12px;font-weight:400;color:#4c5d52}
+[hidden]{display:none!important}
+</style>
+${GOATCOUNTER}</head>
+<body>
+<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>❓ でんしゃ クイズ</h1><p>しゃしんを みて、でんしゃの なまえを 3つから えらぼう！</p></div></header>
+<main>
+<noscript><p>このクイズは JavaScript を つかいます。</p></noscript>
+<section id="start" hidden>
+<p class="q">どの でんしゃで あそぶ？</p>
+<div class="kinds" role="group" aria-label="でんしゃの しゅるい">
+${KINDS.map(([k, label]) => `<button type="button" class="big" data-kind="${k}" aria-pressed="${k === 'all'}">${label}</button>`).join('\n')}
+</div>
+<button type="button" class="big go" id="go">▶ スタート</button>
+</section>
+<section id="play" hidden>
+<div class="bar"><span id="num"></span><span class="dots" id="dots"></span></div>
+<div class="ph"><img id="img" alt="クイズの でんしゃの しゃしん" width="800" height="533"></div>
+<p class="cr" id="cr"></p>
+<p class="q">この でんしゃは どれかな？</p>
+<div class="ch" id="ch"></div>
+<p class="res" id="res" aria-live="polite"></p>
+<button type="button" class="big go" id="next" hidden>つぎへ ▶</button>
+</section>
+<section id="end" hidden>
+<p class="score" id="score"></p>
+<p class="stars" id="stars"></p>
+<button type="button" class="big go" id="again">もういちど あそぶ</button>
+<p class="q" style="font-size:20px">でてきた でんしゃの ずかん</p>
+<ul class="list" id="seen"></ul>
+<a class="big" href="./">ずかんの いちらんへ</a>
+</section>
+<h2 style="margin-top:36px">おうちの人へ</h2>
+<p>電車の写真を見て、名前を3つの中から選ぶクイズです（${QUIZ_N}問・無料）。名前はひらがな・カタカナで出るので、字を読みはじめたお子さんでも遊べます。最後に、出てきた電車の図鑑ページへ進めます。広告はありません。</p>
+</main>
+<footer>写真は Wikimedia Commons の自由ライセンス写真（縮小・トリミング）。作者とライセンスは問題ごとに写真の下に表示し、<a href="credits.html">しゃしんの しゅってん（写真の出典）</a> にもまとめています。<br>${DISCLAIMER}</footer>
+<script>(function(){
+var T=${JSON.stringify(quizData)},N=${QUIZ_N};
+function $(i){return document.getElementById(i)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
+var kind='all',qs=[],qi=0,ok=0,marks=[];
+var kb=document.querySelectorAll('#start .kinds button');
+kb.forEach(function(b){b.addEventListener('click',function(){kind=b.getAttribute('data-kind');kb.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})});
+function pool(){return kind==='all'?T:T.filter(function(t){return t.d===kind})}
+function begin(){
+var p=pool();qs=shuffle(p).slice(0,Math.min(N,p.length));qi=0;ok=0;marks=[];
+qs.forEach(function(q){new Image().src='images/'+q.s+'/card.jpg'});
+$('start').hidden=true;$('end').hidden=true;$('play').hidden=false;document.body.classList.add('playing');show();
+}
+function choices(q){
+function pick(list){var got=[q];shuffle(list).forEach(function(t){if(got.length<3&&got.every(function(x){return x.s!==t.s&&!(x.g&&x.g===t.g)}))got.push(t)});return got}
+var got=pick(pool());if(got.length<3)got=pick(T);
+return shuffle(got);
+}
+function show(){
+var q=qs[qi];
+$('num').textContent=(qi+1)+' / '+qs.length+' もんめ';
+$('dots').innerHTML=qs.map(function(_,i){return '<i class="'+(marks[i]||'')+'"></i>'}).join('');
+$('img').src='images/'+q.s+'/card.jpg';
+$('cr').textContent='写真：'+q.a+'／'+q.l+'（Wikimedia Commons）';
+$('res').textContent='';$('res').className='res';$('next').hidden=true;
+var ch=$('ch');ch.innerHTML='';
+choices(q).forEach(function(c){
+var b=document.createElement('button');b.type='button';b.className='big';b.textContent=c.k;
+b.addEventListener('click',function(){answer(q,c,b)});ch.appendChild(b);
+});
+window.scrollTo(0,0);
+}
+function answer(q,c,b){
+var bs=$('ch').querySelectorAll('button');bs.forEach(function(x){x.disabled=true;if(x.textContent===q.k)x.classList.add('ok')});
+if(c.s===q.s){ok++;marks[qi]='ok';$('res').textContent='⭕ せいかい！';$('res').className='res ok'}
+else{marks[qi]='ng';b.classList.add('ng');$('res').textContent='❌ ざんねん！ こたえは「'+q.k+'」';$('res').className='res ng'}
+$('dots').innerHTML=qs.map(function(_,i){return '<i class="'+(marks[i]||'')+'"></i>'}).join('');
+$('next').textContent=qi+1<qs.length?'つぎへ ▶':'けっかを みる ▶';$('next').hidden=false;$('next').focus();
+}
+$('next').addEventListener('click',function(){qi++;if(qi<qs.length)show();else end()});
+function end(){
+$('play').hidden=true;$('end').hidden=false;document.body.classList.remove('playing');
+$('score').textContent=qs.length+'もん中 '+ok+'もん せいかい！';
+var r=ok/qs.length;$('stars').textContent=r===1?'⭐⭐⭐':r>=0.7?'⭐⭐':r>=0.4?'⭐':'🚃';
+$('seen').innerHTML=qs.map(function(q,i){return '<li><a href="train/'+q.s+'.html" style="--c:'+q.c+'"><span><b>'+q.k+'</b><br><small>'+q.o+'</small></span><span>'+(marks[i]==='ok'?'⭕':'❌')+'</span></a></li>'}).join('');
+window.scrollTo(0,0);
+}
+$('go').addEventListener('click',begin);
+$('again').addEventListener('click',function(){$('end').hidden=true;$('start').hidden=false;window.scrollTo(0,0)});
+$('start').hidden=false;
+})();</script>
 </body></html>
 `);
 
@@ -333,6 +470,7 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
+<a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>しゃしんを みて、でんしゃの なまえを 3つから えらぼう！（${QUIZ_N}もん）</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>
@@ -347,7 +485,7 @@ ${ouchiAds}
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
 写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンクがあるのは、このページいちばん下の「おうちの人へ」と <a href="ouchi.html">おうちの人へ</a> ページだけです。
-</footer>
+<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 
@@ -366,10 +504,11 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>写真の出典</h1></div></header>
 <main>
 <p>このサイトは、見られた回数（アクセス数）を GoatCounter で数えています。クッキーは使わず、見た人が誰かは分かりません。</p>
-<p>写真は Wikimedia Commons で公開されているものを、下の加工をして使っています。</p>
+<p>写真は Wikimedia Commons で公開されているものを、下の加工をして使っています。加工した写真も、それぞれ元の写真と同じライセンスで公開しています。</p>
 ${data.trains.map((t) => `<h2 id="${esc(t.slug)}">No.${esc(t.no)}　${esc(t.name)}</h2>
 <ul>${photos.filter((p) => p.train === t.slug).map(photoItem).join('\n')}</ul>`).join('\n')}
 </main>
+<footer>${DISCLAIMER}</footer>
 </body></html>
 `;
 
@@ -397,6 +536,7 @@ ${ouchiData.items.map((i, n) => existsSync(join(ROOT, `data/ouchi/${n + 1}.html`
 </ul>
 <p>リンク先は楽天市場の商品ページです。価格や在庫などの最新の情報は、リンク先でご確認ください。</p>
 </main>
+<footer>${DISCLAIMER}</footer>
 </body></html>
 `;
 writeFileSync(join(ROOT, 'ouchi.html'), ouchi);
