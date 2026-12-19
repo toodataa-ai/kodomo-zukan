@@ -73,6 +73,8 @@ const GOATCOUNTER = `<script>try{if(/[?&]me=1(&|$)/.test(location.search))localS
 <script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 `;
 const SITE = 'https://kodomo-zukan-e4m.pages.dev/';
+// 全ページの下に出す断り書き（2026-12-19 利用者OK）
+const DISCLAIMER = 'このサイトは個人が作ったもので、鉄道会社の公式のものではありません。電車の名前は各社の商標の場合があります。';
 // Cloudflare Pages は .html を外した URL に転送する（308）。canonical・og:url・sitemap はその URL にそろえる
 const pretty = (u) => u.replace(/\.html$/, '');
 const plain = (s) => String(s ?? '').replace(/\[([^\[\]|]+)\|[^\[\]|]+\]/g, '$1').replace(/\*\*|~~/g, '');
@@ -138,7 +140,7 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 <nav class="pager"><a class="btn" href="${prev.slug}.html">← ${esc(prev.kana)}</a><a class="btn" href="../">いちらん</a><a class="btn" href="${next.slug}.html">${esc(next.kana)} →</a></nav>
 <a class="ouchi-card" href="../ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
 </main>
-<footer>調べた日：${esc(t.checkedAt || data.checkedAt)}。資料は図鑑の2ページめに載せています。</footer>
+<footer>調べた日：${esc(t.checkedAt || data.checkedAt)}。資料は図鑑の2ページめに載せています。<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 }
@@ -187,7 +189,7 @@ ${GOATCOUNTER}</head>
 <ul class="list">${list}</ul>
 <nav class="pager"><a class="btn" href="${other.file}">${other.label}</a><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。調べた日：${esc(data.checkedAt)}。</footer>
+<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。調べた日：${esc(data.checkedAt)}。<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 const PRINT_W = 744, PRINT_H = 1053;
@@ -255,7 +257,7 @@ ${GOATCOUNTER}</head>
 <ul class="list">${nurieTrains.map((t) => `<li><a href="train/${t.slug}.html" style="--c:${t.color.line}"><b>${esc(t.kana)}</b><small>${esc(t.official)}</small></a></li>`).join('')}</ul>
 <nav class="pager"><a class="btn" href="stamp-book.html">🎫 のったよ！ スタンプ帳</a><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>ぬりえの線は、このサイトで描いたオリジナルのイラストです。調べた日：${esc(data.checkedAt)}。</footer>
+<footer>ぬりえの線は、このサイトで描いたオリジナルのイラストです。調べた日：${esc(data.checkedAt)}。<br>${DISCLAIMER}</footer>
 </body></html>
 `);
 
@@ -339,7 +341,7 @@ ${KINDS.map(([k, label]) => `<button type="button" class="big" data-kind="${k}" 
 <h2 style="margin-top:36px">おうちの人へ</h2>
 <p>電車の写真を見て、名前を3つの中から選ぶクイズです（${QUIZ_N}問・無料）。名前はひらがな・カタカナで出るので、字を読みはじめたお子さんでも遊べます。最後に、出てきた電車の図鑑ページへ進めます。広告はありません。</p>
 </main>
-<footer>写真は Wikimedia Commons の自由ライセンス写真（縮小・トリミング）。作者とライセンスは問題ごとに写真の下に表示し、<a href="credits.html">しゃしんの しゅってん（写真の出典）</a> にもまとめています。</footer>
+<footer>写真は Wikimedia Commons の自由ライセンス写真（縮小・トリミング）。作者とライセンスは問題ごとに写真の下に表示し、<a href="credits.html">しゃしんの しゅってん（写真の出典）</a> にもまとめています。<br>${DISCLAIMER}</footer>
 <script>(function(){
 var T=${JSON.stringify(quizData)},N=${QUIZ_N};
 function $(i){return document.getElementById(i)}
@@ -483,7 +485,7 @@ ${ouchiAds}
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
 写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンクがあるのは、このページいちばん下の「おうちの人へ」と <a href="ouchi.html">おうちの人へ</a> ページだけです。
-</footer>
+<br>${DISCLAIMER}</footer>
 </body></html>
 `;
 
@@ -502,10 +504,11 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>写真の出典</h1></div></header>
 <main>
 <p>このサイトは、見られた回数（アクセス数）を GoatCounter で数えています。クッキーは使わず、見た人が誰かは分かりません。</p>
-<p>写真は Wikimedia Commons で公開されているものを、下の加工をして使っています。</p>
+<p>写真は Wikimedia Commons で公開されているものを、下の加工をして使っています。加工した写真も、それぞれ元の写真と同じライセンスで公開しています。</p>
 ${data.trains.map((t) => `<h2 id="${esc(t.slug)}">No.${esc(t.no)}　${esc(t.name)}</h2>
 <ul>${photos.filter((p) => p.train === t.slug).map(photoItem).join('\n')}</ul>`).join('\n')}
 </main>
+<footer>${DISCLAIMER}</footer>
 </body></html>
 `;
 
@@ -533,6 +536,7 @@ ${ouchiData.items.map((i, n) => existsSync(join(ROOT, `data/ouchi/${n + 1}.html`
 </ul>
 <p>リンク先は楽天市場の商品ページです。価格や在庫などの最新の情報は、リンク先でご確認ください。</p>
 </main>
+<footer>${DISCLAIMER}</footer>
 </body></html>
 `;
 writeFileSync(join(ROOT, 'ouchi.html'), ouchi);

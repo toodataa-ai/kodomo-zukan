@@ -265,3 +265,11 @@ test('でんしゃクイズ: 全車両が入り、写真の出典を表示し、
   assert.ok(read('index.html').includes('href="quiz.html"'));
   assert.ok(read('sitemap.xml').includes('.pages.dev/quiz</loc>'));
 });
+
+test('全ページの下に「鉄道会社の公式のものではありません」、出典ページに同じライセンスで公開の一文', () => {
+  const pages = fs.readdirSync(book).filter((f) => f.endsWith('.html') && f !== 'viewer.html')
+    .concat(fs.readdirSync(path.join(book, 'train')).filter((f) => f.endsWith('.html')).map((f) => `train/${f}`));
+  assert.ok(pages.length >= 40);
+  for (const p of pages) assert.ok(read(p).includes('鉄道会社の公式のものではありません'), p);
+  assert.ok(read('credits.html').includes('加工した写真も、それぞれ元の写真と同じライセンスで公開しています。'));
+});
