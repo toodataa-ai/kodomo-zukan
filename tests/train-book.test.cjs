@@ -251,7 +251,7 @@ test('ぬりえ（試作）: 対象車両のPDFはA4たて1枚、専用ページ
 test('でんしゃクイズ: 全車両が入り、写真の出典を表示し、広告・LINE・外部リンクなし、トップとサイトマップから入れる', () => {
   const html = read('quiz.html');
   const trains = JSON.parse(read('data/trains.json')).trains;
-  const m = html.match(/var T=(\[.*?\]),N=/s);
+  const m = html.match(/var T=(\[.*?\]),NQ=/s);
   assert.ok(m, 'クイズのデータがある');
   const T = JSON.parse(m[1]);
   assert.equal(T.length, trains.length);
@@ -259,6 +259,11 @@ test('でんしゃクイズ: 全車両が入り、写真の出典を表示し、
     assert.ok(t.a && t.l, `出典がある: ${t.s}`);
     assert.ok(fs.existsSync(path.join(book, 'images', t.s, 'card.jpg')), `写真がある: ${t.s}`);
   }
+  const hq = JSON.parse(html.match(/,HQ=(\[.*?\]),N=/s)[1]);
+  assert.ok(hq.length >= 50, 'むずかしい問題が50問以上');
+  for (const q of hq) assert.ok(T.some((t) => t.s === q.s) && q.x.length >= 2 && !q.x.includes(q.a), `むずかしい問題: ${q.s}`);
+  const nq = JSON.parse(html.match(/,NQ=(\[.*?\]),HQ=/s)[1]);
+  for (const q of nq) assert.ok(q.x.length >= 2 && !q.x.includes(q.a), `ふつうの問題: ${q.s}`);
   assert.ok(!/rakuten|line\.me|LINEで/.test(html), '広告・LINE がない');
   const ext = [...html.matchAll(/href="(https?:[^"]+)"/g)].map((x) => x[1]).filter((u) => !u.startsWith('https://kodomo-zukan-e4m.pages.dev/'));
   assert.deepEqual(ext, [], '外へのリンクがない');

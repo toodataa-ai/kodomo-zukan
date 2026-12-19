@@ -261,71 +261,114 @@ ${GOATCOUNTER}</head>
 </body></html>
 `);
 
-// 3たくクイズ（quiz.html）。写真を見て でんしゃの なまえを 3つから えらぶ。広告・外へのリンクは置かない
-// 見た目がほとんど同じで写真だけでは見分けられない組は、同じ問題の選択肢に並べない
-const QUIZ_SAME = [['nozomi', 'hikari', 'kodama'], ['sei', 'seis'], ['ut', 'shonan']];
-const quizData = data.trains.map((t) => {
+// でんしゃクイズ（quiz.html）。3つの むずかしさ、どれも3たく。広告・外へのリンクは置かない
+//  やさしい: 写真を見て なまえ。ふつう: 会社・何両・形式（写真つき）。むずかしい: data/quiz-hard.json（図鑑の2ページめから作った問題）
+// 見た目や走る線が重なって、写真や名前だけでは決められない組は、同じ問題の選択肢に並べない
+const QUIZ_SAME = [['nozomi', 'hikari', 'kodama'], ['sei', 'seis'], ['ut', 'shonan'], ['yamanote', 'sobu'], ['oda', 'gse'], ['keio', 'ino']];
+const qGroup = (slug) => (QUIZ_SAME.findIndex((g) => g.includes(slug)) + 1) || 0;
+// 何両編成かの問題は、両数が1つに決まる車両だけ（8両と10両がある、つないで長くなる などは出さない）
+const QUIZ_CARS = { yamanote: 11, hayabusa: 10, 'doctor-yellow': 7, sobu: 10, oda: 10, keio: 10, ino: 5, tama: 4, maru: 6, gin: 6, rk: 10, tozai: 10, dento: 10, nozomi: 16, hikari: 16, kodama: 16, komachi: 7, kagayaki: 12, tsubasa: 7, gse: 7, spacia: 6, 'skyliner-ae': 8, 'saphir-e261': 8, 'keikyu-2100': 8, 'tokyo-monorail-10000': 6, toden: 1 };
+const quizTrains = data.trains.map((t) => {
   const p = photoMap[`${t.slug}/main.jpg`];
   if (!p) throw new Error(`クイズの写真の出典がない: ${t.slug}`);
-  return { s: t.slug, k: t.kana, o: t.official, d: t.kind, c: t.color.line, dk: t.color.dark, a: p.author, l: p.license, g: (QUIZ_SAME.findIndex((g) => g.includes(t.slug)) + 1) || 0 };
+  return { s: t.slug, k: t.kana, o: t.official, d: t.kind, c: t.color.line, a: p.author, l: p.license, g: qGroup(t.slug) };
+});
+const parts = (c) => c.split('・');
+const normalQ = [];
+for (const t of data.trains) {
+  const g = qGroup(t.slug);
+  const ok = (u) => u.slug !== t.slug && !(g && qGroup(u.slug) === g);
+  // 同じ組の車両の会社（こだま→JR西日本 など）も、まちがいの選択肢に入れない
+  const mine = data.trains.filter((u) => u.slug === t.slug || (g && qGroup(u.slug) === g)).flatMap((u) => parts(u.company));
+  const companies = [...new Set(data.trains.filter(ok).map((u) => u.company))].filter((c) => !parts(c).some((x) => mine.includes(x)));
+  normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}は どの <ruby>会社<rt>かいしゃ</rt></ruby>の でんしゃ？`, a: esc(t.company), x: companies.map(esc) });
+  if (QUIZ_CARS[t.slug]) {
+    const n = QUIZ_CARS[t.slug];
+    normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}は なん<ruby>両<rt>りょう</rt></ruby>で <ruby>走<rt>はし</rt></ruby>る？`, a: `${n}<ruby>両<rt>りょう</rt></ruby>`, x: [1, 4, 6, 8, 10, 12, 16].filter((m) => m !== n && Math.abs(m - n) <= 6).map((m) => `${m}<ruby>両<rt>りょう</rt></ruby>`) });
+  }
+  const same = data.trains.filter((u) => ok(u) && u.official !== t.official && u.kind === t.kind);
+  const pool = same.length >= 2 ? same : data.trains.filter((u) => ok(u) && u.official !== t.official);
+  normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}の <ruby>形式<rt>けいしき</rt></ruby>（<ruby>車両<rt>しゃりょう</rt></ruby>の なまえ）は？`, a: esc(t.official), x: [...new Set(pool.map((u) => u.official))].map(esc) });
+}
+for (const q of normalQ) if (q.x.length < 2) throw new Error(`ふつうの問題の選択肢が足りない: ${q.s} ${q.q}`);
+const hardQ = JSON.parse(readFileSync(join(ROOT, 'data/quiz-hard.json'), 'utf8')).map((h) => {
+  if (!data.trains.some((t) => t.slug === h.s)) throw new Error(`むずかしい問題の車両がない: ${h.s}`);
+  if (h.x.length < 2 || h.x.includes(h.a) || new Set(h.x).size !== h.x.length) throw new Error(`むずかしい問題の選択肢がおかしい: ${h.q}`);
+  return { s: h.s, p: 0, q: rb(h.q), a: rb(h.a), x: h.x.map(rb) };
 });
 const QUIZ_N = 10;
+const LEVELS = [['easy', 'やさしい', 'しゃしんを みて なまえ'], ['normal', 'ふつう', 'かいしゃ・なんりょう・けいしき'], ['hard', 'むずかしい', 'ずかんの 2ページめから しゅつだい']];
 writeFileSync(join(ROOT, 'quiz.html'), `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>でんしゃ クイズ（3たく）｜こども てつどうずかん</title>
-${metaTags('でんしゃ クイズ（3たく）｜こども てつどうずかん', `写真を見て、電車や新幹線の名前を3つの中から選ぶ、子ども向けの無料クイズです。${data.trains.length}種類の電車から${QUIZ_N}問。ひらがななので小さな子どもでも遊べます。`, `${SITE}quiz.html`, 'images/hayabusa/card.jpg')}
+<title>でんしゃ クイズ（3たく・むずかしさ3つ）｜こども てつどうずかん</title>
+${metaTags('でんしゃ クイズ（3たく・むずかしさ3つ）｜こども てつどうずかん', `電車や新幹線の3択クイズ。やさしい（写真を見て名前）・ふつう（会社・何両・形式）・むずかしい（子鉄向けのマニア問題${hardQ.length}問から出題）の3段階で、${data.trains.length}種類の電車から各${QUIZ_N}問。無料。`, `${SITE}quiz.html`, 'images/hayabusa/card.jpg')}
 <style>${COMMON_CSS}
 main{max-width:640px;margin:auto;padding:16px}
-.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;margin:10px 0;padding:10px 16px;border:4px solid #21382a;border-radius:18px;background:#fff;color:#21382a;font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #21382a;touch-action:manipulation}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:64px;margin:10px 0;padding:10px 16px;border:4px solid #21382a;border-radius:18px;background:#fff;color:#21382a;font:inherit;font-size:22px;font-weight:900;line-height:1.5;cursor:pointer;box-shadow:0 5px 0 #21382a;touch-action:manipulation}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #21382a}
+.big small{font-size:13px;font-weight:700;color:#4c5d52}
 .go{background:#1f5fbf;border-color:#17478f;color:#fff;box-shadow:0 5px 0 #17478f}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .kinds .big{font-size:18px;min-height:56px}
-.kinds .big[aria-pressed="true"]{background:#ffe27a}
-.bar{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px;margin:4px 0 8px}
-.dots{display:flex;gap:4px}
+.levels .big{min-height:72px}
+.levels .big[data-level="hard"]{border-color:#7a2b2b;box-shadow:0 5px 0 #7a2b2b}
+.sel .big[aria-pressed="true"]{background:#ffe27a}
+.sel .big[aria-pressed="true"] small{color:#21382a}
+.bar{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px;margin:4px 0 8px;gap:8px}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .dots i{width:12px;height:12px;border-radius:50%;background:#d5ddd8}
 .dots i.ok{background:#2e9e48}.dots i.ng{background:#d64545}
 .ph{position:relative;border-radius:16px;overflow:hidden;background:#dfe6e1;aspect-ratio:3/2;max-height:34vh;margin:auto}
-.playing .top p,.playing .top .nav{display:none}
-.playing .top h1{margin:0;font-size:22px}
-.playing .top{padding:8px 16px}
-.playing .ch .big{min-height:56px;margin:8px 0}
-.playing .q{font-size:20px;margin:6px 0 2px}
 .ph img{display:block;width:100%;height:100%;object-fit:cover}
 .cr{font-size:11px;color:#6a786f;margin:4px 2px 0;overflow-wrap:anywhere}
-.q{font-size:24px;font-weight:900;text-align:center;margin:12px 0 4px}
-.ch .big{font-size:24px}
+.q{font-size:24px;font-weight:900;text-align:center;margin:12px 0 4px;line-height:1.7}
+.hardq{font-size:22px;text-align:left;background:#fff;border-radius:16px;padding:14px 16px;border:3px solid #7a2b2b}
+.ch .big{font-size:22px}
 .ch .big.ok{background:#d9f5df;border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35}
 .ch .big.ng{background:#fbe0e0;border-color:#d64545;box-shadow:0 5px 0 #a33131}
 .ch .big:disabled{cursor:default;color:#21382a;opacity:1}
-.res{font-size:30px;font-weight:900;text-align:center;margin:8px 0;min-height:44px}
+.res{font-size:26px;font-weight:900;text-align:center;margin:8px 0;min-height:44px;line-height:1.6}
 .res.ok{color:#1f7a35}.res.ng{color:#a33131}
 .score{font-size:26px;font-weight:900;text-align:center;margin:18px 0 6px}
 .stars{font-size:44px;text-align:center;letter-spacing:4px}
 .list{display:grid;grid-template-columns:1fr;gap:8px;list-style:none;margin:10px 0;padding:0}
 .list a{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:8px 12px;background:#fff;border-radius:10px;border-left:10px solid var(--c);color:inherit;font-weight:700;text-decoration:none}
 .list small{font-size:12px;font-weight:400;color:#4c5d52}
+.playing .top p,.playing .top .nav{display:none}
+.playing .top h1{margin:0;font-size:22px}
+.playing .top{padding:8px 16px}
+.playing .ch .big{min-height:52px;margin:7px 0;padding:6px 12px;line-height:1.35}
+.playing .q{font-size:20px;margin:6px 0 2px}
+.playing .hardq{font-size:18px;padding:10px 12px}
+.playing.lv-normal .ch .big,.playing.lv-hard .ch .big{font-size:18px}
+.playing.lv-normal .ph{max-height:27vh}
+.playing .ph{max-height:30vh}
+.playing main>h2,.playing main>p,.playing main>ul{display:none}
+.playing .res{font-size:22px;margin:4px 0}
 [hidden]{display:none!important}
 </style>
 ${GOATCOUNTER}</head>
 <body>
-<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>❓ でんしゃ クイズ</h1><p>しゃしんを みて、でんしゃの なまえを 3つから えらぼう！</p></div></header>
+<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>❓ でんしゃ クイズ</h1><p>3つの なかから こたえを えらぼう！</p></div></header>
 <main>
 <noscript><p>このクイズは JavaScript を つかいます。</p></noscript>
 <section id="start" hidden>
+<p class="q">むずかしさを えらぼう</p>
+<div class="levels sel" role="group" aria-label="むずかしさ">
+${LEVELS.map(([k, label, sub]) => `<button type="button" class="big" data-level="${k}" aria-pressed="${k === 'easy'}">${label}<small>${sub}</small></button>`).join('\n')}
+</div>
 <p class="q">どの でんしゃで あそぶ？</p>
-<div class="kinds" role="group" aria-label="でんしゃの しゅるい">
+<div class="kinds sel" role="group" aria-label="でんしゃの しゅるい">
 ${KINDS.map(([k, label]) => `<button type="button" class="big" data-kind="${k}" aria-pressed="${k === 'all'}">${label}</button>`).join('\n')}
 </div>
 <button type="button" class="big go" id="go">▶ スタート</button>
 </section>
 <section id="play" hidden>
 <div class="bar"><span id="num"></span><span class="dots" id="dots"></span></div>
-<div class="ph"><img id="img" alt="クイズの でんしゃの しゃしん" width="800" height="533"></div>
-<p class="cr" id="cr"></p>
-<p class="q">この でんしゃは どれかな？</p>
+<div id="phw"><div class="ph"><img id="img" alt="クイズの でんしゃの しゃしん" width="800" height="533"></div>
+<p class="cr" id="cr"></p></div>
+<p class="q" id="qt"></p>
 <div class="ch" id="ch"></div>
 <p class="res" id="res" aria-live="polite"></p>
 <button type="button" class="big go" id="next" hidden>つぎへ ▶</button>
@@ -339,54 +382,73 @@ ${KINDS.map(([k, label]) => `<button type="button" class="big" data-kind="${k}" 
 <a class="big" href="./">ずかんの いちらんへ</a>
 </section>
 <h2 style="margin-top:36px">おうちの人へ</h2>
-<p>電車の写真を見て、名前を3つの中から選ぶクイズです（${QUIZ_N}問・無料）。名前はひらがな・カタカナで出るので、字を読みはじめたお子さんでも遊べます。最後に、出てきた電車の図鑑ページへ進めます。広告はありません。</p>
+<p>電車の3択クイズです（各${QUIZ_N}問・無料）。むずかしさは3つあります。</p>
+<ul>
+<li><b>やさしい</b>：写真を見て名前を選びます。名前はひらがな・カタカナで出ます。</li>
+<li><b>ふつう</b>：写真を見て、鉄道会社・何両編成か・形式（E5系など）を選びます。</li>
+<li><b>むずかしい</b>：図鑑の2ページめ（基本からマニアまで）に書いてあることから出題する、子鉄向けの${hardQ.length}問です。図鑑を読んでから挑戦すると解けます。</li>
+</ul>
+<p>最後に、出てきた電車の図鑑ページへ進めます。広告はありません。</p>
 </main>
-<footer>写真は Wikimedia Commons の自由ライセンス写真（縮小・トリミング）。作者とライセンスは問題ごとに写真の下に表示し、<a href="credits.html">しゃしんの しゅってん（写真の出典）</a> にもまとめています。<br>${DISCLAIMER}</footer>
+<footer>写真は Wikimedia Commons の自由ライセンス写真（縮小・トリミング）。作者とライセンスは問題ごとに写真の下に表示し、<a href="credits.html">しゃしんの しゅってん（写真の出典）</a> にもまとめています。問題は、このサイトの図鑑の内容（調べた日：${esc(data.checkedAt)}ごろ）から作っています。<br>${DISCLAIMER}</footer>
 <script>(function(){
-var T=${JSON.stringify(quizData)},N=${QUIZ_N};
+var T=${JSON.stringify(quizTrains)},NQ=${JSON.stringify(normalQ)},HQ=${JSON.stringify(hardQ)},N=${QUIZ_N};
+var BY={};T.forEach(function(t){BY[t.s]=t});
 function $(i){return document.getElementById(i)}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
-var kind='all',qs=[],qi=0,ok=0,marks=[];
-var kb=document.querySelectorAll('#start .kinds button');
-kb.forEach(function(b){b.addEventListener('click',function(){kind=b.getAttribute('data-kind');kb.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})});
-function pool(){return kind==='all'?T:T.filter(function(t){return t.d===kind})}
-function begin(){
-var p=pool();qs=shuffle(p).slice(0,Math.min(N,p.length));qi=0;ok=0;marks=[];
-qs.forEach(function(q){new Image().src='images/'+q.s+'/card.jpg'});
-$('start').hidden=true;$('end').hidden=true;$('play').hidden=false;document.body.classList.add('playing');show();
-}
-function choices(q){
+var level='easy',kind='all',qs=[],qi=0,ok=0,marks=[];
+function sel(box,attr,set){var bs=document.querySelectorAll(box+' button');bs.forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute(attr));bs.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})})}
+sel('.levels','data-level',function(v){level=v});
+sel('.kinds','data-kind',function(v){kind=v});
+function inKind(s){return kind==='all'||BY[s].d===kind}
+function easyChoices(q){
+var pool=T.filter(function(t){return inKind(t.s)});
 function pick(list){var got=[q];shuffle(list).forEach(function(t){if(got.length<3&&got.every(function(x){return x.s!==t.s&&!(x.g&&x.g===t.g)}))got.push(t)});return got}
-var got=pick(pool());if(got.length<3)got=pick(T);
-return shuffle(got);
+var got=pick(pool);if(got.length<3)got=pick(T);
+return shuffle(got).map(function(t){return {h:t.k,ok:t.s===q.s}});
+}
+function build(){
+if(level==='easy'){var p=T.filter(function(t){return inKind(t.s)});return shuffle(p).slice(0,N).map(function(t){return {s:t.s,p:1,q:'この でんしゃは どれかな？',ch:easyChoices(t)}})}
+var bank=(level==='normal'?NQ:HQ).filter(function(q){return inKind(q.s)});
+// 同じ車両が続かないように、1両1問ずつ まず えらぶ
+var used={},out=[];shuffle(bank).forEach(function(q){if(out.length<N&&!used[q.s]){used[q.s]=1;out.push(q)}});
+shuffle(bank).forEach(function(q){if(out.length<N&&out.indexOf(q)<0)out.push(q)});
+return shuffle(out).map(function(q){var x=shuffle(q.x).slice(0,2);return {s:q.s,p:q.p,q:q.q,ch:shuffle([{h:q.a,ok:true},{h:x[0],ok:false},{h:x[1],ok:false}]),a:q.a}});
+}
+function dots(){$('dots').innerHTML=qs.map(function(_,i){return '<i class="'+(marks[i]||'')+'"></i>'}).join('')}
+function begin(){
+qs=build();qi=0;ok=0;marks=[];
+qs.forEach(function(q){if(q.p)new Image().src='images/'+q.s+'/card.jpg'});
+$('start').hidden=true;$('end').hidden=true;$('play').hidden=false;document.body.className='playing lv-'+level;show();
 }
 function show(){
-var q=qs[qi];
-$('num').textContent=(qi+1)+' / '+qs.length+' もんめ';
-$('dots').innerHTML=qs.map(function(_,i){return '<i class="'+(marks[i]||'')+'"></i>'}).join('');
-$('img').src='images/'+q.s+'/card.jpg';
-$('cr').textContent='写真：'+q.a+'／'+q.l+'（Wikimedia Commons）';
+var q=qs[qi],t=BY[q.s];
+$('num').textContent=(qi+1)+' / '+qs.length+' もんめ';dots();
+$('phw').hidden=!q.p;
+if(q.p){$('img').src='images/'+q.s+'/card.jpg';$('cr').textContent='写真：'+t.a+'／'+t.l+'（Wikimedia Commons）'}
+$('qt').innerHTML=q.q;$('qt').className='q'+(level==='hard'?' hardq':'');
 $('res').textContent='';$('res').className='res';$('next').hidden=true;
 var ch=$('ch');ch.innerHTML='';
-choices(q).forEach(function(c){
-var b=document.createElement('button');b.type='button';b.className='big';b.textContent=c.k;
-b.addEventListener('click',function(){answer(q,c,b)});ch.appendChild(b);
+q.ch.forEach(function(c){
+var b=document.createElement('button');b.type='button';b.className='big';b.innerHTML='<span>'+c.h+'</span>';
+b.addEventListener('click',function(){answer(q,c,b)});ch.appendChild(b);c.b=b;
 });
 window.scrollTo(0,0);
 }
 function answer(q,c,b){
-var bs=$('ch').querySelectorAll('button');bs.forEach(function(x){x.disabled=true;if(x.textContent===q.k)x.classList.add('ok')});
-if(c.s===q.s){ok++;marks[qi]='ok';$('res').textContent='⭕ せいかい！';$('res').className='res ok'}
-else{marks[qi]='ng';b.classList.add('ng');$('res').textContent='❌ ざんねん！ こたえは「'+q.k+'」';$('res').className='res ng'}
-$('dots').innerHTML=qs.map(function(_,i){return '<i class="'+(marks[i]||'')+'"></i>'}).join('');
+q.ch.forEach(function(x){x.b.disabled=true;if(x.ok)x.b.classList.add('ok')});
+if(c.ok){ok++;marks[qi]='ok';$('res').innerHTML='⭕ せいかい！';$('res').className='res ok'}
+else{marks[qi]='ng';b.classList.add('ng');var a=q.ch.filter(function(x){return x.ok})[0];$('res').innerHTML='❌ ざんねん！<br>こたえは「'+a.h+'」';$('res').className='res ng'}
+dots();
 $('next').textContent=qi+1<qs.length?'つぎへ ▶':'けっかを みる ▶';$('next').hidden=false;$('next').focus();
 }
 $('next').addEventListener('click',function(){qi++;if(qi<qs.length)show();else end()});
 function end(){
-$('play').hidden=true;$('end').hidden=false;document.body.classList.remove('playing');
+$('play').hidden=true;$('end').hidden=false;document.body.className='';
 $('score').textContent=qs.length+'もん中 '+ok+'もん せいかい！';
 var r=ok/qs.length;$('stars').textContent=r===1?'⭐⭐⭐':r>=0.7?'⭐⭐':r>=0.4?'⭐':'🚃';
-$('seen').innerHTML=qs.map(function(q,i){return '<li><a href="train/'+q.s+'.html" style="--c:'+q.c+'"><span><b>'+q.k+'</b><br><small>'+q.o+'</small></span><span>'+(marks[i]==='ok'?'⭕':'❌')+'</span></a></li>'}).join('');
+var seen=[],mk={};qs.forEach(function(q,i){if(!(q.s in mk)){mk[q.s]=marks[i];seen.push(q.s)}else if(marks[i]==='ng')mk[q.s]='ng'});
+$('seen').innerHTML=seen.map(function(s){var t=BY[s];return '<li><a href="train/'+s+'.html" style="--c:'+t.c+'"><span><b>'+t.k+'</b><br><small>'+t.o+'</small></span><span>'+(mk[s]==='ok'?'⭕':'❌')+'</span></a></li>'}).join('');
 window.scrollTo(0,0);
 }
 $('go').addEventListener('click',begin);
@@ -470,7 +532,7 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
-<a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>しゃしんを みて、でんしゃの なまえを 3つから えらぼう！（${QUIZ_N}もん）</small></span></a>
+<a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>
