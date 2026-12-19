@@ -127,7 +127,7 @@ test('スタンプ帳のPDFが実在し、全車両ぶんのページ数で、�
 test('おうちの人へページ: PR表記が一番上、広告リンクは属性つき・行き先は data/ouchi.json の商品と同じ、画像は楽天公式のものだけ、LINEボタンなし', () => {
   const html = read('ouchi.html');
   const ouchi = JSON.parse(read('data/ouchi.json'));
-  assert.equal(ouchi.items.length, 4);
+  assert.equal(ouchi.items.length, 5);
   assert.ok(html.indexOf('PR：このページには楽天アフィリエイトの広告リンクがあります') < html.indexOf('<ul>'));
   const dest = (u) => decodeURIComponent(new URL(u.replace(/&amp;/g, '&')).searchParams.get('pc')).replace(/\?.*$/, '');
   const links = [...html.matchAll(/<a href="(https:\/\/hb\.afl\.rakuten\.co\.jp\/[^"]+)"([^>]*)>/g)];
