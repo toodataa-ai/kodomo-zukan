@@ -42,3 +42,34 @@ ChatGPT による指摘を、Claude Code が根拠と再照合して修正した
 - 「2025.12.24 E3系が終わり ぜんぶ E8系に」を「2025.12 E3系の定期運転が終わる」に直した。
 - 根拠: JR東日本「つばさ、つなぐ。」 https://www.jreast.co.jp/sendai/e3_tsubasatsunagu/ （2026-12-18 閲覧）に「2025年12月に定期運行を終了」とある。日付（24日）と「全列車がE8系」は書かれていないので書かない。
 - 冊子の資料の行に足すと紙面がはみ出すため、根拠はここに記録する。
+
+## 2026-12-19 F. 資料と図鑑の食い違いの確認（data は未変更。利用者の OK のあとで別の preview ブランチで直す）
+閲覧日はすべて 2026-12-19。jreast.co.jp など一部の公式は環境の制限で読めない（403）ので「原文未確認」と書き、報道で補った。公式でも報道でも決められないものは「消す（書かない）」を案にした。
+件数: 直す案 1件・そのまま 16件・消す案 5件・決められない 5件（決められない5件は、すべて消す案）。計22項目。
+
+| 車両 | 項目 | 今の図鑑 | 資料の値 | 正しいと判断した値 | 出典 | 確かさ | 案 |
+|---|---|---|---|---|---|---|---|
+| kagayaki | 東京〜敦賀の最速 | 3時間6分（2026年3月14日改正、503号） | 報道と JR東日本の時刻表（2612版）で 7:20発→10:26着＝3時間6分。3時間8分は2024年3月開業時 | 3時間6分（2026年12月現在） | https://travel.watch.impress.co.jp/docs/news/2092788.html ／ https://timetables.jreast.co.jp/2612/train/095/098481.html（公式のプレスリリース本体は未確認） | 高 | そのまま（2027年3月13日にも改正があるので「2026年12月現在」は残す） |
+| doctor-yellow | T5の検測終了 | 2027.01 に終える予定 | JR西日本の発表（2026-09-17）で2027年1月に検測を終える。最終日は書かれていない。「2027年度ごろ」は古い Wikipedia の見込み | 2027年1月（予定。最終日は非公表） | https://www.westjr.co.jp/press/article/2026/09/17/items/260917_00_press_dryellow.pdf（図鑑が引く2026-06-22の発表原文は未確認） | 高 | そのまま（最終日は書かない） |
+| hayabusa | 定員 | 723人（グランクラス18席） | 英語版 Wikipedia の席数合計は E5系 731席、H5系 723席。公式（E5系の車両紹介・会社要覧）に総数なし。724の資料はなし | 決められない（723は H5系の数に当たる可能性。731は足し算でしか出ない） | https://en.wikipedia.org/wiki/E5_and_H5_Series_Shinkansen（参考）／ https://www.jreast.co.jp/train/shinkan/e5.html（定員の記載なし） | 低 | 消す（定員は書かない） |
+| oda | 編成数 | 16編成160両 | Wikipedia 保存版14編成140両、asahi-net（2026-05更新）15本。16は確認できず | 決められない | https://www.asahi-net.or.jp/~eg6f-tkhs/tetu/odakyu.htm ／ https://trafficnews.jp/post/665904 | 低 | 消す（数を残すなら「2026年5月時点で15編成」と時点つき） |
+| oda | もころん号の開始日 | 2023.11.29 | 小田急の発表を報じた鉄道チャンネル・Traffic News が11月29日。12月4日は Wikipedia だけ | 2023.11.29 | https://tetsudo-ch.com/12924557.html ／ https://trafficnews.jp/post/129479 | 高 | そのまま |
+| keio | 編成数 | 10編成（2025年3月の5740編成） | Wikipedia 同士で食い違い（英語版は8編成ほか）。公式・報道に総数なし | 決められない | https://en.wikipedia.org/wiki/Keio_5000_series_(2017) ／ https://tetsudo-ch.com/12884828.html | 低 | 消す |
+| joban | 両数 | 275両（10両18本＋5両19本、2021年4月） | asahi-net（2024-08更新）の編成数から 180＋95＝275。265は投入時の数かもしれないが原文未確認 | 275両（2021年4月時点） | https://www.asahi-net.or.jp/~eg6f-tkhs/tetu/joubansen.htm | 中 | そのまま（時点つきで） |
+| seis | 車体長 | 20.0m | 日本語版 Wikipedia は車体長19,500mm、英語版は20,000mm。西武公式に記載なし。19.5は車体、20.0は連結面間の可能性（未確認） | 決められない | https://ja.wikipedia.org/wiki/西武30000系電車 ／ https://en.wikipedia.org/wiki/Seibu_30000_series ／ https://www.seiburailway.jp/railway/encyclopedia/30000/ | 低 | 消す（残すなら「車体の長さ 19.5m」へ直し、20.0mは「連結面間」と注記する別案） |
+| sobu | 総武線への転用の年 | 2014 最初の編成／2020.01.20 山手線から引退、全部が総武線へ | 最初の編成の走行開始は2014-10-28（railf.jp を引いたフォーラム経由）、全編成の転用完了は2020年1月（asahi-net） | 2014年（走行開始）・2020年（完了） | https://jnsforum.com/community/topic/9368-jr-easts-e231-500-series-to-chuo-sobu-line-services ／ https://www.asahi-net.or.jp/~eg6f-tkhs/tetu/yamatesen.htm | 中 | そのまま（2014の営業運転開始とは断定しない） |
+| toden | 色の名前 | ローズピンク | 都交通局の2015年発表は導入予定の色として「ローズレッド」。現在の車両ギャラリーの注記は「ローズピンク」 | ローズピンク | https://www.kotsu.metro.tokyo.jp/pickup_information/gallery/toden.html ／ https://www.kotsu.metro.tokyo.jp/pickup_information/news/toden/2015/tdn_p_201509085494_h.html | 中 | そのまま |
+| toden | 定員 | 62人 | 都交通局「8900形 8両（定員62人）」令和7年4月1日現在。座席20人は公式未確認 | 62人 | https://www.kotsu.metro.tokyo.jp/about/service/toden.html | 高 | そのまま（座席20人は公式で未確認） |
+| tama | モーター構成 | 4M（全電動車） | 多摩都市モノレール公式「全電動車の4両固定編成」。0.5Mの根拠なし | 4M（全電動車） | https://www.tama-monorail.co.jp/safety/1/01_1-1.anzentaisaku_1000keisyaryoutoATO.ATC.pdf | 高 | そのまま |
+| tozai | 15000系の本数 | 16本160両（年表に2011年13本・2017年に16本） | 英語版 Wikipedia は16本160両・2011年までに13本。東京メトロ公式に本数の記載なし | 現在16本160両（13本は2011年時点） | https://en.wikipedia.org/wiki/Tokyo_Metro_15000_series（参考） | 中 | そのまま |
+| tozai | 「ぱとれーる」 | 2026.10.31 走りはじめる／15104編成の4号車の床下 | 東京メトロ公式は2026年度下期から東西線で営業運転予定とだけ。鉄道.com は15104編成の4号車、レスポンスは「15004編成」（15004は存在しないので誤記の可能性、公式では未確定） | 開始日2026-10-31と4号車は報道で一致。編成番号は決められない | https://www.tokyometro.jp/news/2026/223086.html ／ https://www.tetsudo.com/report/573/ ／ https://response.jp/article/2026/10/30/418407.html | 中（編成番号は低） | 直す（編成番号を消して「4号車の床下」だけにし、「2026年10月31日時点」と添える） |
+| keikyu-2100 | 設計・営業最高速度 | 設計130・営業120km/h | 京急公式は130km/hのみ（設計と営業の区別なし）。営業120は Wikipedia など | 設計130・営業120 | https://www.keikyu.co.jp/ride/train/ ／ https://en.wikipedia.org/wiki/Keikyu_2100_series（参考） | 中（営業120は公式未確認） | そのまま |
+| keikyu-2100 | 定員 | 111〜120人（1両） | 京急公式「先頭車111人・中間車120人」 | 先頭車111人・中間車120人 | https://www.keikyu.co.jp/ride/train/ | 高 | そのまま |
+| tokyo-monorail-10000 | 定員76人 | 76人（1両） | 日立評論2014年9月号 表1「定員76名／両」、6両編成。東京モノレール公式は原文未確認 | 76人は1両あたり | https://www.hitachihyoron.com/jp/pdf/2014/09/2014_09_03.pdf | 中〜高 | そのまま |
+| tokyo-monorail-10000 | ゴムタイヤ | 「ゴムタイヤ」とは書かず、走る車輪と横の車輪と書いてある | 日立評論は「走行輪と水平輪」「走行タイヤ」。「ゴム」の語はなし | 今の書き方で資料と合う | 同上 ／ https://www.tetsudo.com/report/464/ | 中 | そのまま（ゴムタイヤと書き足さない） |
+| toyoko | 「地下鉄で80km/h」 | 地下鉄の中では80km/hまで | 東急の発表・路線ページ・Wikipedia のどれにも80km/hの記載なし。東京メトロの運転関係の資料は未確認 | 決められない | https://www.tokyu.co.jp/company/information/detail/62711.html ／ https://www.tokyometro.jp/corporate/business/procurement/pdf/overview_rolling_stock_fleet_jp.pdf | 低 | 消す |
+| toyoko | 2004.04.01 | 年表は「2004.04」（「.01」は図鑑にない） | 東急の歴史ページに日付なし。報道・Wikipediaは「2004年4月」「2004年デビュー」まで | 2004年4月（日は決められない） | https://www.tokyu.co.jp/railway/train-history/ty/ ／ https://www.tetsudo.com/column/1663/ | 中（日は低） | そのまま（「.01」は足さない） |
+| toyoko | sustinaの両数 | 5176編成の5号車の1両 | Wikipedia は5576が5176編成の1両。編成は8両。「1両」と数字で書いた一次資料は未確認。現在も1両かは未確認 | 8両のうち1両（2013年の試験時点） | https://en.wikipedia.org/wiki/Tokyu_5000_series ／ https://railwaygazette.com/prototype-commuter-emu-car-on-test-in-tokyo/38510.article | 中 | そのまま |
+| dento | 画面の数 | 中間車1両に36台 | 乗りものニュース（2017年、東急の発表を報道）「中間車両だと1両あたり36台」。21.5インチは今回未確認 | 36台（導入時の値） | https://trafficnews.jp/post/66507/2 | 中〜高 | そのまま（21.5インチは未確認のまま） |
+
+メモ: 依頼文の車両名と図鑑の車両名が違うものがあった。joban は E231系0番台、seis は西武30000系、sobu は E231系500番台、dento は東急2020系、toyoko は東急5050系。調査は図鑑の車両名で行った。
