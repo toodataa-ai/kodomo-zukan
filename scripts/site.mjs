@@ -273,6 +273,10 @@ location.replace(SLUGS.includes(t) ? 'train/' + t + '.html' : './');
 <body><p><a href="./">ずかんの いちらん へ</a></p></body></html>
 `;
 
+const ouchiAds = JSON.parse(readFileSync(join(ROOT, 'data/ouchi.json'), 'utf8')).items
+  .map((i, n) => join(ROOT, `data/ouchi/${n + 1}.html`))
+  .filter((f) => existsSync(f))
+  .map((f) => `<li>${readFileSync(f, 'utf8')}</li>`).join('\n');
 const index = `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -312,6 +316,10 @@ h2{font-size:24px;margin:4px 0 14px}
 .ouchi-card small{display:block;font-size:12px;color:#6a786f}
 .ouchi-card b{font-size:18px}
 .ouchi-card span{display:block;font-size:14px;color:#4c5d52}
+.ads{margin-top:40px;padding-top:16px;border-top:2px solid #c9d2cc}
+.ads .pr{background:#fff3cd;border:2px solid #d9a400;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px}
+.rks{list-style:none;padding:0;margin:0}
+.rks li{margin:0 0 16px;overflow-x:auto}
 </style>
 ${GOATCOUNTER}</head>
 <body>
@@ -328,11 +336,18 @@ ${FILTER_JS}
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>
+<section class="ads">
+<h2>おうちの人へ</h2>
+<p class="pr">PR：ここから下は楽天アフィリエイトの広告リンクです。リンク先で購入されると、このサイトに収入が入ることがあります。</p>
+<ul class="rks">
+${ouchiAds}
+</ul>
 <a class="ouchi-card" href="ouchi.html"><small>PR（広告をふくむ）</small><b>おうちの人へ</b><span>電車の本や おもちゃの しょうかい</span></a>
+</section>
 </main>
 <footer>
 こども鉄道図鑑（A4横・各2ページのPDF）。調べた日：${esc(data.checkedAt)}。各PDFの裏面に資料と写真の出典を載せています。
-写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンクがあるのは、おうちの人向けの <a href="ouchi.html">おうちの人へ</a> ページだけです。
+写真はWikimedia Commonsの自由ライセンス写真（作者・ライセンスは各PDFと <a href="credits.html">しゃしんの しゅってん（写真の出典）</a> に記載）。広告リンクがあるのは、このページいちばん下の「おうちの人へ」と <a href="ouchi.html">おうちの人へ</a> ページだけです。
 </footer>
 </body></html>
 `;
