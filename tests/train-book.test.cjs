@@ -296,3 +296,13 @@ test('ふりがな路線図：漢字の駅名には読みがあり、読みに�
   assert.ok(read('index.html').includes('href="rosenzu.html"'));
   assert.ok(read('sitemap.xml').includes('rosenzu'));
 });
+
+test('ふりがな路線図：名前のちがう乗りかえ駅は 公式で確認した組だけで、両方の駅がある', () => {
+  const rz = JSON.parse(fs.readFileSync(path.join(book, 'data/rosenzu.json'), 'utf8'));
+  const x = JSON.parse(fs.readFileSync(path.join(book, 'scripts/rosenzu/xfer.json'), 'utf8'));
+  const names = new Set(rz.stations.map((s) => s.name));
+  for (const [a, b, src] of x.pairs) { assert.ok(names.has(a), a); assert.ok(names.has(b), b); assert.ok(src, a + b); }
+  const k = rz.stations.find((s) => s.name === '国会議事堂前');
+  assert.ok(k.xf.includes('溜池山王'));
+  assert.ok(read('rosenzu.html').includes('名前のちがう乗りかえ駅'));
+});

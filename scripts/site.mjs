@@ -340,7 +340,7 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
   const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
-  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || []]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
   const okN = RZ.stations.filter((s) => s.ok === 2).length;
   const title = 'ふりがなつき 東京の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
   const desc = `山手線の内側とその周りの、JR・東京メトロ・都営地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。スマホで拡大できます。`;
@@ -368,6 +368,8 @@ h2{font-size:22px;margin:22px 0 8px}
 .tg{stroke:#fff;stroke-width:.8}
 #tgs{display:none}
 .near #tgs{display:inline}
+.xf{margin:12px 0 0;font-size:15px;line-height:2}
+.xf b{display:inline-block;white-space:nowrap;margin:0 8px 0 0;padding:0 8px;border:2px solid #9aa59e;border-radius:10px;font-size:17px}
 .ps{margin:10px 0 0;font-size:14px;line-height:1.7}
 .pc{border-bottom:4px solid var(--c);font-weight:700}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
@@ -405,7 +407,7 @@ ${GOATCOUNTER}</head>
 <p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（いまは山手線の内側とその周りの試作版）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。<br>${DISCLAIMER}</footer>
+<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
 <script>
 (function(){
 var D=${DATA};
@@ -431,7 +433,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove('on')});cur=[].slice.call(document.querySelectorAll('.st[data-i="'+i+'"]'));cur.forEach(function(e){e.classList.add('on')});
 var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
 s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
-if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
+if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる えき<br>'+s[4].map(function(x){return '<b>'+(x[1]?'<ruby>'+esc(x[0])+'<rt>'+esc(x[1])+'</rt></ruby>':esc(x[0]))+'</b>'}).join('')+'</p>'}if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
 window.addEventListener('resize',set);fit();
 var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=svg.getBoundingClientRect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();
 })();

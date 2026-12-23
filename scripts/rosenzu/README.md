@@ -9,7 +9,7 @@
 4. 線路の区間を範囲で切り出して rs_bbox.json を作る（prep.py の前に、N02_RailroadSection のうち範囲に1点でも入る区間）。
 5. `python3 prep.py`：JR は運転系統（jr_systems.json）ごとに、法令上の線路のグラフをたどって線を作る。JR 以外は線路の形をそのまま使う → map.json
 6. OpenStreetMap から範囲内の駅の name:ja-Hira を取得（Overpass。osm.json）し、`python3 cmp.py` で Wikidata の読みと照合 → map2.json
-7. `python3 final.py`：読みを決め（2つの資料で一致＝ok:2、1つだけ＝ok:1、公式で確認したものは FIX に）、駅名の置き場所を決めて data/rosenzu.json を書く。
+7. `python3 final.py`：名前のちがう乗りかえ駅は xfer.json（公式ページで確認したものだけ）を読む。読みを決め（2つの資料で一致＝ok:2、1つだけ＝ok:1、公式で確認したものは FIX に）、駅名の置き場所を決めて data/rosenzu.json を書く。
 
 範囲：東経139.68〜139.81、北緯35.60〜35.75（山手線の内側とその周り）。
 読みの確認（2026-12-23）：262駅のうち243駅は2つの資料で一致または公式等で確認、19駅は1つの資料のみ。

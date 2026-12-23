@@ -155,6 +155,15 @@ BOOK={'JY':'yamanote','JB':'sobu','JC':'chuo','JJ':'joban','SA':'toden','JS':'sh
 for l in m['lines']: l['book']=BOOK.get(l['id'])
 for s in m['stations']:
   for k in ['yomi_wd','yomi_osm','wd','arts','check']: s.pop(k,None)
+# 名前のちがう 乗りかえ駅（公式のものだけ。xfer.json）
+import os
+X=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'xfer.json')))
+for st in m['stations']: st['xf']=[]
+for p,q,_ in X['pairs']:
+  for st in m['stations']:
+    if st['name']==p and q not in st['xf']: st['xf'].append(q)
+    if st['name']==q and p not in st['xf']: st['xf'].append(p)
+print('stations with walking transfers',sum(1 for st in m['stations'] if st['xf']))
 json.dump(m,open('../../data/rosenzu.json','w'),ensure_ascii=False,separators=(',',':'))
 import collections; print(collections.Counter(s['ok'] for s in m['stations']))
 print([ (s['name'],s['yomi']) for s in m['stations'] if s['ok']==1])
