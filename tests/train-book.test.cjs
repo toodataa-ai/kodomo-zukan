@@ -280,3 +280,12 @@ test('全ページの下に「鉄道会社の公式のものではありませ�
   for (const p of pages) assert.ok(read(p).includes('鉄道会社の公式のものではありません'), p);
   assert.ok(read('credits.html').includes('加工した写真も、それぞれ元の写真と同じライセンスで公開しています。'));
 });
+
+test('帰省・おでかけの新幹線あそびページ：印刷物とクイズへつなぎ、広告は置かない', () => {
+  const html = read('shinkansen-asobi.html');
+  for (const h of ['shinkansen-sheet.html', 'nurie.html', 'stamp-book.html', 'quiz.html', 'train/hayabusa.html', 'train/nozomi.html']) assert.ok(html.includes(`href="${h}"`), h);
+  assert.ok(!html.includes('rakuten'));
+  assert.ok(html.includes('鉄道会社の公式のものではありません'));
+  assert.ok(read('index.html').includes('href="shinkansen-asobi.html"'));
+  assert.ok(read('sitemap.xml').includes('shinkansen-asobi'));
+});

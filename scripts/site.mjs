@@ -146,7 +146,7 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'shinkansen-asobi.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${pretty(u)}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
@@ -261,6 +261,56 @@ ${GOATCOUNTER}</head>
 </body></html>
 `);
 
+// 冬休み・帰省の新幹線向けの入口ページ（shinkansen-asobi.html）。印刷物とクイズをまとめて紹介する
+const ASOBI_SHINKANSEN = ['hayabusa', 'komachi', 'tsubasa', 'kagayaki', 'nozomi', 'hikari', 'kodama', 'doctor-yellow'].map((s) => sheetBySlug[s]);
+const asobiTitle = '新幹線の車内で子どもと遊べる 無料プリント・クイズ｜帰省・旅行に｜こども てつどうずかん';
+const asobiDesc = '帰省や旅行で新幹線に乗る子ども向けに、無料で印刷できる新幹線チェックシート・ぬりえ・スタンプ帳と、スマホで遊べる電車クイズをまとめました。乗る前の予習に新幹線の図鑑も。';
+writeFileSync(join(ROOT, 'shinkansen-asobi.html'), `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(asobiTitle)}</title>
+${metaTags(asobiTitle, asobiDesc, `${SITE}shinkansen-asobi.html`, 'previews/sheet-shinkansen-sheet-1.jpg')}
+<style>${PRINT_CSS}
+.ga{padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.ga li{list-style:none}
+.ga a{display:block;height:100%;background:#fff;border:4px solid var(--c);border-radius:18px;padding:12px;color:inherit;text-decoration:none;box-shadow:0 5px 0 var(--d)}
+.ga img{display:block;width:100%;max-height:300px;object-fit:contain;background:#f4f6f4;border-radius:8px}
+.ga .em{display:flex;align-items:center;justify-content:center;height:160px;font-size:80px;background:#eef8f0;border-radius:8px}
+.ga b{display:block;font-size:22px;margin-top:8px}
+.ga small{display:block;font-size:15px;color:#4c5d52;line-height:1.6}
+.ga span{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:8px;border-radius:12px;background:var(--d);color:#fff;font-weight:900;font-size:18px}
+.tips{background:#fff;border-radius:14px;padding:10px 16px 10px 34px}
+</style>
+${GOATCOUNTER}</head>
+<body>
+<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🚄 しんかんせんで あそぼう！</h1><p>おでかけ・きせいの おともに。いんさつして もっていこう！</p></div></header>
+<main>
+<h2>おうちの人へ</h2>
+<p>冬休みの帰省や旅行で新幹線に乗るときに、車内や駅の待ち時間で遊べるものをまとめました。プリントは出発前に家やコンビニで印刷して持っていけます（A4）。クイズはスマホでそのまま遊べます。どれも無料です。</p>
+<h2>① いんさつして もっていく</h2>
+<ul class="ga">
+<li><a href="shinkansen-sheet.html" style="--c:#1f5fbf;--d:#17478f"><img src="previews/sheet-shinkansen-sheet-1.jpg" alt="新幹線チェックシート（見本）" width="${PRINT_W}" height="${PRINT_H}" loading="lazy"><b>📝 しんかんせん みつけたシート</b><small>駅や車窓から見つけた新幹線に○をつけます。はやぶさ・のぞみ・ドクターイエローなど12種類（A4・1枚）。</small><span>シートを みる</span></a></li>
+<li><a href="nurie.html" style="--c:#d6541c;--d:#a33c10"><img src="nurie/hayabusa.jpg" alt="はやぶさのぬりえ（見本）" width="661" height="935" loading="lazy"><b>🖍️ でんしゃの ぬりえ</b><small>はやぶさ・ドクターイエローなど。線が太めで小さなお子さんでも塗りやすいぬりえです（A4・1枚）。</small><span>ぬりえを みる</span></a></li>
+<li><a href="stamp-book.html" style="--c:#2e7d5b;--d:#1f5c42"><img src="previews/sheet-stamp-book-1.jpg" alt="スタンプ帳の1ページめ（見本）" width="${PRINT_W}" height="${PRINT_H}" loading="lazy"><b>🎫 のったよ！ スタンプ帳</b><small>乗った電車・見た電車にシールやスタンプをはる記録帳。旅の思い出に（A4・${stampPages}枚）。</small><span>スタンプ帳を みる</span></a></li>
+</ul>
+<h2>② スマホで あそぶ</h2>
+<ul class="ga">
+<li><a href="quiz.html" style="--c:#2e9e48;--d:#1f7a35"><div class="em">❓</div><b>でんしゃ クイズ</b><small>写真を見て3つから選ぶクイズ。やさしい・ふつう・むずかしい（子鉄向け）の3レベル。答えにはふりがなつき。</small><span>クイズを はじめる</span></a></li>
+</ul>
+<h2>③ のる しんかんせんを ずかんで よしゅう</h2>
+<p>乗る新幹線のページを見ておくと、ホームで見つけたときに盛り上がります。</p>
+<ul class="list">${ASOBI_SHINKANSEN.map(trainLi).join('')}</ul>
+<h2>もっていくと べんり</h2>
+<ul class="tips">
+<li>えんぴつ・いろえんぴつ（クレヨンより座席を汚しにくい）</li>
+<li>シール（スタンプ帳やシートにはる）</li>
+<li>下じき か うすい本（テーブルが小さいときの台に）</li>
+</ul>
+<nav class="pager"><a class="btn" href="quiz.html">❓ でんしゃ クイズ</a><a class="btn" href="./">いちらんへ もどる</a></nav>
+</main>
+<footer>写真はWikimedia Commonsの自由ライセンス写真です（作者・ライセンスは <a href="credits.html">写真の出典</a> に記載）。ぬりえの線は、このサイトで描いたオリジナルのイラストです。<br>${DISCLAIMER}</footer>
+</body></html>
+`);
 // でんしゃクイズ（quiz.html）。3つの むずかしさ、どれも3たく。広告・外へのリンクは置かない
 //  やさしい: 写真を見て なまえ。ふつう: 会社・何両・形式（写真つき）。むずかしい: data/quiz-hard.json（図鑑の2ページめから作った問題）
 // 見た目や走る線が重なって、写真や名前だけでは決められない組は、同じ問題の選択肢に並べない
@@ -541,6 +591,7 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
+<a class="sheet" href="shinkansen-asobi.html" style="border-color:#c2410c;box-shadow:0 5px 0 #8a2e08"><span class="ic">🚄</span><span><b>しんかんせんで あそぼう</b><small>おうちの人へ：帰省・おでかけの新幹線で あそべる プリントと クイズの まとめ</small></span></a>
 <a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
