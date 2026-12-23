@@ -70,7 +70,7 @@ for st in m['stations']:
   for d in st['dots']:
     for i in range(int((d[1]-3.5)//C),int((d[1]+3.5)//C)+1):
       for j in range(int((d[2]-3.5)//C),int((d[2]+3.5)//C)+1): dotc.add((i,j))
-used=set()
+used=set(); ldc=set()
 def cells(b):
   return [(i,j) for i in range(int(b[0]//C),int(b[2]//C)+1) for j in range(int(b[1]//C),int(b[3]//C)+1)]
 bad=0; nld=0
@@ -94,10 +94,20 @@ for st in sorted(m['stations'],key=lambda s:-len(s['dots'])*10-len(s['lines'])):
       box=(b[0],b[1],b[0]+w,b[1]+h)
       if box[0]<1 or box[1]<1 or box[2]>W-1 or box[3]>H-1: continue
       cs=cells(box)
-      c=sum(x in occ for x in cs)*2+sum(x in dotc for x in cs)*6+sum(x in used for x in cs)*40+dist*1.2
-      if best is None or c<best[0]: best=(c,box,dist,sum(x in used for x in cs))
-  c,box,dist,ov=best
+      ax=max(box[0],min(box[2],cx)); ay=max(box[1],min(box[3],cy))
+      lc=set()
+      if dist>3 or len(st['dots'])>1:
+        for d in st['dots']:
+          L=math.hypot(d[1]-ax,d[2]-ay); n=max(1,int(L/1.0))
+          for k in range(n+1):
+            x=ax+(d[1]-ax)*k/n; y=ay+(d[2]-ay)*k/n
+            if math.hypot(x-d[1],y-d[2])>3.5: lc.add((int(x//C),int(y//C)))
+      c=(sum(x in occ for x in cs)*2+sum(x in dotc for x in cs)*6+sum(x in used for x in cs)*40
+         +sum(x in ldc for x in cs)*25+sum(x in used for x in lc)*30+sum(x in dotc for x in lc)*8+dist*2.0)
+      if best is None or c<best[0]: best=(c,box,dist,sum(x in used for x in cs),lc)
+  c,box,dist,ov,lc=best
   for x in cells((box[0]-1,box[1]-1,box[2]+1,box[3]+1)): used.add(x)
+  ldc|=lc
   bad+=ov>0
   st['lb']=[round(box[0],1),round(box[3]-0.8,1),round(w,1)]
   st['ld']=1 if (dist>3 or len(st['dots'])>1) else 0
