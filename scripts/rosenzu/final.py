@@ -12,6 +12,46 @@ for s in m['stations']:
 # カタカナ・ひらがなだけの駅名は ふりがな不要
 for s in m['stations']:
   s['ruby']= bool(re.search(r'[\u4e00-\u9fff々]',s['name']))
+# ちがう駅の○が かさなるときは、それぞれの線に そって 少し はなす
+import math
+LP={}
+for l in m['lines']: LP.setdefault(l['id'],[]).extend(l['paths'])
+def along(c,x,y,t):
+  # 線 c の上で (x,y) から 長さ t だけ すすんだ点
+  best=None
+  for p in LP.get(c.split(',')[0],[]):
+    acc=0; pos=[0]
+    for a,b in zip(p,p[1:]): acc+=math.hypot(b[0]-a[0],b[1]-a[1]); pos.append(acc)
+    for i,(a,b) in enumerate(zip(p,p[1:])):
+      dx,dy=b[0]-a[0],b[1]-a[1]; L=dx*dx+dy*dy
+      u=0 if L==0 else max(0,min(1,((x-a[0])*dx+(y-a[1])*dy)/L))
+      d=math.hypot(a[0]+u*dx-x,a[1]+u*dy-y)
+      if best is None or d<best[0]: best=(d,p,pos,pos[i]+u*math.sqrt(L))
+  if not best: return (x,y)
+  _,p,pos,s0=best; s1=max(0,min(pos[-1],s0+t))
+  for i in range(len(p)-1):
+    if pos[i]<=s1<=pos[i+1]:
+      f=0 if pos[i+1]==pos[i] else (s1-pos[i])/(pos[i+1]-pos[i])
+      return (round(p[i][0]+f*(p[i+1][0]-p[i][0]),1),round(p[i][1]+f*(p[i+1][1]-p[i][1]),1))
+  return (x,y)
+alld=[(si,d) for si,st in enumerate(m['stations']) for d in st['dots']]
+moved=0
+for rnd in range(3):
+ for i,(si,d) in enumerate(alld):
+  for sj,e in alld[i+1:]:
+    if si==sj or math.hypot(d[1]-e[1],d[2]-e[2])>=7: continue
+    T=(-6,-4,-2,0,2,4,6); best=None
+    cd={t:along(d[0],d[1],d[2],t) for t in T}; ce={t:along(e[0],e[1],e[2],t) for t in T}
+    for t1 in T:
+      for t2 in T:
+        q1,q2=cd[t1],ce[t2]; dist=min(7,math.hypot(q1[0]-q2[0],q1[1]-q2[1]))
+        # ほかの○に ちかづきすぎない
+        if any(o is not d and o is not e and (math.hypot(o[1]-q1[0],o[2]-q1[1])<4 and o[0]!=d[0] or math.hypot(o[1]-q2[0],o[2]-q2[1])<4 and o[0]!=e[0]) for _,o in alld if abs(o[1]-q1[0])<10): continue
+        sc=(dist,-(abs(t1)+abs(t2)))
+        if best is None or sc>best[0]: best=(sc,q1,q2)
+    if best and best[0][0]>math.hypot(d[1]-e[1],d[2]-e[2]):
+      d[1],d[2]=best[1]; e[1],e[2]=best[2]; moved+=1
+print('separated pairs',moved)
 # ラベル配置：線の通っていない白いところを さがして置く。はなれたら点線でさす
 import math
 FS=7.0; KS=4.2; C=2.0
@@ -63,6 +103,30 @@ for st in sorted(m['stations'],key=lambda s:-len(s['dots'])*10-len(s['lines'])):
   st['ld']=1 if (dist>3 or len(st['dots'])>1) else 0
   nld+=st['ld']
 print('labels with overlap',bad,'of',len(m['stations']),'leaders',nld)
+# 路線名のふだ：線の上の、駅名や○のない ところに 間をあけて置く
+TF=5.0; TK=3.2
+ntag=0
+def place(l,gap,strict):
+  w=len(l['name'])*TF*0.98+4; h=TF+TK+3
+  tags=[]
+  for p in l['paths']:
+    acc=0; last=-gap
+    for (x1,y1),(x2,y2) in zip(p,p[1:]):
+      L=math.hypot(x2-x1,y2-y1); n=max(1,int(L/6))
+      for k in range(n):
+        x=x1+(x2-x1)*k/n; y=y1+(y2-y1)*k/n; acc+=L/n
+        if acc-last<gap: continue
+        if any(math.hypot(x-t[0],y-t[1])<gap for t in tags): continue
+        box=(x-w/2,y-h/2,x+w/2,y+h/2)
+        if box[0]<1 or box[1]<1 or box[2]>W-1 or box[3]>H-1: continue
+        cs=cells(box)
+        if any(c in used or (strict and c in dotc) for c in cs): continue
+        tags.append([round(x,1),round(y,1)]); last=acc
+        for c in cells((box[0]-1,box[1]-1,box[2]+1,box[3]+1)): used.add(c)
+  return tags
+for l in sorted(m['lines'],key=lambda l:-sum(len(p) for p in l['paths'])):
+  l['tags']=place(l,230,True) or place(l,40,True) or place(l,20,False); ntag+=len(l['tags'])
+print('line tags',ntag,'lines without tag',[l['id'] for l in m['lines'] if not l['tags']])
 # とおるけど とまらない 線（○の上を ほかの線が とおる）
 def dseg(px,py,a,b):
   dx,dy=b[0]-a[0],b[1]-a[1]; L=dx*dx+dy*dy
