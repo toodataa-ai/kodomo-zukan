@@ -292,7 +292,15 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
     }
     return out;
   };
-  const tfSvg = RZ.stations.map((s, i) => s.dots.length > 1 ? links(s.dots).map(([a, b]) => `<line class="tf" data-i="${i}" x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}"/>`).join('') : '').join('');
+  // 乗りかえ駅：駅名から それぞれの○へ、細い点線で さす
+  const tfSvg = RZ.stations.map((s, i) => {
+    if (s.dots.length < 2) return '';
+    const [x0, yb, w] = s.lb; const y0 = yb - FS - (s.ruby ? KS + 1 : 0), y1 = yb + 1;
+    return s.dots.map((d) => {
+      const px = Math.max(x0, Math.min(x0 + w, d[1])), py = Math.max(y0, Math.min(y1, d[2]));
+      return `<line class="ld" x1="${r1(px)}" y1="${r1(py)}" x2="${d[1]}" y2="${d[2]}"/>`;
+    }).join('');
+  }).join('');
   const stSvg = RZ.stations.map((s, i) => s.dots.map((d) => `<circle class="st" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('')).join('');
   const lbSvg = RZ.stations.map(label).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
@@ -315,8 +323,8 @@ h2{font-size:22px;margin:22px 0 8px}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .st{fill:#fff;stroke:#222;stroke-width:1.3}
-.tfo{stroke:#222;stroke-width:7.4;stroke-linecap:round}
-.tf{stroke:#fff;stroke-width:4.6;stroke-linecap:round}
+.ld{stroke:#333;stroke-width:1.3;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.far .ld{display:none}
 .st.on{fill:#ffd84d}
 #lb{pointer-events:none}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
@@ -343,7 +351,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <main>
 <div class="mapw far" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfo">${tfSvg.replace(/class="tf"/g, 'class="tfo"')}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
