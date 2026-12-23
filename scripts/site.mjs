@@ -294,19 +294,30 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   };
   // 乗りかえ駅：駅名から それぞれの○へ、細い点線で さす
   const tfSvg = RZ.stations.map((s, i) => {
-    if (s.dots.length < 2) return '';
+    if (s.dots.length < 2 && !s.ld) return '';
     const [x0, yb, w] = s.lb; const y0 = yb - FS - (s.ruby ? KS + 1 : 0), y1 = yb + 1;
     return s.dots.map((d) => {
       const px = Math.max(x0, Math.min(x0 + w, d[1])), py = Math.max(y0, Math.min(y1, d[2]));
       return `<line class="ld" x1="${r1(px)}" y1="${r1(py)}" x2="${d[1]}" y2="${d[2]}"/>`;
     }).join('');
   }).join('');
+  // とおるけど とまらない線：○の上に その線を かさねて「とおりすぎる」ことを見せる
+  const LB = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
+  const ovSvg = RZ.stations.map((s) => (s.pass || []).map((id) => s.dots.map((d) => LB[id].paths.map((p) => {
+    const out = []; let cur = [];
+    p.forEach((q, k) => {
+      const near = Math.hypot(q[0] - d[1], q[1] - d[2]) < 9 || (k > 0 && Math.hypot((q[0] + p[k - 1][0]) / 2 - d[1], (q[1] + p[k - 1][1]) / 2 - d[2]) < 9);
+      if (near) { if (!cur.length && k > 0) cur.push(p[k - 1]); cur.push(q); } else if (cur.length) { cur.push(q); out.push(cur); cur = []; }
+    });
+    if (cur.length > 1) out.push(cur);
+    return out.map((c) => `<polyline class="ln" stroke="${LB[id].color}" points="${pts(c)}"/>`).join('');
+  }).join('')).join('')).join('')).join('');
   const stSvg = RZ.stations.map((s, i) => s.dots.map((d) => `<circle class="st" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('')).join('');
   const lbSvg = RZ.stations.map(label).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
   const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
-  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || []]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
   const okN = RZ.stations.filter((s) => s.ok === 2).length;
   const title = 'ふりがなつき 東京の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
   const desc = `山手線の内側とその周りの、JR・東京メトロ・都営地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。スマホで拡大できます。`;
@@ -326,7 +337,9 @@ h2{font-size:22px;margin:22px 0 8px}
 .ld{stroke:#333;stroke-width:1.3;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .far .ld{display:none}
 .st.on{fill:#ffd84d}
-#lb{pointer-events:none}
+#lb,#ov{pointer-events:none}
+.ps{margin:10px 0 0;font-size:14px;line-height:1.7}
+.pc{border-bottom:4px solid var(--c);font-weight:700}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
 .kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
 .far #lb{display:none}
@@ -351,7 +364,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <main>
 <div class="mapw far" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="ov">${ovSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
@@ -388,7 +401,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove('on')});cur=[].slice.call(document.querySelectorAll('.st[data-i="'+i+'"]'));cur.forEach(function(e){e.classList.add('on')});
 var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
 s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
-document.getElementById('panel').innerHTML=h}
+if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
 window.addEventListener('resize',set);fit();
 var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=svg.getBoundingClientRect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();
 })();
