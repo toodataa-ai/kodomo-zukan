@@ -353,6 +353,16 @@ ${metaTags(title, desc, `${SITE}rosenzu.html`, 'previews/sheet-shinkansen-sheet-
 .top h1{font-size:clamp(22px,6vw,40px)}
 main{max-width:900px;margin:auto;padding:12px 10px;line-height:1.7}
 h2{font-size:22px;margin:22px 0 8px}
+.rzv{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.rzv .top{padding:8px 12px 8px}
+.rzv .top .in{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.rzv .top .btn{min-height:36px;padding:4px 12px;font-size:15px}
+.rzv .top h1{margin:0;font-size:22px;line-height:1.4}
+.rzv .top p{width:100%;font-size:14px}
+.rzm{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:8px 10px;box-sizing:border-box}
+.rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
+.rzm #panel .sn{font-size:24px;line-height:1.8}
+.rzm #panel{flex:0 0 auto;height:30vh;height:30dvh;min-height:140px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box}
 .mapw{position:relative;height:72vh;min-height:420px;background:#fff;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
@@ -378,7 +388,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .zb button{width:48px;height:48px;border-radius:12px;border:2px solid #21382a;background:#fff;font-size:26px;font-weight:900}
 .hint{position:absolute;left:8px;bottom:8px;background:#fffd;border-radius:8px;padding:2px 8px;font-size:13px}
-#panel{overflow:hidden;min-height:96px;margin:10px 0;padding:12px 14px;background:#fff;border-radius:14px;border:3px solid #21382a}
+#panel{overflow-x:hidden;min-height:96px;margin:10px 0;padding:12px 14px;background:#fff;border-radius:14px;border:3px solid #21382a}
 #panel .sn{font-size:28px;font-weight:900;line-height:1.9}
 #panel rt{font-size:13px;font-weight:700}
 .chip{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0;padding:4px 10px 4px 4px;border-radius:20px;border:3px solid var(--c);background:#fff;font-weight:700;text-decoration:none;color:inherit}
@@ -393,14 +403,18 @@ h2{font-size:22px;margin:22px 0 8px}
 </style>
 ${GOATCOUNTER}</head>
 <body>
-<header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
-<main>
+<div class="rzv">
+<header class="top"><div class="in"><a class="btn" href="./">← もどる</a><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
+<div class="rzm">
 <div class="mapw far" id="mw">
 <svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
 <div id="panel"><p>えきの ○ を タッチしてね。</p></div>
+</div>
+</div>
+<main>
 <h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
@@ -414,7 +428,7 @@ var D=${DATA};
 var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H=${RH};
 var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
-function set(){var r=svg.getBoundingClientRect();var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
+function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
 svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);svg.style.setProperty('--k',Math.min(1,Math.pow(2/px,0.8)).toFixed(3))}
 function zoom(k,cx,cy){var r=svg.getBoundingClientRect();var mx=vb.x+(cx-r.left)/r.width*vb.w,my=vb.y+(cy-r.top)/r.height*vb.h;if(vb.w*k>W*1.6)k=W*1.6/vb.w;vb.w*=k;vb.h*=k;vb.x=mx-(cx-r.left)/r.width*vb.w;vb.y=my-(cy-r.top)/r.height*vb.h;set()}
 var P={},moved=0,last=null,pinch=null;
