@@ -269,23 +269,31 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   const FS = 7, KS = 4.2;
   const pts = (p) => p.map(([x, y]) => `${x},${y}`).join(' ');
   const lineSvg = RZ.lines.map((l) => l.paths.map((p) => `<polyline class="ln" data-l="${l.id}" stroke="${l.color}" points="${pts(p)}"/>`).join('')).join('');
+  const r1 = (n) => Math.round(n * 10) / 10;
   const label = (s) => {
-    const w = [...s.name].length * FS * 0.95;
-    const h = FS + (s.ruby ? KS + 1 : 0);
-    let x0, yb; // 漢字の左端と下端
-    if (s.lp === 'r') { x0 = s.x + 5; yb = s.y + FS / 2 - 0.5; }
-    else if (s.lp === 'l') { x0 = s.x - 5 - w; yb = s.y + FS / 2 - 0.5; }
-    else if (s.lp === 'u') { x0 = s.x - w / 2; yb = s.y - 5.8; }
-    else { x0 = s.x - w / 2; yb = s.y + 5 + h - 0.8; }
-    const r = (n) => Math.round(n * 10) / 10;
-    let out = `<text class="nm" x="${r(x0)}" y="${r(yb)}" textLength="${r(w)}">${esc(s.name)}</text>`;
+    const [x0, yb, w] = s.lb;
+    let out = `<text class="nm" x="${x0}" y="${yb}" textLength="${w}">${esc(s.name)}</text>`;
     if (s.ruby) {
       const kw = [...s.yomi].length * KS;
-      out += `<text class="kn" x="${r(x0 + w / 2)}" y="${r(yb - FS - 0.6)}"${kw > w ? ` textLength="${r(w)}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(s.yomi)}</text>`;
+      out += `<text class="kn" x="${r1(x0 + w / 2)}" y="${r1(yb - FS - 0.6)}"${kw > w ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(s.yomi)}</text>`;
     }
     return out;
   };
-  const stSvg = RZ.stations.map((s, i) => `<circle class="st${s.lines.length > 1 ? ' tr' : ''}" data-i="${i}" cx="${s.x}" cy="${s.y}" r="${s.lines.length > 1 ? 3.6 : 2.8}"/>`).join('');
+  // 乗りかえ：同じ駅の○どうしを、いちばん短い つなぎかた（最小全域木）で白い帯でつなぐ
+  const links = (d) => {
+    const inT = [0], out = [];
+    while (inT.length < d.length) {
+      let best = null;
+      for (const i of inT) for (let j = 0; j < d.length; j++) if (!inT.includes(j)) {
+        const L = Math.hypot(d[i][1] - d[j][1], d[i][2] - d[j][2]);
+        if (!best || L < best[0]) best = [L, i, j];
+      }
+      inT.push(best[2]); out.push([d[best[1]], d[best[2]]]);
+    }
+    return out;
+  };
+  const tfSvg = RZ.stations.map((s, i) => s.dots.length > 1 ? links(s.dots).map(([a, b]) => `<line class="tf" data-i="${i}" x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}"/>`).join('') : '').join('');
+  const stSvg = RZ.stations.map((s, i) => s.dots.map((d) => `<circle class="st" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('')).join('');
   const lbSvg = RZ.stations.map(label).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
@@ -307,7 +315,8 @@ h2{font-size:22px;margin:22px 0 8px}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .st{fill:#fff;stroke:#222;stroke-width:1.3}
-.st.tr{stroke-width:1.8}
+.tfo{stroke:#222;stroke-width:7.4;stroke-linecap:round}
+.tf{stroke:#fff;stroke-width:4.6;stroke-linecap:round}
 .st.on{fill:#ffd84d}
 #lb{pointer-events:none}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
@@ -334,7 +343,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <main>
 <div class="mapw far" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="stg">${stSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfo">${tfSvg.replace(/class="tf"/g, 'class="tfo"')}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
@@ -361,14 +370,14 @@ svg.addEventListener('pointermove',function(e){if(!P[e.pointerId])return;var ids
 if(ids.length===1){var dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);vb.x-=dx/r.width*vb.w;vb.y-=dy/r.height*vb.h;set()}
 else if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];var d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99}});
 function up(e){delete P[e.pointerId];if(Object.keys(P).length<2)pinch=null}
-svg.addEventListener('pointerup',function(e){var t=downT;up(e);if(moved<8&&t.classList&&t.classList.contains('st'))show(+t.getAttribute('data-i'),t)});
+svg.addEventListener('pointerup',function(e){var t=downT;up(e);if(moved<8&&t.getAttribute&&t.getAttribute('data-i')!==null)show(+t.getAttribute('data-i'))});
 svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',function(e){e.preventDefault();zoom(e.deltaY>0?1.25:0.8,e.clientX,e.clientY)},{passive:false});
 document.getElementById('zi').onclick=function(){var r=svg.getBoundingClientRect();zoom(0.6,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zo').onclick=function(){var r=svg.getBoundingClientRect();zoom(1.6,r.left+r.width/2,r.top+r.height/2)};
 var cur=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function show(i,el){var s=D.s[i];if(cur)cur.classList.remove('on');cur=el;el.classList.add('on');
+function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove('on')});cur=[].slice.call(document.querySelectorAll('.st[data-i="'+i+'"]'));cur.forEach(function(e){e.classList.add('on')});
 var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
 s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
 document.getElementById('panel').innerHTML=h}

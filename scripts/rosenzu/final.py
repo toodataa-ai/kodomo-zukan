@@ -12,27 +12,29 @@ for s in m['stations']:
 # カタカナ・ひらがなだけの駅名は ふりがな不要
 for s in m['stations']:
   s['ruby']= bool(re.search(r'[\u4e00-\u9fff々]',s['name']))
-# ラベル配置（貪欲法）：文字の大きさは地図の単位（10m）で
+# ラベル配置（貪欲法）：文字の大きさは地図の単位（10m）。○の集まりの外側に置く
 FS=7.0; KS=4.2
-boxes=[]
+def ext(s):
+  xs=[d[1] for d in s['dots']]; ys=[d[2] for d in s['dots']]
+  return min(xs)-3,min(ys)-3,max(xs)+3,max(ys)+3
 def bb(s,pos):
   w=len(s['name'])*FS*0.95; h=FS+(KS+1 if s['ruby'] else 0)
-  x,y=s['x'],s['y']
-  if pos=='r': return (x+5,y-h/2-1,x+5+w,y+h/2)
-  if pos=='l': return (x-5-w,y-h/2-1,x-5,y+h/2)
-  if pos=='u': return (x-w/2,y-5-h,x+w/2,y-5)
-  return (x-w/2,y+5,x+w/2,y+5+h)
+  x1,y1,x2,y2=ext(s); cx,cy=(x1+x2)/2,(y1+y2)/2
+  if pos=='r': return (x2+2,cy-h/2,x2+2+w,cy+h/2)
+  if pos=='l': return (x1-2-w,cy-h/2,x1-2,cy+h/2)
+  if pos=='u': return (cx-w/2,y1-2-h,cx+w/2,y1-2)
+  return (cx-w/2,y2+2,cx+w/2,y2+2+h)
 def hit(a,b): return not (a[2]<b[0] or b[2]<a[0] or a[3]<b[1] or b[3]<a[1])
-dots=[(s['x']-3,s['y']-3,s['x']+3,s['y']+3) for s in m['stations']]
-order=sorted(m['stations'],key=lambda s:-len(s['lines']))
-bad=0
-for s in order:
+dots=[(d[1]-3,d[2]-3,d[1]+3,d[2]+3) for s in m['stations'] for d in s['dots']]
+boxes=[]; bad=0
+for s in sorted(m['stations'],key=lambda s:-len(s['lines'])):
   best=None
   for pos in 'rlud':
-    b=bb(s,pos); c=sum(hit(b,o) for o in boxes)+sum(hit(b,d) for d in dots)
+    b=bb(s,pos); c=sum(hit(b,o) for o in boxes)*3+sum(hit(b,d) for d in dots)
     if best is None or c<best[0]: best=(c,pos,b)
     if c==0: break
-  s['lp']=best[1]; boxes.append(best[2]); bad+= best[0]>0
+  b=best[2]; boxes.append(b); bad+=best[0]>0
+  s['lb']=[round(b[0],1),round(b[3]-0.8,1),round(b[2]-b[0],1)]  # 漢字の左端・下端・幅
 print('labels with overlap',bad,'of',len(m['stations']))
 BOOK={'JY':'yamanote','JB':'sobu','JC':'chuo','JJ':'joban','SA':'toden','JS':'shonan','JT':'ut','JU':'ut','OH':'oda','KO':'keio','IN':'ino','M':'maru','Mb':'maru','G':'gin','R':'rk','SI':'sei','SS':'seis','T':'tozai','TY':'toyoko','DT':'dento','KK':'keikyu-2100','KS':'skyliner-ae','TS':'spacia','MO':'tokyo-monorail-10000'}
 for l in m['lines']: l['book']=BOOK.get(l['id'])

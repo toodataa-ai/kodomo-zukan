@@ -115,6 +115,18 @@ for s in jrsys:
   pts=despike(pts)
   pts=offset(pts,OFF.get(s['id'],0))
   lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=seq))
+# 駅の○は、その路線の線の上に置く（線にいちばん近い点）
+LBY={}
+for l in lines: LBY.setdefault(l['id'],[]).extend(l['paths'])
+def snap(c,x,y):
+  best=None
+  for p in LBY.get(c,[]):
+    for a,b in zip(p,p[1:]):
+      dx,dy=b[0]-a[0],b[1]-a[1]; L=dx*dx+dy*dy
+      t=0 if L==0 else max(0,min(1,((x-a[0])*dx+(y-a[1])*dy)/L))
+      q=(a[0]+t*dx,a[1]+t*dy); d=(q[0]-x)**2+(q[1]-y)**2
+      if best is None or d<best[0]: best=(d,q)
+  return (round(best[1][0],1),round(best[1][1],1)) if best else (x,y)
 # 駅：同じ名前で近いものをまとめる
 groups=[]
 for r in st:
@@ -125,12 +137,29 @@ for r in st:
     k=(r['op'],r['line']); code=[OTHER[k][0]] if k in OTHER else []
   if not code: continue
   x,y=P(r['x'],r['y'])
+  ds=[]
+  for c in code:
+    if r['op']=='東日本旅客鉄道': bx,by=P(*jrpos(r['name'],c))
+    else: bx,by=x,y
+    ds.append((c,)+snap(c,bx,by))
   for g in groups:
     if g['name']==r['name'] and math.hypot(g['x']-x,g['y']-y)<60:  # 600m以内
-      g['lines']|=set(code); g['pts'].append((x,y)); g['wd']|=set(r['wd']); g['arts']|=set(r['arts']); break
-  else: groups.append(dict(name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts'])))
+      g['lines']|=set(code); g['pts'].append((x,y)); g['wd']|=set(r['wd']); g['arts']|=set(r['arts']); g['dd']+=ds; break
+  else: groups.append(dict(name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts']),dd=ds))
 for g in groups:
   g['x']=round(sum(p[0] for p in g['pts'])/len(g['pts']),1); g['y']=round(sum(p[1] for p in g['pts'])/len(g['pts']),1)
   g['lines']=sorted(g['lines']); g['wd']=sorted(g['wd']); g['arts']=sorted(g['arts']); del g['pts']
+  # 同じ路線の○は1つ、ほかの○と ほぼ重なる○は まとめる
+  dots=[]
+  for c,x,y in g['dd']:
+    if any(d[0]==c for d in dots): continue
+    dots.append([c,x,y])
+  m2=[]
+  for d in dots:
+    for e in m2:
+      if math.hypot(e[1]-d[1],e[2]-d[2])<3.5: e[0]+=','+d[0]; break
+    else: m2.append(d)
+  g['dots']=m2; del g['dd']
+  g['x']=round(sum(d[1] for d in m2)/len(m2),1); g['y']=round(sum(d[2] for d in m2)/len(m2),1)
 json.dump(dict(lines=lines,stations=groups,size=P(E,S)),open('map.json','w'),ensure_ascii=False)
 print(len(lines),'lines',len(groups),'stations', P(E,S))
