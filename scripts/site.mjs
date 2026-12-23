@@ -267,8 +267,15 @@ ${GOATCOUNTER}</head>
 const QUIZ_SAME = [['nozomi', 'hikari', 'kodama'], ['sei', 'seis'], ['ut', 'shonan'], ['yamanote', 'sobu'], ['oda', 'gse'], ['keio', 'ino']];
 const qGroup = (slug) => (QUIZ_SAME.findIndex((g) => g.includes(slug)) + 1) || 0;
 // 何両編成かの問題は、両数が1つに決まる車両だけ（8両と10両がある、つないで長くなる などは出さない）
-const QUIZ_CARS = { yamanote: 11, hayabusa: 10, 'doctor-yellow': 7, sobu: 10, oda: 10, keio: 10, ino: 5, tama: 4, maru: 6, gin: 6, rk: 10, tozai: 10, dento: 10, nozomi: 16, hikari: 16, kodama: 16, komachi: 7, kagayaki: 12, tsubasa: 7, gse: 7, spacia: 6, 'skyliner-ae': 8, 'saphir-e261': 8, 'keikyu-2100': 8, 'tokyo-monorail-10000': 6, toden: 1 };
+// ひかり・こだまは 山陽新幹線に8両もあるので出さない（2026-12-23 ファクトチェックG）
+const QUIZ_CARS = { yamanote: 11, hayabusa: 10, 'doctor-yellow': 7, sobu: 10, oda: 10, keio: 10, ino: 5, tama: 4, maru: 6, gin: 6, rk: 10, tozai: 10, dento: 10, nozomi: 16, komachi: 7, kagayaki: 12, tsubasa: 7, gse: 7, spacia: 6, 'skyliner-ae': 8, 'saphir-e261': 8, 'keikyu-2100': 8, 'tokyo-monorail-10000': 6, toden: 1 };
 const parts = (c) => c.split('・');
+// ふつうの問題での よびかた。列車の名前と形式が1つに決まらないものは、写真の車両が分かる名前にする
+const QUIZ_NAME = { gse: 'ロマンスカーGSE' };
+// 会社の問題を出さない車両（こだまは JR東海と JR西日本の両方が走らせ、図鑑は東海道新幹線の こだまだけを書いているため）
+const QUIZ_NO_COMPANY = ['kodama'];
+// 会社の問題で形式をそえる車両（はやぶさは JR北海道の H5系もあるので、E5系の会社として聞く）
+const QUIZ_COMPANY_OF = { hayabusa: 'はやぶさ（E5けい）' };
 // 会社名・形式名に ふりがなを つける（答えの ボタンと けっかの 一覧で使う）
 const QUIZ_YOMI = { 東京臨海高速鉄道: 'とうきょうりんかいこうそくてつどう', 東京都交通局: 'とうきょうとこうつうきょく', 都電荒川線: 'とでんあらかわせん', 小田急電鉄: 'おだきゅうでんてつ', 京王電鉄: 'けいおうでんてつ', 西武鉄道: 'せいぶてつどう', 東急電鉄: 'とうきゅうでんてつ', 東武鉄道: 'とうぶてつどう', 京成電鉄: 'けいせいでんてつ', 京急電鉄: 'けいきゅうでんてつ', 東京地下鉄: 'とうきょうちかてつ', 多摩都市: 'たまとし', 東日本: 'ひがしにほん', 西日本: 'にしにほん', 東海: 'とうかい', 東京: 'とうきょう', 小田急: 'おだきゅう', 京王: 'けいおう', 西武: 'せいぶ', 東急: 'とうきゅう', 東武: 'とうぶ', 京成: 'けいせい', 京急: 'けいきゅう', 番台: 'ばんだい', 編成: 'へんせい', 系: 'けい', 形: 'がた', 代: 'だい' };
 const yomiRe = new RegExp(Object.keys(QUIZ_YOMI).sort((a, b) => b.length - a.length).join('|'), 'g');
@@ -290,14 +297,15 @@ for (const t of data.trains) {
   // 同じ組の車両の会社（こだま→JR西日本 など）も、まちがいの選択肢に入れない
   const mine = data.trains.filter((u) => u.slug === t.slug || (g && qGroup(u.slug) === g)).flatMap((u) => parts(u.company));
   const companies = [...new Set(data.trains.filter(ok).map((u) => u.company))].filter((c) => !parts(c).some((x) => mine.includes(x)));
-  normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}は どの <ruby>会社<rt>かいしゃ</rt></ruby>の でんしゃ？`, a: yomi(t.company), x: companies.map(yomi) });
+  const nm = esc(QUIZ_NAME[t.slug] || t.kana);
+  if (!QUIZ_NO_COMPANY.includes(t.slug)) normalQ.push({ s: t.slug, p: 1, q: `${QUIZ_COMPANY_OF[t.slug] || nm}は どの <ruby>会社<rt>かいしゃ</rt></ruby>の でんしゃ？`, a: yomi(t.company), x: companies.map(yomi) });
   if (QUIZ_CARS[t.slug]) {
     const n = QUIZ_CARS[t.slug];
-    normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}は なん<ruby>両<rt>りょう</rt></ruby>で <ruby>走<rt>はし</rt></ruby>る？`, a: `${n}<ruby>両<rt>りょう</rt></ruby>`, x: [1, 4, 6, 8, 10, 12, 16].filter((m) => m !== n && Math.abs(m - n) <= 6).map((m) => `${m}<ruby>両<rt>りょう</rt></ruby>`) });
+    normalQ.push({ s: t.slug, p: 1, q: `${nm}は なん<ruby>両<rt>りょう</rt></ruby>で <ruby>走<rt>はし</rt></ruby>る？`, a: `${n}<ruby>両<rt>りょう</rt></ruby>`, x: [1, 4, 6, 8, 10, 12, 16].filter((m) => m !== n && Math.abs(m - n) <= 6).map((m) => `${m}<ruby>両<rt>りょう</rt></ruby>`) });
   }
   const same = data.trains.filter((u) => ok(u) && u.official !== t.official && u.kind === t.kind);
   const pool = same.length >= 2 ? same : data.trains.filter((u) => ok(u) && u.official !== t.official);
-  normalQ.push({ s: t.slug, p: 1, q: `${esc(t.kana)}の <ruby>形式<rt>けいしき</rt></ruby>（<ruby>車両<rt>しゃりょう</rt></ruby>の なまえ）は？`, a: yomi(t.official), x: [...new Set(pool.map((u) => u.official))].map(yomi) });
+  normalQ.push({ s: t.slug, p: 1, q: `この しゃしんの ${nm}の <ruby>形式<rt>けいしき</rt></ruby>（<ruby>車両<rt>しゃりょう</rt></ruby>の なまえ）は？`, a: yomi(t.official), x: [...new Set(pool.map((u) => u.official))].map(yomi) });
 }
 for (const q of normalQ) if (q.x.length < 2) throw new Error(`ふつうの問題の選択肢が足りない: ${q.s} ${q.q}`);
 const hardQ = JSON.parse(readFileSync(join(ROOT, 'data/quiz-hard.json'), 'utf8')).map((h) => {
