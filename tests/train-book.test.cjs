@@ -280,3 +280,19 @@ test('全ページの下に「鉄道会社の公式のものではありませ�
   for (const p of pages) assert.ok(read(p).includes('鉄道会社の公式のものではありません'), p);
   assert.ok(read('credits.html').includes('加工した写真も、それぞれ元の写真と同じライセンスで公開しています。'));
 });
+
+test('ふりがな路線図：漢字の駅名には読みがあり、読みに漢字がなく、出典を書いている', () => {
+  const rz = JSON.parse(fs.readFileSync(path.join(book, 'data/rosenzu.json'), 'utf8'));
+  assert.ok(rz.stations.length >= 200);
+  for (const s of rz.stations) {
+    if (/[\u4e00-\u9fff々]/.test(s.name)) { assert.ok(s.yomi, s.name); assert.ok(!/[\u4e00-\u9fff々]/.test(s.yomi), s.name); }
+    assert.ok(s.lines.length >= 1, s.name);
+  }
+  const html = read('rosenzu.html');
+  assert.ok(html.includes('国土数値情報（鉄道データ）'));
+  assert.ok(html.includes('OpenStreetMap contributors'));
+  assert.ok(html.includes('鉄道会社の公式のものではありません'));
+  assert.ok(!html.includes('rakuten'));
+  assert.ok(read('index.html').includes('href="rosenzu.html"'));
+  assert.ok(read('sitemap.xml').includes('rosenzu'));
+});
