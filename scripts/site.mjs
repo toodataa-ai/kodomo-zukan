@@ -314,16 +314,28 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   }).join('');
   // とおるけど とまらない線：○の上に その線を かさねて「とおりすぎる」ことを見せる
   const LB = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
-  const ovSvg = RZ.stations.map((s) => (s.pass || []).map((id) => s.dots.map((d) => LB[id].paths.map((p) => {
-    const out = []; let cur = [];
+  // 線ごとの とまる○（ここには とまらない線を かさねない）
+  const STOPS = {};
+  RZ.stations.forEach((s) => s.dots.forEach((d) => d[0].split(',').forEach((c) => (STOPS[c] = STOPS[c] || []).push([d[1], d[2]]))));
+  RZ.lines.forEach((l) => { STOPS[l.id] = STOPS[l.id] || []; });
+  // 線を こまかく区切ってから ○のまわりだけ とりだす
+  const dense = (p) => p.flatMap((q, k) => {
+    if (!k) return [q];
+    const a = p[k - 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / 1));
+    return Array.from({ length: n }, (_, j) => [r1(a[0] + (q[0] - a[0]) * (j + 1) / n), r1(a[1] + (q[1] - a[1]) * (j + 1) / n)]);
+  });
+  const ovSvg = RZ.stations.map((s) => (s.pass || []).map((id) => s.dots.map((d) => LB[id].paths.map((p0) => {
+    const p = dense(p0.filter((q) => Math.hypot(q[0] - d[1], q[1] - d[2]) < 60)); const out = []; let cur = [];
     p.forEach((q, k) => {
-      const near = Math.hypot(q[0] - d[1], q[1] - d[2]) < 9 || (k > 0 && Math.hypot((q[0] + p[k - 1][0]) / 2 - d[1], (q[1] + p[k - 1][1]) / 2 - d[2]) < 9);
+      const near = Math.hypot(q[0] - d[1], q[1] - d[2]) < 5.5 && !STOPS[id].some((e) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 4);
       if (near) { if (!cur.length && k > 0) cur.push(p[k - 1]); cur.push(q); } else if (cur.length) { cur.push(q); out.push(cur); cur = []; }
     });
     if (cur.length > 1) out.push(cur);
     return out.map((c) => `<polyline class="ln" stroke="${LB[id].color}" points="${pts(c)}"/>`).join('');
   }).join('')).join('')).join('')).join('');
-  const stSvg = RZ.stations.map((s, i) => s.dots.map((d) => `<circle class="st sc" style="transform-origin:${d[1]}px ${d[2]}px;stroke:${LB[d[0].split(',')[0]].color}" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('')).join('');
+  const dotSvg = (pick) => RZ.stations.map((s, i) => pick(s) ? s.dots.map((d) => `<circle class="st sc" style="transform-origin:${d[1]}px ${d[2]}px;stroke:${LB[d[0].split(',')[0]].color}" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('') : '').join('');
+  // とまらない線が上を とおる駅の○は下に、それ以外の○は その線より上に描く
+  const stLow = dotSvg((s) => (s.pass || []).length), stSvg = dotSvg((s) => !(s.pass || []).length);
   const lbSvg = RZ.stations.map(label).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
@@ -382,7 +394,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><nav class="nav"><a class="btn" href="./">← ずかんの いちらん</a></nav><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <main>
 <div class="mapw far" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stSvg}</g><g id="ov">${ovSvg}</g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
