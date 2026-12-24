@@ -143,7 +143,34 @@ def _side_off(gid,hid,d):
       for q in _offp(pp,sg*d): tot+=min(4,min(math.hypot(q[0]-h[0],q[1]-h[1]) for h in hp))
     return tot
   sg=1 if score(1)>=score(-1) else -1
-  byid[gid]['paths']=[_offp(pp,sg*d) for pp in byid[gid]['paths']]
+  # 東横線と 重なるところ（120m以内）だけ ずらす。はなれたところ（新横浜で相鉄線と つながる所など）は もとの位置
+  def wts(pp):
+    w=[max(0,min(1,(12-min(math.hypot(q[0]-h[0],q[1]-h[1]) for h in hp))/6)) for q in pp]
+    for _ in range(4): w=[(w[max(i-1,0)]+w[i]+w[min(i+1,len(w)-1)])/3 for i in range(len(w))]
+    return w
+  # 切れはしを 1本に つなぐ（はしどうしが 400m以内なら つなぐ）
+  segs=[list(pp) for pp in byid[gid]['paths']]
+  ch=segs.pop(0)
+  while segs:
+    best=None
+    for i,sg2 in enumerate(segs):
+      for rev in (False,True):
+        q=sg2[::-1] if rev else sg2
+        for atend in (True,False):
+          e=ch[-1] if atend else ch[0]; f=q[0] if atend else q[-1]
+          dd=math.hypot(e[0]-f[0],e[1]-f[1])
+          if best is None or dd<best[0]: best=(dd,i,q,atend)
+    dd,i,q,atend=best
+    if dd>40: break
+    segs.pop(i)
+    if atend: ch=ch+(q[1:] if dd<0.5 else q)
+    else: ch=(q[:-1] if dd<0.5 else q)+ch
+  byid[gid]['paths']=[ch]+segs
+  out=[]
+  for pp in byid[gid]['paths']:
+    op=_offp(pp,sg*d); w=wts(pp)
+    out.append([(round(q[0]+(o[0]-q[0])*k,1),round(q[1]+(o[1]-q[1])*k,1)) for q,o,k in zip(pp,op,w)])
+  byid[gid]['paths']=out
 def _offp(pts,d):
   out=[]
   for i,p in enumerate(pts):
