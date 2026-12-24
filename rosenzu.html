@@ -34,6 +34,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzv .top .btn{min-height:36px;padding:4px 12px;font-size:15px}
 .rzv .top h1{margin:0;font-size:22px;line-height:1.4}
 .rzv .top p{width:100%;font-size:14px}
+
 .rzm{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:8px 10px;box-sizing:border-box}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
 .rzm #panel .sn{font-size:24px;line-height:1.8}
@@ -94,6 +95,18 @@ h2{font-size:22px;margin:22px 0 8px}
 .lg small{display:block;font-size:12px;color:#4c5d52}
 .pager{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
 .pager .btn{background:#fff;color:#21382a}
+/* 横向きで 高さが ひくいとき：地図を左、説明の箱を右に ならべ、見出しは 1行に */
+@media (orientation:landscape) and (max-height:540px){
+.rzv .top{padding:4px 12px}
+.rzv .top .in{flex-wrap:nowrap}
+.rzv .top .btn{white-space:nowrap;min-height:30px;padding:2px 10px;font-size:14px}
+.rzv .top h1{font-size:17px;white-space:nowrap}
+.rzv .top p{width:auto;margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rzm{flex-direction:row;gap:8px;max-width:none;padding:6px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
+.rzm #panel{flex:0 0 34%;height:auto;min-height:0;margin:0}
+.rzm #panel .sn{font-size:20px}
+}
 </style>
 <script>try{if(/[?&]me=1(&|$)/.test(location.search))localStorage.setItem('skipgc','t')}catch(e){}</script>
 <script data-goatcounter="https://kodomo-zukan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
