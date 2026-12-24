@@ -53,8 +53,8 @@ OTHER={ # (会社, 法令上の線名) -> 表示
  ('東武鉄道','大師線'):('TSd','東武大師線','とうぶだいしせん','#0f6cc3','東武鉄道'),
  ('西武鉄道','豊島線'):('SIt','西武豊島線','せいぶとしません','#f39800','西武鉄道'),
 }
-# 23区の中（と、23区の駅から 400m 以内）だけ 線を引く
-polys=json.load(open('ku23.json'))
+# 23区の中（と、23区の駅から 1.5km 以内：橋や海の上も含む）だけ 線を引く
+polys=json.load(open('ku23all.json'))
 def inside(x,y):
   c=False
   for r in polys:
@@ -68,7 +68,7 @@ _kc={}
 def keep(c):
   k=(round(c[0],5),round(c[1],5))
   if k not in _kc:
-    _kc[k]=inside(*c) or any(math.hypot((c[0]-r['x'])*KX,(c[1]-r['y'])*KY)<400 for r in st)
+    _kc[k]=inside(*c) or any(math.hypot((c[0]-r['x'])*KX,(c[1]-r['y'])*KY)<1500 for r in st)
   return _kc[k]
 lines=[]  # {id,name,kana,color,op,paths:[[[x,y]...]]}
 byid={}
