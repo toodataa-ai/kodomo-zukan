@@ -133,6 +133,25 @@ for f in rs:
         run=[]
       prevk=kc
     if len(run)>1: byid[i]['paths'].append(run)
+# 東急新横浜線は 大倉山〜日吉のあたりで 東横線の 真下を トンネルで走る（国土数値情報・OpenStreetMap とも）。
+# 東横線が かくれないように 少し横に ずらして かく（向きは 東横線から はなれるほう）
+def _side_off(gid,hid,d):
+  hp=[q for pp in byid[hid]['paths'] for q in pp]
+  def score(sg):
+    tot=0
+    for pp in byid[gid]['paths']:
+      for q in _offp(pp,sg*d): tot+=min(4,min(math.hypot(q[0]-h[0],q[1]-h[1]) for h in hp))
+    return tot
+  sg=1 if score(1)>=score(-1) else -1
+  byid[gid]['paths']=[_offp(pp,sg*d) for pp in byid[gid]['paths']]
+def _offp(pts,d):
+  out=[]
+  for i,p in enumerate(pts):
+    a=pts[max(i-1,0)]; b=pts[min(i+1,len(pts)-1)]
+    dx,dy=b[0]-a[0],b[1]-a[1]; L=math.hypot(dx,dy) or 1
+    out.append((round(p[0]-dy/L*d,1),round(p[1]+dx/L*d,1)))
+  return out
+_side_off('SH','TY',5)
 # 同じ線路を 2つの線が走る区間（法令上は 片方の線だけのところ）：
 # 走る線（guest）にも、その区間の線と駅を足す（各社の公式の駅一覧で確認、2026-12-24）
 SHARE=[('F','Y',['和光市','地下鉄成増','地下鉄赤塚','平和台','氷川台','小竹向原'],4.5),
