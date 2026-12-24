@@ -466,7 +466,7 @@ ${GOATCOUNTER}</head>
 <h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
-<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前とふりがなを出しています（横浜市などの政令市は区ごと）。うすい水色は海と、大きな川・湖です。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
+<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前とふりがなを出しています（横浜市などの政令市は区ごと）。うすい水色は海と、大きな川・湖です。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら、本物と同じ左側通行で走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
 <footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。川や湖の水面：© OpenStreetMap contributors（ODbL）。区や市の名前の読み：総務省「全国地方公共団体コード」。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄・京急電鉄・京王電鉄・小田急電鉄・東武鉄道・西武鉄道・秩父鉄道・多摩都市モノレール・江ノ島電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
@@ -523,7 +523,7 @@ var K=1,TR=[],trg=document.getElementById('trn'),NS='http://www.w3.org/2000/svg'
 D.r.forEach(function(r){var f=r[1],P=[],C=[0];for(var i=0;i<f.length;i+=2){P.push([f[i],f[i+1]]);if(i)C.push(C[C.length-1]+Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]))}
 var R={c:r[0],P:P,C:C,L:C[C.length-1],S:r[2],o:r[3]},ns=R.S.length,n=Math.max(1,Math.min(ns-1,Math.round(R.L/380)));
 (r[4]?[r[4]]:[1,-1]).forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');var h='';for(var q=0;q<3;q++){var sh=q===0?'M-3.4 -1.9H1.6Q3.6 -1.9 3.6 0Q3.6 1.9 1.6 1.9H-3.4Z':q===2?'M3.4 -1.9H-1.6Q-3.6 -1.9 -3.6 0Q-3.6 1.9 -1.6 1.9H3.4Z':'M-3.4 -1.9H3.4V1.9H-3.4Z';h+='<g><path class="b" d="'+sh+'" stroke="'+R.c+'"/><rect x="-3.4" y=".75" width="6.8" height=".75" fill="'+R.c+'"/>'+(q===0?'<rect class="w" x="1.7" y="-1.2" width="1.2" height="1.5" rx=".4"/>':'')+'<rect class="w" x="-2.7" y="-1.2" width="1.1" height="1.2"/><rect class="w" x="-.9" y="-1.2" width="1.1" height="1.2"/>'+(q!==0?'<rect class="w" x=".9" y="-1.2" width="1.1" height="1.2"/>':'')+'</g>'}g.innerHTML=h;g.style.display='none';trg.appendChild(g);
-TR.push({R:R,d:dir,i:k,u:R.S[k],w:Math.random()*3,g:g,c:[].slice.call(g.children),vis:false})}})});
+TR.push({R:R,d:dir,sd:r[4]?0:1,i:k,u:R.S[k],w:Math.random()*3,g:g,c:[].slice.call(g.children),vis:false})}})});
 function at(R,u){var C=R.C,lo=0,hi=C.length-1;if(R.o){u=((u%R.L)+R.L)%R.L}else{u=Math.max(0,Math.min(R.L,u))}while(hi-lo>1){var m=(lo+hi)>>1;if(C[m]<=u)lo=m;else hi=m}var a=R.P[lo],b=R.P[hi]||a,L=(C[hi]-C[lo])||1,t=(u-C[lo])/L;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
 function nxt(t){var R=t.R,ns=R.S.length,j=t.i+t.d;if(R.o){j=(j+ns)%ns}else if(j<0||j>=ns){t.d=-t.d;j=t.i+t.d}return j}
 function gap(t,j){var R=t.R,g=(R.S[j]-t.u)*t.d;if(R.o&&g<=0)g+=R.L;return g}
@@ -531,7 +531,7 @@ function step(ts){var dt=Math.min(.1,(ts-(tl||ts))/1000);tl=ts;var x0=vb.x-20,x1
 TR.forEach(function(t){if(t.w>0){t.w-=dt}else{var j=nxt(t),g=gap(t,j),V=Math.min(32,Math.sqrt(2*30*Math.max(g,0))+2),mv=V*dt;if(mv>=g){t.u=t.R.S[j];t.i=j;t.w=1.2}else t.u+=mv*t.d}
 var p=at(t.R,t.u),v=!big&&p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1;
 if(v!==t.vis){t.g.style.display=v?'':'none';t.vis=v}
-if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0||u>t.R.L)){pp=at(t.R,u<0?0:t.R.L)}var a=pp[2]+(t.d<0?Math.PI:0),ox=-Math.sin(pp[2])*1.4*t.d,oy=Math.cos(pp[2])*1.4*t.d;
+if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0||u>t.R.L)){pp=at(t.R,u<0?0:t.R.L)}var a=pp[2]+(t.d<0?Math.PI:0),ox=Math.sin(pp[2])*1.4*t.d*t.sd,oy=-Math.cos(pp[2])*1.4*t.d*t.sd;
 t.c[q].setAttribute('transform','translate('+(pp[0]+ox).toFixed(1)+' '+(pp[1]+oy).toFixed(1)+') rotate('+(a*57.3).toFixed(0)+') scale('+K+')')}});raf=requestAnimationFrame(step)}
 function tset(on){ton=on;document.getElementById('tb').setAttribute('aria-pressed',on);mw.classList.toggle('toff',!on);trg.style.display=on?'':'none';cancelAnimationFrame(raf);tl=0;if(on)raf=requestAnimationFrame(step)}
 document.getElementById('tb').onclick=function(){tset(!ton)};
