@@ -277,7 +277,7 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   };
   const label = (s) => {
     const [x0, yb, w] = s.lb; const [ax, ay] = anchor(s);
-    let out = `<g class="sc" style="transform-origin:${ax}px ${ay}px"><text class="nm" x="${x0}" y="${yb}" textLength="${w}">${esc(s.name)}</text>`;
+    let out = `<g class="sc lbl" data-a="${ax},${ay}" data-b="${r1(x0)},${r1(yb - FS - (s.ruby ? 5.2 : 0))},${r1(x0 + w)},${r1(yb + 1.5)}" data-p="${s.lines.length + (s.xf || []).length}" style="transform-origin:${ax}px ${ay}px"><text class="nm" x="${x0}" y="${yb}" textLength="${w}">${esc(s.name)}</text>`;
     if (s.ruby) {
       const kw = [...s.yomi].length * KS;
       out += `<text class="kn" x="${r1(x0 + w / 2)}" y="${r1(yb - FS - 0.6)}"${kw > w ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(s.yomi)}</text>`;
@@ -389,7 +389,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .pc{border-bottom:4px solid var(--c);font-weight:700}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
 .kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
-.far #lb{display:none}
+.lbl.lh{display:none}
 .zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .zb button{width:48px;height:48px;border-radius:12px;border:2px solid #21382a;background:#fff;font-size:26px;font-weight:900}
 .hint{position:absolute;left:8px;bottom:8px;background:#fffd;border-radius:8px;padding:2px 8px;font-size:13px}
@@ -434,9 +434,16 @@ var D=${DATA};
 var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H=${RH};
 var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
-function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
-svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);showTags()}
+function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=60;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
+svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);showTags();showLabels(px)}
 var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
+// 引いたときの駅名：のりかえの多い駅から、重ならないものだけ、読める大きさで出す
+var LBL=[].slice.call(document.querySelectorAll('.lbl')).map(function(e){var a=e.getAttribute('data-a').split(',').map(Number),b=e.getAttribute('data-b').split(',').map(Number);return {e:e,a:a,b:b,p:+e.getAttribute('data-p')}}).sort(function(u,v){return v.p-u.p});
+function showLabels(px){if(px>=1.6){LBL.forEach(function(t){t.e.classList.remove('lh');t.e.style.removeProperty('--k')});return}
+var k=1.7/px,ok=[],x0=vb.x,x1=vb.x+vb.w,y0=vb.y,y1=vb.y+vb.h,pd=2/px;
+LBL.forEach(function(t){var a=t.a,b=t.b,q=[a[0]+(b[0]-a[0])*k-pd,a[1]+(b[1]-a[1])*k-pd,a[0]+(b[2]-a[0])*k+pd,a[1]+(b[3]-a[1])*k+pd],v=q[2]>x0&&q[0]<x1&&q[3]>y0&&q[1]<y1;
+if(v)for(var i=0;i<ok.length;i++){var o=ok[i];if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]){v=false;break}}
+if(v){ok.push(q);t.e.style.setProperty('--k',k.toFixed(3))}t.e.classList.toggle('lh',!v)})}
 // 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
 function showTags(){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,best={};TG.forEach(function(t){if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;var d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);if(!best[t.l]||d<best[t.l].d)best[t.l]={t:t,d:d}});TG.forEach(function(t){var b=best[t.l];t.e.classList.toggle('hid',!(b&&b.t===t))})}
 function zoom(k,cx,cy){var r=svg.getBoundingClientRect();var mx=vb.x+(cx-r.left)/r.width*vb.w,my=vb.y+(cy-r.top)/r.height*vb.h;if(vb.w*k>W*1.6)k=W*1.6/vb.w;vb.w*=k;vb.h*=k;vb.x=mx-(cx-r.left)/r.width*vb.w;vb.y=my-(cy-r.top)/r.height*vb.h;set()}
