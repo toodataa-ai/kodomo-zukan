@@ -46,8 +46,8 @@ h2{font-size:22px;margin:22px 0 8px}
 .far .ld{display:none}
 .st.on{fill:#ffd84d}
 #lb,#ov,#tgs,#trn{pointer-events:none}
-.tr .b{fill:#fff;stroke-width:1.1}
-.tr .w{stroke:none}
+.tr .b{fill:#fff;stroke-width:.7}
+.tr .w{fill:#26344f}
 #tb[aria-pressed=false]{opacity:.45}
 .tnote{position:absolute;left:8px;top:8px;max-width:calc(100% - 80px);background:#fffd;border-radius:8px;padding:2px 8px;font-size:12px;line-height:1.5}
 .toff .tnote{display:none}
@@ -144,16 +144,18 @@ if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる え�
 // うごく でんしゃ（イメージ）：線の上を、とまる駅で とまりながら 行ったり来たりする。ほんものの位置ではない
 var K=1,TR=[],trg=document.getElementById('trn'),NS='http://www.w3.org/2000/svg',ton=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),raf=0,tl=0;
 D.r.forEach(function(r){var f=r[1],P=[],C=[0];for(var i=0;i<f.length;i+=2){P.push([f[i],f[i+1]]);if(i)C.push(C[C.length-1]+Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]))}
-var R={c:r[0],P:P,C:C,L:C[C.length-1],S:r[2],o:r[3]},ns=R.S.length,n=Math.max(1,Math.min(ns-1,Math.round(R.L/260)));
-[1,-1].forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');g.innerHTML='<rect class="b" x="-5.5" y="-2.3" width="11" height="4.6" rx="1.8" stroke="'+R.c+'"/><rect class="w" x="-3.8" y="-.9" width="7.6" height="1.8" rx=".6" fill="'+R.c+'"/>';g.style.display='none';trg.appendChild(g);
-TR.push({R:R,d:dir,i:k,u:R.S[k],w:Math.random()*3,g:g,vis:false})}})});
+var R={c:r[0],P:P,C:C,L:C[C.length-1],S:r[2],o:r[3]},ns=R.S.length,n=Math.max(1,Math.min(ns-1,Math.round(R.L/380)));
+[1,-1].forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');var h='';for(var q=0;q<3;q++){var sh=q===0?'M-3.4 -1.9H1.6Q3.6 -1.9 3.6 0Q3.6 1.9 1.6 1.9H-3.4Z':q===2?'M3.4 -1.9H-1.6Q-3.6 -1.9 -3.6 0Q-3.6 1.9 -1.6 1.9H3.4Z':'M-3.4 -1.9H3.4V1.9H-3.4Z';h+='<g><path class="b" d="'+sh+'" stroke="'+R.c+'"/><rect x="-3.4" y=".75" width="6.8" height=".75" fill="'+R.c+'"/>'+(q===0?'<rect class="w" x="1.7" y="-1.2" width="1.2" height="1.5" rx=".4"/>':'')+'<rect class="w" x="-2.7" y="-1.2" width="1.1" height="1.2"/><rect class="w" x="-.9" y="-1.2" width="1.1" height="1.2"/>'+(q!==0?'<rect class="w" x=".9" y="-1.2" width="1.1" height="1.2"/>':'')+'</g>'}g.innerHTML=h;g.style.display='none';trg.appendChild(g);
+TR.push({R:R,d:dir,i:k,u:R.S[k],w:Math.random()*3,g:g,c:[].slice.call(g.children),vis:false})}})});
 function at(R,u){var C=R.C,lo=0,hi=C.length-1;if(R.o){u=((u%R.L)+R.L)%R.L}else{u=Math.max(0,Math.min(R.L,u))}while(hi-lo>1){var m=(lo+hi)>>1;if(C[m]<=u)lo=m;else hi=m}var a=R.P[lo],b=R.P[hi]||a,L=(C[hi]-C[lo])||1,t=(u-C[lo])/L;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
 function nxt(t){var R=t.R,ns=R.S.length,j=t.i+t.d;if(R.o){j=(j+ns)%ns}else if(j<0||j>=ns){t.d=-t.d;j=t.i+t.d}return j}
 function gap(t,j){var R=t.R,g=(R.S[j]-t.u)*t.d;if(R.o&&g<=0)g+=R.L;return g}
 function step(ts){var dt=Math.min(.1,(ts-(tl||ts))/1000);tl=ts;var x0=vb.x-20,x1=vb.x+vb.w+20,y0=vb.y-20,y1=vb.y+vb.h+20;
 TR.forEach(function(t){if(t.w>0){t.w-=dt}else{var j=nxt(t),g=gap(t,j),V=Math.min(32,Math.sqrt(2*30*Math.max(g,0))+2),mv=V*dt;if(mv>=g){t.u=t.R.S[j];t.i=j;t.w=1.2}else t.u+=mv*t.d}
-var p=at(t.R,t.u),ox=-Math.sin(p[2])*1.4*t.d,oy=Math.cos(p[2])*1.4*t.d,x=p[0]+ox,y=p[1]+oy,v=x>x0&&x<x1&&y>y0&&y<y1;
-if(v!==t.vis){t.g.style.display=v?'':'none';t.vis=v}if(v)t.g.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(p[2]*57.3).toFixed(0)+') scale('+K+')')});raf=requestAnimationFrame(step)}
+var p=at(t.R,t.u),v=p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1;
+if(v!==t.vis){t.g.style.display=v?'':'none';t.vis=v}
+if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0||u>t.R.L)){pp=at(t.R,u<0?0:t.R.L)}var a=pp[2]+(t.d<0?Math.PI:0),ox=-Math.sin(pp[2])*1.4*t.d,oy=Math.cos(pp[2])*1.4*t.d;
+t.c[q].setAttribute('transform','translate('+(pp[0]+ox).toFixed(1)+' '+(pp[1]+oy).toFixed(1)+') rotate('+(a*57.3).toFixed(0)+') scale('+K+')')}});raf=requestAnimationFrame(step)}
 function tset(on){ton=on;document.getElementById('tb').setAttribute('aria-pressed',on);mw.classList.toggle('toff',!on);trg.style.display=on?'':'none';cancelAnimationFrame(raf);tl=0;if(on)raf=requestAnimationFrame(step)}
 document.getElementById('tb').onclick=function(){tset(!ton)};
 window.addEventListener('resize',set);fit();
