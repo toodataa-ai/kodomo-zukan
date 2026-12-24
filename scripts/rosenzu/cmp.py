@@ -1,7 +1,7 @@
 import json,math,re,collections
 m=json.load(open('map.json'))
 osm=json.load(open('osm.json'))['elements']
-W,N=139.68,35.75; LAT0=35.68; KX=111320*math.cos(math.radians(LAT0)); KY=110574
+W,N=139.55,35.83; LAT0=35.68; KX=111320*math.cos(math.radians(LAT0)); KY=110574
 def P(x,y): return ((x-W)*KX/10,(N-y)*KY/10)
 nz=lambda t:t.replace('ヶ','ケ').replace('ヵ','カ')
 on=collections.defaultdict(list)
