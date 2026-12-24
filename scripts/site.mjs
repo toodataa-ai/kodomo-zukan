@@ -262,7 +262,7 @@ ${GOATCOUNTER}</head>
 `);
 
 // ふりがな路線図（rosenzu.html）。国土数値情報（鉄道データ）の線路と駅の位置から描き、駅名に ふりがなを つける
-// データは data/rosenzu.json（scripts/rosenzu/ の手順で作る）。東京23区
+// データは data/rosenzu.json（scripts/rosenzu/ の手順で作る）。1都3県
 const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
 {
   const [RW, RH] = RZ.size;
@@ -337,13 +337,41 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   // とまらない線が上を とおる駅の○は下に、それ以外の○は その線より上に描く
   const stLow = dotSvg((s) => (s.pass || []).length), stSvg = dotSvg((s) => !(s.pass || []).length);
   const lbSvg = RZ.stations.map(label).join('');
+  // 海と陸：海の色を しいてから、陸を白く ぬる
+  const landSvg = RZ.land ? `<rect class="sea" x="-1500" y="-1500" width="${RW + 3000}" height="${RH + 3000}"/><path class="land" d="${RZ.land.map((f) => { let q = ''; for (let i = 0; i < f.length; i += 2) q += (i ? 'L' : 'M') + f[i] + ' ' + f[i + 1]; return q + 'Z'; }).join('')}"/>` : '';
+  // 区・市町村の界（細い点線）と 都県の境（太い点線）
+  const bdSvg = (RZ.bd || []).map(([t, , , , , f]) => { let q = ''; for (let i = 0; i < f.length; i += 2) q += (i ? ' ' : '') + f[i] + ',' + f[i + 1]; return `<polyline class="bd${t}" points="${q}"/>`; }).join('');
+  // 地図のはしで切れる線：「この先も つづくよ」の やじるしと 行き先
+  const contDone = [];
+  const contSvg = (RZ.cont || []).map((c) => {
+    const l = LB[c.l]; const ax = r1(c.x + c.dx * 6), ay = r1(c.y + c.dy * 6), nx = -c.dy, ny = c.dx;
+    const tri = [[r1(c.x + c.dx * 12), r1(c.y + c.dy * 12)], [r1(ax + nx * 4), r1(ay + ny * 4)], [r1(ax - nx * 4), r1(ay - ny * 4)]];
+    let out = `<g class="cnt" style="transform-origin:${c.x}px ${c.y}px"><line class="ctl" x1="${c.x}" y1="${c.y}" x2="${ax}" y2="${ay}" stroke="${l.color}"/><polygon points="${pts(tri)}" fill="${l.color}"/>`;
+    if (!contDone.some((d) => d[0] === c.to && Math.hypot(d[1] - c.x, d[2] - c.y) < 80)) {
+      contDone.push([c.to, c.x, c.y]);
+      const tx = r1(c.x + c.dx * 22), ty = r1(c.y + c.dy * 22 + 3), an = c.dx > 0.35 ? 'start' : c.dx < -0.35 ? 'end' : 'middle';
+      out += `<text class="cn" x="${tx}" y="${ty}" text-anchor="${an}">${esc(c.to)} ほうめん</text>`;
+      if (c.yomi && /[\u4e00-\u9fff々]/.test(c.to)) {
+        const w = [...c.to].length * 6, kx = an === 'start' ? tx + w / 2 : an === 'end' ? tx - w / 2 - [...' ほうめん'].length * 6 + w / 2 + 0 : tx - [...' ほうめん'].length * 3;
+        out += `<text class="ck" x="${r1(an === 'end' ? tx - 6 * 5 - w / 2 : kx)}" y="${r1(ty - 7)}">${esc(c.yomi)}</text>`;
+      }
+    }
+    return out + '</g>';
+  }).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
   const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
-  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])), r: RZ.lines.flatMap((l) => (l.rt || []).map((r) => [l.color, r.p.flat(), r.s, r.o])) });
+  // 一方通行の線（ディズニーリゾートラインは 左回り＝反時計回り だけ）。画面は y が下向きなので、面積がプラスなら 点の順が時計回り
+  const ONEWAY = { DR: 'ccw' };
+  const oneWay = (l, r) => {
+    if (!ONEWAY[l.id] || !r.o) return 0;
+    let a = 0; const p = r.p; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }
+    const cw = a > 0; return ONEWAY[l.id] === 'ccw' ? (cw ? -1 : 1) : (cw ? 1 : -1);
+  };
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])), b: (RZ.bd || []), r: RZ.lines.flatMap((l) => (l.rt || []).map((r) => [l.color, r.p.flat(), r.s, r.o, oneWay(l, r)])) });
   const okN = RZ.stations.filter((s) => s.ok === 2).length;
-  const title = 'ふりがなつき 東京の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
-  const desc = `東京23区の、JR・東京メトロ・都営地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。スマホで拡大できます。`;
+  const title = 'ふりがなつき 首都圏の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
+  const desc = `東京・神奈川・埼玉・千葉の、JR・地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。区や市の境めと名前もいっしょに見られます。スマホで拡大できます。`;
   writeFileSync(join(ROOT, 'rosenzu.html'), `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -363,7 +391,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
 .rzm #panel .sn{font-size:24px;line-height:1.8}
 .rzm #panel{flex:0 0 auto;height:30vh;height:30dvh;min-height:140px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box}
-.mapw{position:relative;height:72vh;min-height:420px;background:#fff;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
+.mapw{position:relative;height:72vh;min-height:420px;background:#eceeec;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .st{fill:#fff;stroke:#222;stroke-width:1.3}
@@ -390,6 +418,20 @@ h2{font-size:22px;margin:22px 0 8px}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
 .kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
 .lbl.lh{display:none}
+.sea{fill:#cfe8f7}
+.land{fill:#fff;fill-rule:evenodd;stroke:#9cc7e0;stroke-width:1px;vector-effect:non-scaling-stroke}
+#sl{pointer-events:none}
+.bd0,.bd1{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.bd0{stroke:#a3aea7;stroke-width:1.3px;stroke-dasharray:5 3}
+.bd1{stroke:#8f9a93;stroke-width:2.2px;stroke-dasharray:9 4 2 4}
+.vfar .bd0{display:none}
+.cnt{transform:scale(var(--q,1))}
+#bd,#bdl,#cnt{pointer-events:none}
+.bl{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;fill:#7d8a82;font-weight:700;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
+.bl.p{fill:#5f6d65}
+.ctl{stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-dasharray:2 2}
+.cn{font:700 6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
+.ck{font:400 3.6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:1px}
 .zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .zb button{width:48px;height:48px;border-radius:12px;border:2px solid #21382a;background:#fff;font-size:26px;font-weight:900}
 .hint{position:absolute;left:8px;bottom:8px;background:#fffd;border-radius:8px;padding:2px 8px;font-size:13px}
@@ -412,7 +454,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><a class="btn" href="./">← もどる</a><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <div class="rzm">
 <div class="mapw far toff" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="trn"></g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="sl">${landSvg}</g><g id="bd">${bdSvg}</g><g id="bdl"></g><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="cnt">${contSvg}</g><g id="trn"></g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button><button id="tb" aria-label="でんしゃを うごかす／とめる" aria-pressed="false">🚃</button></div>
 <div class="tnote" id="tn">🚃 でんしゃは イメージ（ほんものの いちでは ないよ）</div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
@@ -424,10 +466,10 @@ ${GOATCOUNTER}</head>
 <h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
-<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京23区の中の駅。新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
+<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前とふりがなを出しています（横浜市などの政令市は区ごと）。うすい水色は海と、大きな川・湖です。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら、本物と同じ左側通行で走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。23区の範囲：「国土数値情報（行政区域データ）」（国土交通省、2024年）をもとに判定。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
+<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。川や湖の水面：© OpenStreetMap contributors（ODbL）。区や市の名前の読み：総務省「全国地方公共団体コード」。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄・京急電鉄・京王電鉄・小田急電鉄・東武鉄道・西武鉄道・秩父鉄道・多摩都市モノレール・江ノ島電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
 <script>
 (function(){
 var D=${DATA};
@@ -435,15 +477,27 @@ var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H
 var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
 function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=60;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
-svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);showTags();showLabels(px)}
+svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);mw.classList.toggle('vfar',px<0.12);svg.style.setProperty('--q',(px<1.6?1.7/px:+K).toFixed(3));showTags();showLabels(px);showBd(px)}
+var BL=D.b.map(function(b){var f=b[5],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(var i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1])}return {t:b[0],n:[b[1],b[2]],p:[b[3],b[4]],k:[b[6]||'',b[7]||''],kp:[b[8]||'',b[9]||''],f:f,bb:[x0,y0,x1,y1]}}),bdl=document.getElementById('bdl'),NS0='http://www.w3.org/2000/svg',SLB=[];
+function bt(x,y,s,fs,cls){var t=document.createElementNS(NS0,'text');t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));t.setAttribute('font-size',fs.toFixed(2));t.setAttribute('stroke-width',(fs*0.3).toFixed(2));t.setAttribute('text-anchor','middle');t.setAttribute('class',cls);t.textContent=s;return t}
+// 界の名前：見えている界の線ごとに、画面のまん中に いちばん近い ところへ、両がわの名前を1組だけ（駅名や ほかの名前と かさなるときは 出さない）
+function showBd(px){while(bdl.firstChild)bdl.removeChild(bdl.firstChild);var far=px<0.12,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,X0=vb.x+vb.w*0.1,X1=vb.x+vb.w*0.9,Y0=vb.y+vb.h*0.12,Y1=vb.y+vb.h*0.9,fs=11/px,best={};
+BL.forEach(function(b){if(far&&!b.t)return;if(b.bb[2]<X0||b.bb[0]>X1||b.bb[3]<Y0||b.bb[1]>Y1)return;var f=b.f,bd=1e18,bp=null;
+for(var i=0;i+3<f.length;i+=2){var ax=f[i],ay=f[i+1],dx=f[i+2]-ax,dy=f[i+3]-ay,L=dx*dx+dy*dy;if(!L)continue;var u=Math.max(0,Math.min(1,((cx-ax)*dx+(cy-ay)*dy)/L)),x=ax+u*dx,y=ay+u*dy;if(x<X0||x>X1||y<Y0||y>Y1)continue;var d=(x-cx)*(x-cx)+(y-cy)*(y-cy);if(d<bd){bd=d;L=Math.sqrt(L);bp=[x,y,dy/L,-dx/L]}}
+if(!bp)return;var nm=far?b.p:b.n,ky=far?b.kp:b.k,k=nm[0]+'|'+nm[1],k2=nm[1]+'|'+nm[0];if(best[k2]){if(bd<best[k2].d)best[k2]={d:bd,p:[bp[0],bp[1],-bp[2],-bp[3]],n:[nm[1],nm[0]],y:[ky[1],ky[0]],t:b.t};return}if(!best[k]||bd<best[k].d)best[k]={d:bd,p:bp,n:nm,y:ky,t:b.t}});
+var ok=SLB.slice();
+Object.keys(best).map(function(k){return best[k]}).sort(function(u,v){return (v.t-u.t)||(u.d-v.d)}).forEach(function(o){var bx=[],P=o.p;
+[[o.n[0],1,o.y[0]],[o.n[1],-1,o.y[1]]].forEach(function(z){var rb=/[\u4e00-\u9fff々ヶ]/.test(z[0])?z[2]:'',w=Math.max(z[0].length*fs,rb.length*fs*0.5),hh=rb?fs*0.85:fs*0.55,nx=P[2]*z[1],ny=P[3]*z[1],g=fs*0.55,tx=P[0]+nx*(g+w/2*Math.abs(nx)),ty=P[1]+ny*(g+hh*Math.abs(ny));bx.push([tx-w/2,ty-hh,tx+w/2,ty+fs*0.55,tx,ty+fs*0.36+(rb?fs*0.3:0),z[0],rb])});
+for(var i=0;i<2;i++){if(bx[i][0]<vb.x||bx[i][2]>vb.x+vb.w||bx[i][1]<vb.y||bx[i][3]>vb.y+vb.h)return}for(var i=0;i<2;i++)for(var j=0;j<ok.length;j++){var q=bx[i],r=ok[j];if(q[0]<r[2]&&q[2]>r[0]&&q[1]<r[3]&&q[3]>r[1])return}
+bx.forEach(function(q){ok.push(q);bdl.appendChild(bt(q[4],q[5],q[6],fs,o.t?'bl p':'bl'));if(q[7])bdl.appendChild(bt(q[4],q[5]-fs*0.98,q[7],fs*0.5,o.t?'bl p':'bl'))})})}
 var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
 // 引いたときの駅名：のりかえの多い駅から、重ならないものだけ、読める大きさで出す
 var LBL=[].slice.call(document.querySelectorAll('.lbl')).map(function(e){var a=e.getAttribute('data-a').split(',').map(Number),b=e.getAttribute('data-b').split(',').map(Number);return {e:e,a:a,b:b,p:+e.getAttribute('data-p')}}).sort(function(u,v){return v.p-u.p});
-function showLabels(px){if(px>=1.6){LBL.forEach(function(t){t.e.classList.remove('lh');t.e.style.removeProperty('--k')});return}
+function showLabels(px){SLB=[];if(px>=1.6){var K0=Math.min(1,Math.pow(2/px,0.8));LBL.forEach(function(t){t.e.classList.remove('lh');t.e.style.removeProperty('--k');var a=t.a,b=t.b;if(a[0]>vb.x-50&&a[0]<vb.x+vb.w+50&&a[1]>vb.y-50&&a[1]<vb.y+vb.h+50)SLB.push([a[0]+(b[0]-a[0])*K0,a[1]+(b[1]-a[1])*K0,a[0]+(b[2]-a[0])*K0,a[1]+(b[3]-a[1])*K0])});return}
 var k=1.7/px,ok=[],x0=vb.x,x1=vb.x+vb.w,y0=vb.y,y1=vb.y+vb.h,pd=2/px;
 LBL.forEach(function(t){var a=t.a,b=t.b,q=[a[0]+(b[0]-a[0])*k-pd,a[1]+(b[1]-a[1])*k-pd,a[0]+(b[2]-a[0])*k+pd,a[1]+(b[3]-a[1])*k+pd],v=q[2]>x0&&q[0]<x1&&q[3]>y0&&q[1]<y1;
 if(v)for(var i=0;i<ok.length;i++){var o=ok[i];if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]){v=false;break}}
-if(v){ok.push(q);t.e.style.setProperty('--k',k.toFixed(3))}t.e.classList.toggle('lh',!v)})}
+if(v){ok.push(q);t.e.style.setProperty('--k',k.toFixed(3))}t.e.classList.toggle('lh',!v)});SLB=ok}
 // 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
 function showTags(){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,best={};TG.forEach(function(t){if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;var d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);if(!best[t.l]||d<best[t.l].d)best[t.l]={t:t,d:d}});TG.forEach(function(t){var b=best[t.l];t.e.classList.toggle('hid',!(b&&b.t===t))})}
 function zoom(k,cx,cy){var r=svg.getBoundingClientRect();var mx=vb.x+(cx-r.left)/r.width*vb.w,my=vb.y+(cy-r.top)/r.height*vb.h;if(vb.w*k>W*1.6)k=W*1.6/vb.w;vb.w*=k;vb.h*=k;vb.x=mx-(cx-r.left)/r.width*vb.w;vb.y=my-(cy-r.top)/r.height*vb.h;set()}
@@ -453,7 +507,7 @@ svg.addEventListener('pointermove',function(e){if(!P[e.pointerId])return;var ids
 if(ids.length===1){var dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);vb.x-=dx/r.width*vb.w;vb.y-=dy/r.height*vb.h;set()}
 else if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];var d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99}});
 function up(e){delete P[e.pointerId];if(Object.keys(P).length<2)pinch=null}
-svg.addEventListener('pointerup',function(e){var t=downT;up(e);if(moved<8&&t.getAttribute&&t.getAttribute('data-i')!==null)show(+t.getAttribute('data-i'))});
+svg.addEventListener('pointerup',function(e){var t=downT;up(e);if(moved<8&&t&&t.getAttribute&&t.getAttribute('data-i')!==null)show(+t.getAttribute('data-i'))});
 svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',function(e){e.preventDefault();zoom(e.deltaY>0?1.25:0.8,e.clientX,e.clientY)},{passive:false});
 document.getElementById('zi').onclick=function(){var r=svg.getBoundingClientRect();zoom(0.6,r.left+r.width/2,r.top+r.height/2)};
@@ -468,16 +522,16 @@ if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる え�
 var K=1,TR=[],trg=document.getElementById('trn'),NS='http://www.w3.org/2000/svg',ton=false,raf=0,tl=0;
 D.r.forEach(function(r){var f=r[1],P=[],C=[0];for(var i=0;i<f.length;i+=2){P.push([f[i],f[i+1]]);if(i)C.push(C[C.length-1]+Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]))}
 var R={c:r[0],P:P,C:C,L:C[C.length-1],S:r[2],o:r[3]},ns=R.S.length,n=Math.max(1,Math.min(ns-1,Math.round(R.L/380)));
-[1,-1].forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');var h='';for(var q=0;q<3;q++){var sh=q===0?'M-3.4 -1.9H1.6Q3.6 -1.9 3.6 0Q3.6 1.9 1.6 1.9H-3.4Z':q===2?'M3.4 -1.9H-1.6Q-3.6 -1.9 -3.6 0Q-3.6 1.9 -1.6 1.9H3.4Z':'M-3.4 -1.9H3.4V1.9H-3.4Z';h+='<g><path class="b" d="'+sh+'" stroke="'+R.c+'"/><rect x="-3.4" y=".75" width="6.8" height=".75" fill="'+R.c+'"/>'+(q===0?'<rect class="w" x="1.7" y="-1.2" width="1.2" height="1.5" rx=".4"/>':'')+'<rect class="w" x="-2.7" y="-1.2" width="1.1" height="1.2"/><rect class="w" x="-.9" y="-1.2" width="1.1" height="1.2"/>'+(q!==0?'<rect class="w" x=".9" y="-1.2" width="1.1" height="1.2"/>':'')+'</g>'}g.innerHTML=h;g.style.display='none';trg.appendChild(g);
-TR.push({R:R,d:dir,i:k,u:R.S[k],w:Math.random()*3,g:g,c:[].slice.call(g.children),vis:false})}})});
+(r[4]?[r[4]]:[1,-1]).forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');var h='';for(var q=0;q<3;q++){var sh=q===0?'M-3.4 -1.9H1.6Q3.6 -1.9 3.6 0Q3.6 1.9 1.6 1.9H-3.4Z':q===2?'M3.4 -1.9H-1.6Q-3.6 -1.9 -3.6 0Q-3.6 1.9 -1.6 1.9H3.4Z':'M-3.4 -1.9H3.4V1.9H-3.4Z';h+='<g><path class="b" d="'+sh+'" stroke="'+R.c+'"/><rect x="-3.4" y=".75" width="6.8" height=".75" fill="'+R.c+'"/>'+(q===0?'<rect class="w" x="1.7" y="-1.2" width="1.2" height="1.5" rx=".4"/>':'')+'<rect class="w" x="-2.7" y="-1.2" width="1.1" height="1.2"/><rect class="w" x="-.9" y="-1.2" width="1.1" height="1.2"/>'+(q!==0?'<rect class="w" x=".9" y="-1.2" width="1.1" height="1.2"/>':'')+'</g>'}g.innerHTML=h;g.style.display='none';trg.appendChild(g);
+TR.push({R:R,d:dir,sd:r[4]?0:1,i:k,u:R.S[k],w:Math.random()*3,g:g,c:[].slice.call(g.children),vis:false})}})});
 function at(R,u){var C=R.C,lo=0,hi=C.length-1;if(R.o){u=((u%R.L)+R.L)%R.L}else{u=Math.max(0,Math.min(R.L,u))}while(hi-lo>1){var m=(lo+hi)>>1;if(C[m]<=u)lo=m;else hi=m}var a=R.P[lo],b=R.P[hi]||a,L=(C[hi]-C[lo])||1,t=(u-C[lo])/L;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
 function nxt(t){var R=t.R,ns=R.S.length,j=t.i+t.d;if(R.o){j=(j+ns)%ns}else if(j<0||j>=ns){t.d=-t.d;j=t.i+t.d}return j}
 function gap(t,j){var R=t.R,g=(R.S[j]-t.u)*t.d;if(R.o&&g<=0)g+=R.L;return g}
-function step(ts){var dt=Math.min(.1,(ts-(tl||ts))/1000);tl=ts;var x0=vb.x-20,x1=vb.x+vb.w+20,y0=vb.y-20,y1=vb.y+vb.h+20;
+function step(ts){var dt=Math.min(.1,(ts-(tl||ts))/1000);tl=ts;var x0=vb.x-20,x1=vb.x+vb.w+20,y0=vb.y-20,y1=vb.y+vb.h+20,big=vb.w>3000;
 TR.forEach(function(t){if(t.w>0){t.w-=dt}else{var j=nxt(t),g=gap(t,j),V=Math.min(32,Math.sqrt(2*30*Math.max(g,0))+2),mv=V*dt;if(mv>=g){t.u=t.R.S[j];t.i=j;t.w=1.2}else t.u+=mv*t.d}
-var p=at(t.R,t.u),v=p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1;
+var p=at(t.R,t.u),v=!big&&p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1;
 if(v!==t.vis){t.g.style.display=v?'':'none';t.vis=v}
-if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0||u>t.R.L)){pp=at(t.R,u<0?0:t.R.L)}var a=pp[2]+(t.d<0?Math.PI:0),ox=-Math.sin(pp[2])*1.4*t.d,oy=Math.cos(pp[2])*1.4*t.d;
+if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0||u>t.R.L)){pp=at(t.R,u<0?0:t.R.L)}var a=pp[2]+(t.d<0?Math.PI:0),ox=Math.sin(pp[2])*1.4*t.d*t.sd,oy=-Math.cos(pp[2])*1.4*t.d*t.sd;
 t.c[q].setAttribute('transform','translate('+(pp[0]+ox).toFixed(1)+' '+(pp[1]+oy).toFixed(1)+') rotate('+(a*57.3).toFixed(0)+') scale('+K+')')}});raf=requestAnimationFrame(step)}
 function tset(on){ton=on;document.getElementById('tb').setAttribute('aria-pressed',on);mw.classList.toggle('toff',!on);trg.style.display=on?'':'none';cancelAnimationFrame(raf);tl=0;if(on)raf=requestAnimationFrame(step)}
 document.getElementById('tb').onclick=function(){tset(!ton)};
@@ -776,7 +830,7 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
-<a class="sheet" href="rosenzu.html" style="border-color:#21382a;box-shadow:0 5px 0 #0f1f15"><span class="ic">🗺️</span><span><b>ふりがな ろせんず</b><small>とうきょう23くの JR・ちかてつ・してつの えきに ふりがな。えきを タッチ！</small></span></a>
+<a class="sheet" href="rosenzu.html" style="border-color:#21382a;box-shadow:0 5px 0 #0f1f15"><span class="ic">🗺️</span><span><b>ふりがな ろせんず</b><small>とうきょう・かながわ・さいたま・ちばの えきに ふりがな。えきを タッチ！</small></span></a>
 <a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>

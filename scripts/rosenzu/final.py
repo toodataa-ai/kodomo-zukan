@@ -1,16 +1,18 @@
-import json,re
+import json,re,sys
 m=json.load(open('map2.json'))
 k2h=lambda s:''.join(chr(ord(c)-0x60) if 'ァ'<=c<='ヶ' else c for c in s)
-FIX={'モノレール浜松町':('モノレールはままつちょう','Wikidataなし。OpenStreetMap'),'向原':('むこうはら','都営交通の停留場ページ（Mukohara）'),'本所吾妻橋':('ほんじょあづまばし','乗換案内（ジョルダン）の駅一覧'),'笹塚':('ささづか','京王電鉄の公式ページ（駅ページ sasazuka）'),'下井草':('しもいぐさ','西武鉄道の公式ページ（駅ページ shimo-igusa）')}
+FIX={'モノレール浜松町':('モノレールはままつちょう','Wikidataなし。OpenStreetMap'),'向原':('むこうはら','都営交通の停留場ページ（Mukohara）'),'本所吾妻橋':('ほんじょあづまばし','乗換案内（ジョルダン）の駅一覧'),'笹塚':('ささづか','京王電鉄の公式ページ（駅ページ sasazuka）'),'下井草':('しもいぐさ','西武鉄道の公式ページ（駅ページ shimo-igusa）'),'笠上黒生':('かさがみくろはえ','銚子電鉄の公式ページ'),'大山ケーブル':('おおやまケーブル','大山観光電鉄の公式ページ（阿夫利＝あふり）'),'阿夫利神社':('あふりじんじゃ','大山観光電鉄の公式ページ（阿夫利＝あふり）'),'東京ディズニーランド･ステーション':('とうきょうディズニーランド・ステーション','駅名のとおり'),'東京ディズニーシー･ステーション':('とうきょうディズニーシー・ステーション','駅名のとおり')}
 import unicodedata
 for s in m['stations']:
   if unicodedata.normalize('NFKC',s['name'])=='笹塚': s['name']='笹塚'
   wd=s['yomi_wd']; os_=s['yomi_osm']
-  if s['name'] in FIX: s['yomi'],s['src']=FIX[s['name']]; s['ok']=2 if s['name']!='モノレール浜松町' else 1; continue
+  if s['name'] in FIX: s['yomi'],s['src']=FIX[s['name']]; s['ok']=1 if s['name'] in ('モノレール浜松町','大山ケーブル','阿夫利神社') else 2; continue
   wd=[w.replace('・','') for w in wd]; os_=[o.replace('・','') for o in os_]
   if wd and os_ and set(map(k2h,wd))==set(map(k2h,os_)): s['yomi']=wd[0]; s['ok']=2
   elif wd: s['yomi']=wd[0]; s['ok']=1
-  else: s['yomi']=os_[0]; s['ok']=1
+  elif os_: s['yomi']=os_[0]; s['ok']=1
+  elif not re.search(r'[\u4e00-\u9fff々]',s['name']): s['yomi']=s['name']; s['ok']=2
+  else: raise Exception('no reading '+s['name'])
   if '早稲田' == s['name']: s['yomi']='わせだ'
 # カタカナ・ひらがなだけの駅名は ふりがな不要
 for s in m['stations']:
@@ -138,7 +140,7 @@ def place(l,gap,strict):
         for c in cells((box[0]-1,box[1]-1,box[2]+1,box[3]+1)): used.add(c)
   return tags
 for l in sorted(m['lines'],key=lambda l:-sum(len(p) for p in l['paths'])):
-  l['tags']=place(l,90,True) or place(l,40,True) or place(l,20,False); ntag+=len(l['tags'])
+  l['tags']=place(l,220,True) or place(l,90,True) or place(l,40,True) or place(l,20,False); ntag+=len(l['tags'])
 print('line tags',ntag,'lines without tag',[l['id'] for l in m['lines'] if not l['tags']])
 # とおるけど とまらない 線（○の上を ほかの線が とおる）
 def dseg(px,py,a,b):
@@ -167,6 +169,28 @@ for p,q,_ in X['pairs']:
     if st['name']==p and q not in st['xf']: st['xf'].append(q)
     if st['name']==q and p not in st['xf']: st['xf'].append(p)
 print('stations with walking transfers',sum(1 for st in m['stations'] if st['xf']))
-json.dump(m,open('../../data/rosenzu.json','w'),ensure_ascii=False,separators=(',',':'))
+def _rdp(pts,eps):
+  if len(pts)<3: return pts
+  a,b=pts[0],pts[-1];L=math.hypot(b[0]-a[0],b[1]-a[1])
+  mi,md=0,0
+  for i in range(1,len(pts)-1):
+    p=pts[i]
+    d=abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L if L>0 else math.hypot(p[0]-a[0],p[1]-a[1])
+    if d>md: mi,md=i,d
+  if md>eps: return _rdp(pts[:mi+1],eps)[:-1]+_rdp(pts[mi:],eps)
+  return [a,b]
+for l in m['lines']:
+  l['paths']=[_rdp([tuple(p) for p in pp],0.6) if pp[0]!=pp[-1] else _rdp([tuple(p) for p in pp[:len(pp)//2+1]],0.6)[:-1]+_rdp([tuple(p) for p in pp[len(pp)//2:]],0.6) for pp in l['paths']]
+# 外へ つづく線の 行き先の読み（Wikidata）
+_wd=json.load(open('wd2.json'))['results']['bindings']
+_yk={}
+for b in _wd:
+  l=b['l']['value']; mm=re.match(r'^(.*?)(?:駅|停留場)(?:\s*\(.*\))?$',l)
+  if mm and b.get('k'): _yk.setdefault(mm.group(1),set()).add(re.sub(r'(えき|ていりゅうじょう)$','',b['k']['value']))
+for c in m.get('cont',[]):
+  ys=sorted(_yk.get(c['to'],[]))
+  c['yomi']=ys[0] if len(ys)==1 else ''
+  print('cont',c['l'],c['to'],ys)
+json.dump(m,open(sys.argv[1] if len(sys.argv)>1 else 'rz.json','w'),ensure_ascii=False,separators=(',',':'))
 import collections; print(collections.Counter(s['ok'] for s in m['stations']))
 print([ (s['name'],s['yomi']) for s in m['stations'] if s['ok']==1])

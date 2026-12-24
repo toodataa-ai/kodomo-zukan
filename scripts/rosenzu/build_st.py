@@ -1,18 +1,9 @@
 import json,re,math,collections
-W,E,S,N=139.55,139.93,35.52,35.83
+W,E,S,N=138.9,140.95,34.85,36.35
 st=json.load(open('raw/x/UTF-8/N02-24_Station.geojson'))['features']
 def cen(f):
   c=f['geometry']['coordinates']; return (sum(p[0] for p in c)/len(c), sum(p[1] for p in c)/len(c))
-polys=json.load(open('ku23all.json'))
-def inside(x,y):
-  c=False
-  for r in polys:
-    j=len(r)-1
-    for i in range(len(r)):
-      xi,yi=r[i]; xj,yj=r[j]
-      if (yi>y)!=(yj>y) and x<(xj-xi)*(y-yi)/(yj-yi)+xi: c=not c
-      j=i
-  return c
+from region import inside
 rows=[]
 for f in st:
   x,y=cen(f)
