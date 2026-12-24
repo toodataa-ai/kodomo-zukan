@@ -133,22 +133,101 @@ for f in rs:
         run=[]
       prevk=kc
     if len(run)>1: byid[i]['paths'].append(run)
+# 同じ線路を 2つの線が走る区間（法令上は 片方の線だけのところ）：
+# 走る線（guest）にも、その区間の線と駅を足す（各社の公式の駅一覧で確認、2026-12-24）
+SHARE=[('F','Y',['和光市','地下鉄成増','地下鉄赤塚','平和台','氷川台','小竹向原'],4.5),
+       ('MG','TY',['田園調布','多摩川','新丸子','武蔵小杉','元住吉','日吉'],4.5),
+       ('OM','DT',['二子玉川','二子新地','高津','溝の口'],4.5)]
+def _subpath(host,a,b):
+  G=collections.defaultdict(list); nodes=[]
+  for pp in host['paths']:
+    for u,v in zip(pp,pp[1:]):
+      u=tuple(u);v=tuple(v);d=math.hypot(u[0]-v[0],u[1]-v[1]);G[u].append((v,d));G[v].append((u,d))
+  ns=list(G)
+  for i,u in enumerate(ns):
+    for v in ns[i+1:]:
+      d=math.hypot(u[0]-v[0],u[1]-v[1])
+      if 0<d<3: G[u].append((v,d));G[v].append((u,d))
+  na=min(ns,key=lambda n:(n[0]-a[0])**2+(n[1]-a[1])**2); nb=min(ns,key=lambda n:(n[0]-b[0])**2+(n[1]-b[1])**2)
+  dist={na:0};prev={};h=[(0,na)]
+  while h:
+    d,u=heapq.heappop(h)
+    if u==nb: break
+    if d>dist[u]: continue
+    for v,w in G[u]:
+      if d+w<dist.get(v,1e18): dist[v]=d+w;prev[v]=u;heapq.heappush(h,(d+w,v))
+  out=[nb]
+  while out[-1]!=na: out.append(prev[out[-1]])
+  return out[::-1]
+def _off(pts,d):
+  out=[]
+  for i,p in enumerate(pts):
+    a=pts[max(i-1,0)]; b=pts[min(i+1,len(pts)-1)]
+    dx,dy=b[0]-a[0],b[1]-a[1]; L=math.hypot(dx,dy) or 1
+    out.append((round(p[0]-dy/L*d,1),round(p[1]+dx/L*d,1)))
+  return out
+SHARED={}
+for g,hcode,names,od in SHARE:
+  hk=[k for k,v in OTHER.items() if v[0]==hcode]
+  pos={r['name']:P(r['x'],r['y']) for r in st if (r['op'],r['line']) in hk and r['name'] in names}
+  sp=_subpath(byid[hcode],pos[names[0]],pos[names[-1]])
+  byid[g]['paths'].append(_off(sp,od))
+  for n in names: SHARED.setdefault((hcode,n),[]).append(g)
+  print('share',g,hcode,len(sp))
+# 東武：東武動物公園より北は「伊勢崎線」（スカイツリーラインは 浅草・押上〜東武動物公園）
+_dob=[P(r['x'],r['y']) for r in st if r['name']=='東武動物公園' and r['line']=='伊勢崎線'][0]
+TI=dict(id='TI',name='東武伊勢崎線',kana='とうぶいせさきせん',color=byid['TS']['color'],op='東武鉄道',paths=[]); lines.append(TI); byid['TI']=TI
+_np=[]
+for pp in byid['TS']['paths']:
+  north=[q for q in pp if q[1]<_dob[1]-1]; south=[q for q in pp if q[1]>=_dob[1]-1]
+  if not north: _np.append(pp); continue
+  if not south: TI['paths'].append(pp); continue
+  # 境目で 2つに わける（境目の点は 両方に入れる）
+  cur=[pp[0]];side=pp[0][1]<_dob[1]
+  for q in pp[1:]:
+    s2=q[1]<_dob[1]
+    if s2!=side:
+      (TI['paths'] if side else _np).append(cur+[q]); cur=[cur[-1]]; side=s2
+    cur.append(q)
+  (TI['paths'] if side else _np).append(cur)
+byid['TS']['paths']=[pp for pp in _np if len(pp)>1]; TI['paths']=[pp for pp in TI['paths'] if len(pp)>1]
+CUTS=[(('TI' if i=='TS' and pt[1]<_dob[1] else i),k,pt,o,n) for i,k,pt,o,n in CUTS]
 # JR：線路のグラフ
 ALLOW={x['id']:x['allow'] for x in jrsys}
 key=lambda c:(round(c[0],5),round(c[1],5))
-def build(allow):
+# 埼京線の線路も 法令上は「東北線」。京浜東北線・宇都宮線・湘南新宿ラインは この線路を通らないので、埼京線だけの駅の近くの線路は使わない
+SAIKYO=['与野本町','南与野','中浦和','武蔵浦和','北戸田','戸田','戸田公園','浮間舟渡','北赤羽']
+AVOID={'JK':SAIKYO,'JU':SAIKYO,'JS':SAIKYO}
+def _avoidfn(names):
+  pts=[(r['x'],r['y']) for r in st if r['name'] in names and r['op']=='東日本旅客鉄道']
+  return lambda c: any(math.hypot((c[0]-x)*KX,(c[1]-y)*KY)<250 for x,y in pts)
+def build(allow,avoid=None):
  G=collections.defaultdict(list)
+ bad=_avoidfn(avoid) if avoid else (lambda c:False)
  for f in rs:
   p=f['properties']
   if p['N02_004']=='東日本旅客鉄道' and p['N02_003'] in allow:
     cs=f['geometry']['coordinates']
     for a,b in zip(cs,cs[1:]):
+      if bad(a) or bad(b): continue
       d=math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY); G[key(a)].append((key(b),d)); G[key(b)].append((key(a),d))
- ends=[key(f['geometry']['coordinates'][i]) for f in rs if f['properties']['N02_004']=='東日本旅客鉄道' and f['properties']['N02_003'] in allow for i in (0,-1)]
+ ends=[key(f['geometry']['coordinates'][i]) for f in rs if f['properties']['N02_004']=='東日本旅客鉄道' and f['properties']['N02_003'] in allow for i in (0,-1) if not bad(f['geometry']['coordinates'][i])]
  for i,a in enumerate(ends):
   for b in ends[i+1:]:
     d=math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
     if 0<d<80: G[a].append((b,d)); G[b].append((a,d))
+ if avoid:
+  # 埼京線の線路を ぬいたので、とちゅうの点どうしでも 近い（70m以内）ものは つなぐ
+  B=collections.defaultdict(list)
+  for n in list(G): B[(int(n[0]*1000),int(n[1]*1000))].append(n)
+  for (bx,by),ns in list(B.items()):
+    for dx in (-1,0,1):
+      for dy in (-1,0,1):
+        for u in ns:
+          for v in B.get((bx+dx,by+dy),[]):
+            if u<v:
+              d=math.hypot((u[0]-v[0])*KX,(u[1]-v[1])*KY)
+              if 0<d<70: G[u].append((v,d)); G[v].append((u,d))
  return G
 def near(G,x,y): return min(G,key=lambda n:(n[0]-x)**2*KX*KX+(n[1]-y)**2*KY*KY)
 def despike(pts):
@@ -231,7 +310,7 @@ for s in jrsys:
   seq=[n.rstrip('*') for n in s['st'] if n.rstrip('*') in jrst]
   stops=[n for n in s['st'] if not n.endswith('*') and n in jrst]
   if s.get('loop'): seq=seq+[seq[0]]
-  pts=[]; G=build(ALLOW[s['id']])
+  pts=[]; G=build(ALLOW[s['id']],AVOID.get(s['id']))
   for a,b in zip(seq,seq[1:]):
     pa=near(G,*jrpos(a,s['id'])); pb=near(G,*jrpos(b,s['id']))
     try: seg=path(G,pa,pb)
@@ -254,6 +333,9 @@ def snap(c,x,y):
       if best is None or d<best[0]: best=(d,q)
   return (round(best[1][0],1),round(best[1][1],1)) if best else (x,y)
 # 駅：同じ名前で近いものをまとめる
+# MERGE：はなれていても 1つの駅（浅草：東武の公式ページで 都営・メトロ・TX が乗り換え）
+# SPLIT：同じ名前でも べつの駅（弘明寺：京急の公式の駅一覧で 乗り換えの記載なし）
+MERGE={'浅草'}; SPLIT={'弘明寺'}
 groups=[]
 for r in st:
   code=None
@@ -261,6 +343,9 @@ for r in st:
     code=[s['id'] for s in jrsys if r['name'] in s['st']]
   else:
     k=(r['op'],r['line']); code=[OTHER[k][0]] if k in OTHER else []
+    if code: code=code+SHARED.get((code[0],r['name']),[])
+    if code==['TS'] and P(r['x'],r['y'])[1]<_dob[1]-1: code=['TI']
+    if code==['TS'] and r['name']=='東武動物公園': code=['TS','TI']
   if not code: continue
   x,y=P(r['x'],r['y'])
   ds=[]
@@ -269,12 +354,13 @@ for r in st:
     else: bx,by=x,y
     ds.append((c,)+snap(c,bx,by))
   for g in groups:
-    if g['name']==r['name'] and math.hypot(g['x']-x,g['y']-y)<60:  # 600m以内
+    if r['name'] in SPLIT and g['op0']!=(r['op'],r['line']): continue
+    if g['name']==r['name'] and (math.hypot(g['x']-x,g['y']-y)<60 or r['name'] in MERGE):  # 600m以内
       g['lines']|=set(code); g['pts'].append((x,y)); g['wd']|=set(r['wd']); g['arts']|=set(r['arts']); g['dd']+=ds; break
-  else: groups.append(dict(name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts']),dd=ds))
+  else: groups.append(dict(op0=(r['op'],r['line']),name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts']),dd=ds))
 for g in groups:
   g['x']=round(sum(p[0] for p in g['pts'])/len(g['pts']),1); g['y']=round(sum(p[1] for p in g['pts'])/len(g['pts']),1)
-  g['lines']=sorted(g['lines']); g['wd']=sorted(g['wd']); g['arts']=sorted(g['arts']); del g['pts']
+  g.pop('op0',None); g['lines']=sorted(g['lines']); g['wd']=sorted(g['wd']); g['arts']=sorted(g['arts']); del g['pts']
   # 同じ路線の○は1つ、ほかの○と ほぼ重なる○は まとめる
   dots=[]
   for c,x,y in g['dd']:

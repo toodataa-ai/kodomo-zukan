@@ -359,8 +359,17 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
     return out + '</g>';
   }).join('');
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
-  const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
-  const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
+  // 線の記号：鉄道会社が使っている記号だけ出す（会社の記号がない線・ほかの線の記号とまちがえやすい線は 出さない）
+  const BADGE = { GL: 'G', SSt: 'SW', SSm: 'ST', SIg: 'SY' };
+  const NOBADGE = new Set(['JKw', 'JSg', 'JHc', 'JSb', 'JNr', 'JNa', 'JNk', 'JSo', 'JUc', 'JTg', 'JKr', 'JKs', 'JCh', 'IS', 'KM', 'CB', 'CD', 'CG', 'RT', 'YK', 'DR', 'MTc', 'TKc', 'OYc', 'ODc', 'OD', 'SMo', 'SY', 'KSm']);
+  const badge = (id) => NOBADGE.has(id) ? '' : (BADGE[id] || id.replace(/[a-z]$/, ''));
+  // いまの 運行のようす（公式の おしらせで 確認したもの）。でんしゃ（イメージ）も 走らせない
+  const NOTE = { IS: 'いまは じこの ため、ぜんぶの くかんで でんしゃが とまっています（かわりに バスが はしっています）。2027ねん あきごろ また はしる よてい。' };
+  // ならんで 1本に見える 線（同じ名前）：一覧には 1つだけ
+  const SAMENAME = new Set(['Mb', 'JEn', 'JEm']);
+  const chip = (l) => `<span class="chip" style="--c:${l.color}">${badge(l.id) ? `<b>${esc(badge(l.id))}</b>` : ''}${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
+  const LEG = RZ.lines.filter((l) => !SAMENAME.has(l.id));
+  const legend = LEG.map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}${badge(l.id) ? `<b>${esc(badge(l.id))}</b>` : '<b class="nb"></b>'}<span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
   // 一方通行の線（ディズニーリゾートラインは 左回り＝反時計回り だけ）。画面は y が下向きなので、面積がプラスなら 点の順が時計回り
   const ONEWAY = { DR: 'ccw' };
   const oneWay = (l, r) => {
@@ -368,10 +377,10 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
     let a = 0; const p = r.p; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }
     const cw = a > 0; return ONEWAY[l.id] === 'ccw' ? (cw ? -1 : 1) : (cw ? 1 : -1);
   };
-  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])), b: (RZ.bd || []), r: RZ.lines.flatMap((l) => (l.rt || []).map((r) => [l.color, r.p.flat(), r.s, r.o, oneWay(l, r)])) });
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines.filter((id, i, a) => a.findIndex((j) => lineById[j].name === lineById[id].name) === i), s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '', badge(l.id), NOTE[l.id] || '']])), b: (RZ.bd || []), r: RZ.lines.filter((l) => !NOTE[l.id]).flatMap((l) => (l.rt || []).map((r) => [l.color, r.p.flat(), r.s, r.o, oneWay(l, r)])) });
   const okN = RZ.stations.filter((s) => s.ok === 2).length;
   const title = 'ふりがなつき 首都圏の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
-  const desc = `東京・神奈川・埼玉・千葉の、JR・地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。区や市の境めと名前もいっしょに見られます。スマホで拡大できます。`;
+  const desc = `東京・神奈川・埼玉・千葉の、JR・地下鉄・私鉄の${LEG.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。区や市の境めと名前もいっしょに見られます。スマホで拡大できます。`;
   writeFileSync(join(ROOT, 'rosenzu.html'), `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -439,6 +448,7 @@ h2{font-size:22px;margin:22px 0 8px}
 #panel{overflow-x:hidden;min-height:96px;margin:10px 0;padding:12px 14px;background:#fff;border-radius:14px;border:3px solid #21382a}
 #panel .sn{font-size:28px;font-weight:900;line-height:1.9}
 #panel rt{font-size:13px;font-weight:700}
+#panel .nt{margin:6px 0 0;padding:4px 8px;border-radius:8px;background:#fff4e0;color:#7a3a00;font-size:12px;line-height:1.6}
 .rzm #panel p{margin:0;font-size:12px}
 .rzm #panel .sn{font-size:16px;line-height:1.7}
 .rzm #panel rt{font-size:8px}
@@ -484,13 +494,13 @@ ${GOATCOUNTER}</head>
 </div>
 </div>
 <main>
-<h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
+<h2>この ろせんずの せん（${LEG.length}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
 <p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前とふりがなを出しています（横浜市などの政令市は区ごと）。うすい水色は海と、大きな川・湖です。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら、本物と同じ左側通行で走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。川や湖の水面：© OpenStreetMap contributors（ODbL）。区や市の名前の読み：総務省「全国地方公共団体コード」。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄・京急電鉄・京王電鉄・小田急電鉄・東武鉄道・西武鉄道・秩父鉄道・多摩都市モノレール・江ノ島電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
+<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。川や湖の水面：© OpenStreetMap contributors（ODbL）。区や市の名前の読み：総務省「全国地方公共団体コード」。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄・京急電鉄・京王電鉄・小田急電鉄・東武鉄道・西武鉄道・秩父鉄道・多摩都市モノレール・江ノ島電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。ほかの線と同じ線路を走る区間の駅・駅名の書き方（ケ・ヶ）・いすみ鉄道の運休：JR東日本の時刻表の駅ページ、東急電鉄・東武鉄道・京急電鉄・京王電鉄・小田急電鉄の駅一覧や駅ページ、いすみ鉄道のおしらせ（2026年12月24日に確認）。<br>${DISCLAIMER}</footer>
 <script>
 (function(){
 var D=${DATA};
@@ -537,8 +547,8 @@ var cur=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove('on')});cur=[].slice.call(document.querySelectorAll('.st[data-i="'+i+'"]'));cur.forEach(function(e){e.classList.add('on')});
 var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
-s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
-if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる えき<br>'+s[4].map(function(x){return '<b>'+(x[1]?'<ruby>'+esc(x[0])+'<rt>'+esc(x[1])+'</rt></ruby>':esc(x[0]))+'</b>'}).join('')+'</p>'}if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
+s[2].forEach(function(id){var l=D.l[id];var inner=(l[4]?'<b>'+esc(l[4])+'</b>':'')+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
+s[2].forEach(function(id){if(D.l[id][5])h+='<p class="nt">⚠️ '+esc(D.l[id][0])+'：'+esc(D.l[id][5])+'</p>'});if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる えき<br>'+s[4].map(function(x){return '<b>'+(x[1]?'<ruby>'+esc(x[0])+'<rt>'+esc(x[1])+'</rt></ruby>':esc(x[0]))+'</b>'}).join('')+'</p>'}if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
 // うごく でんしゃ（イメージ）：線の上を、とまる駅で とまりながら 行ったり来たりする。ほんものの位置ではない
 var K=1,TR=[],trg=document.getElementById('trn'),NS='http://www.w3.org/2000/svg',ton=false,raf=0,tl=0;
 D.r.forEach(function(r){var f=r[1],P=[],C=[0];for(var i=0;i<f.length;i+=2){P.push([f[i],f[i+1]]);if(i)C.push(C[C.length-1]+Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]))}
