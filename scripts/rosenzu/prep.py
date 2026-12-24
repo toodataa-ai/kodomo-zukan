@@ -171,7 +171,15 @@ for g,hcode,names,od in SHARE:
   hk=[k for k,v in OTHER.items() if v[0]==hcode]
   pos={r['name']:P(r['x'],r['y']) for r in st if (r['op'],r['line']) in hk and r['name'] in names}
   sp=_subpath(byid[hcode],pos[names[0]],pos[names[-1]])
-  byid[g]['paths'].append(_off(sp,od))
+  # 自分の線と つながる はしでは ずらしを 0 から だんだん大きく（線が とぎれないように）
+  own=[q for pp in byid[g]['paths'] for q in pp]
+  dn=lambda q:min(math.hypot(q[0]-o[0],q[1]-o[1]) for o in own)
+  if dn(sp[-1])<dn(sp[0]): sp=sp[::-1]
+  acc=[0]
+  for a,b in zip(sp,sp[1:]): acc.append(acc[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+  op=_off(sp,od)
+  tp=[(round(q[0]+(o[0]-q[0])*min(1,acc[i]/60),1),round(q[1]+(o[1]-q[1])*min(1,acc[i]/60),1)) for i,(q,o) in enumerate(zip(sp,op))]
+  byid[g]['paths'].append(tp)
   for n in names: SHARED.setdefault((hcode,n),[]).append(g)
   print('share',g,hcode,len(sp))
 # 東武：東武動物公園より北は「伊勢崎線」（スカイツリーラインは 浅草・押上〜東武動物公園）
