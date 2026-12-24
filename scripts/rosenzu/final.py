@@ -1,10 +1,13 @@
 import json,re
 m=json.load(open('map2.json'))
 k2h=lambda s:''.join(chr(ord(c)-0x60) if 'ァ'<=c<='ヶ' else c for c in s)
-FIX={'モノレール浜松町':('モノレールはままつちょう','Wikidataなし。OpenStreetMap'),'向原':('むこうはら','都営交通の停留場ページ（Mukohara）'),'本所吾妻橋':('ほんじょあづまばし','乗換案内（ジョルダン）の駅一覧')}
+FIX={'モノレール浜松町':('モノレールはままつちょう','Wikidataなし。OpenStreetMap'),'向原':('むこうはら','都営交通の停留場ページ（Mukohara）'),'本所吾妻橋':('ほんじょあづまばし','乗換案内（ジョルダン）の駅一覧'),'笹塚':('ささづか','京王電鉄の公式ページ（駅ページ sasazuka）'),'下井草':('しもいぐさ','西武鉄道の公式ページ（駅ページ shimo-igusa）')}
+import unicodedata
 for s in m['stations']:
+  if unicodedata.normalize('NFKC',s['name'])=='笹塚': s['name']='笹塚'
   wd=s['yomi_wd']; os_=s['yomi_osm']
   if s['name'] in FIX: s['yomi'],s['src']=FIX[s['name']]; s['ok']=2 if s['name']!='モノレール浜松町' else 1; continue
+  wd=[w.replace('・','') for w in wd]; os_=[o.replace('・','') for o in os_]
   if wd and os_ and set(map(k2h,wd))==set(map(k2h,os_)): s['yomi']=wd[0]; s['ok']=2
   elif wd: s['yomi']=wd[0]; s['ok']=1
   else: s['yomi']=os_[0]; s['ok']=1

@@ -1,5 +1,5 @@
 import json,math,heapq,collections,re
-W,E,S,N=139.68,139.81,35.60,35.75
+W,E,S,N=139.55,139.93,35.52,35.83
 LAT0=35.68; KX=111320*math.cos(math.radians(LAT0)); KY=110574
 def P(x,y): return (round((x-W)*KX/10,1), round((N-y)*KY/10,1))  # 10m単位
 st=json.load(open('st.json'))
@@ -41,7 +41,35 @@ OTHER={ # (会社, 法令上の線名) -> 表示
  ('西武鉄道','西武有楽町線'):('SIy','西武有楽町線','せいぶゆうらくちょうせん','#f39800','西武鉄道'),
  ('西武鉄道','新宿線'):('SS','西武新宿線','せいぶしんじゅくせん','#00a0de','西武鉄道'),
  ('首都圏新都市鉄道','常磐新線'):('TX','つくばエクスプレス','つくばエクスプレス','#2e3192','首都圏新都市鉄道'),
+ ('京成電鉄','押上線'):('KSo','京成押上線','けいせいおしあげせん','#005aaa','京成電鉄'),
+ ('京成電鉄','金町線'):('KSk','京成金町線','けいせいかなまちせん','#005aaa','京成電鉄'),
+ ('京成電鉄','成田空港線'):('HS','北総線','ほくそうせん','#1c4ea2','北総鉄道'),
+ ('北総鉄道','北総線'):('HS','北総線','ほくそうせん','#1c4ea2','北総鉄道'),
+ ('京浜急行電鉄','空港線'):('KKa','京急空港線','けいきゅうくうこうせん','#e5171f','京急電鉄'),
+ ('埼玉高速鉄道','埼玉高速鉄道線'):('SR','埼玉高速鉄道線','さいたまこうそくてつどうせん','#e60073','埼玉高速鉄道'),
+ ('東急電鉄','世田谷線'):('SG','世田谷線','せたがやせん','#fcc70d','東急電鉄'),
+ ('東急電鉄','東急多摩川線'):('TM','東急多摩川線','とうきゅうたまがわせん','#ae0378','東急電鉄'),
+ ('東武鉄道','亀戸線'):('TSk','東武亀戸線','とうぶかめいどせん','#0f6cc3','東武鉄道'),
+ ('東武鉄道','大師線'):('TSd','東武大師線','とうぶだいしせん','#0f6cc3','東武鉄道'),
+ ('西武鉄道','豊島線'):('SIt','西武豊島線','せいぶとしません','#f39800','西武鉄道'),
 }
+# 23区の中（と、23区の駅から 1.5km 以内：橋や海の上も含む）だけ 線を引く
+polys=json.load(open('ku23all.json'))
+def inside(x,y):
+  c=False
+  for r in polys:
+    j=len(r)-1
+    for i in range(len(r)):
+      xi,yi=r[i]; xj,yj=r[j]
+      if (yi>y)!=(yj>y) and x<(xj-xi)*(y-yi)/(yj-yi)+xi: c=not c
+      j=i
+  return c
+_kc={}
+def keep(c):
+  k=(round(c[0],5),round(c[1],5))
+  if k not in _kc:
+    _kc[k]=inside(*c) or any(math.hypot((c[0]-r['x'])*KX,(c[1]-r['y'])*KY)<1500 for r in st)
+  return _kc[k]
 lines=[]  # {id,name,kana,color,op,paths:[[[x,y]...]]}
 byid={}
 for f in rs:
@@ -49,9 +77,15 @@ for f in rs:
   if k in OTHER:
     i,nm,kn,col,op=OTHER[k]
     if i not in byid: byid[i]=dict(id=i,name=nm,kana=kn,color=col,op=op,paths=[]); lines.append(byid[i])
-    byid[i]['paths'].append([P(*c) for c in f['geometry']['coordinates']])
+    run=[]
+    for c in f['geometry']['coordinates']:
+      if keep(c): run.append(P(*c))
+      else:
+        if len(run)>1: byid[i]['paths'].append(run)
+        run=[]
+    if len(run)>1: byid[i]['paths'].append(run)
 # JR：線路のグラフ
-ALLOW={'JY':['山手線','東海道線','東北線'],'JK':['東海道線','東北線'],'JC':['中央線','東北線'],'JB':['中央線','総武線'],'JO':['総武線','東海道線'],'JA':['山手線','赤羽線'],'JS':['山手線','東海道線'],'JE':['京葉線'],'JJ':['常磐線','東北線'],'JT':['東海道線','東北線'],'JU':['東北線']}
+ALLOW={'JY':['山手線','東海道線','東北線'],'JK':['東海道線','東北線'],'JC':['中央線','東北線'],'JB':['中央線','総武線'],'JO':['総武線','東海道線'],'JA':['山手線','赤羽線','東北線'],'JS':['山手線','東海道線','東北線'],'JE':['京葉線'],'JJ':['常磐線','東北線'],'JL':['常磐線'],'JT':['東海道線','東北線'],'JU':['東北線']}
 key=lambda c:(round(c[0],5),round(c[1],5))
 def build(allow):
  G=collections.defaultdict(list)
@@ -75,6 +109,27 @@ def despike(pts):
     if out and out[-1]==p: continue
     out.append(p)
   return out
+def _ang(a,b,c):
+  v1=(b[0]-a[0],b[1]-a[1]);v2=(c[0]-b[0],c[1]-b[1]);L1=math.hypot(*v1);L2=math.hypot(*v2)
+  if L1*L2==0: return 180
+  return math.degrees(math.acos(max(-1,min(1,(v1[0]*v2[0]+v1[1]*v2[1])/L1/L2))))
+def smooth(pts):
+  # 線路データのつなぎ目にできる「折り返し」や「角」を なくす
+  pts=[p for i,p in enumerate(pts) if i==0 or p!=pts[i-1]]
+  ch=True
+  while ch:
+    ch=False
+    for i in range(1,len(pts)-1):
+      if _ang(pts[i-1],pts[i],pts[i+1])>100: del pts[i]; ch=True; break
+  for _ in range(3):
+    out=[pts[0]]
+    for i in range(1,len(pts)-1):
+      a,b,c=pts[i-1],pts[i],pts[i+1]
+      if _ang(a,b,c)>35:
+        out.append((b[0]*0.75+a[0]*0.25,b[1]*0.75+a[1]*0.25)); out.append((b[0]*0.75+c[0]*0.25,b[1]*0.75+c[1]*0.25))
+      else: out.append(b)
+    out.append(pts[-1]); pts=out
+  return pts
 def path(G,a,b):
   dist={a:0};prev={};h=[(0,a)]
   while h:
@@ -88,7 +143,7 @@ def path(G,a,b):
   while out[-1]!=a: out.append(prev[out[-1]])
   return out[::-1]
 PREF={'JE':'京葉線','JO':'総武線'}
-OFF={'JY':0,'JK':4.5,'JT':-4.5,'JU':-4.5,'JC':-9,'JO':-9,'JA':4.5,'JS':9,'JB':-4.5,'JJ':-9,'JE':0}
+OFF={'JY':0,'JK':4.5,'JT':-4.5,'JU':-4.5,'JC':-9,'JO':-9,'JA':4.5,'JS':9,'JB':-4.5,'JJ':-9,'JL':0,'JE':0}
 def offset(pts,d):
   if not d: return pts
   out=[]
@@ -104,7 +159,8 @@ def jrpos(n,sid):
   rr=jrst[n]; pr=[r for r in rr if r['line']==PREF.get(sid)]
   r=(pr or rr)[0]; return r['x'],r['y']
 for s in jrsys:
-  seq=[n for n in s['st'] if n in jrst]
+  seq=[n.rstrip('*') for n in s['st'] if n.rstrip('*') in jrst]
+  stops=[n for n in s['st'] if not n.endswith('*') and n in jrst]
   if s.get('loop'): seq=seq+[seq[0]]
   pts=[]; G=build(ALLOW[s['id']])
   for a,b in zip(seq,seq[1:]):
@@ -113,8 +169,9 @@ for s in jrsys:
     except Exception: print('NO PATH',s['id'],a,b); seg=[jrpos(a,s['id']),jrpos(b,s['id'])]
     pts+= [P(*c) for c in seg]
   pts=despike(pts)
+  pts=smooth(pts)
   pts=offset(pts,OFF.get(s['id'],0))
-  lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=seq))
+  lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=stops))
 # 駅の○は、その路線の線の上に置く（線にいちばん近い点）
 LBY={}
 for l in lines: LBY.setdefault(l['id'],[]).extend(l['paths'])
