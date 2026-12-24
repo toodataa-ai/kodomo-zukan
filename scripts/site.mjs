@@ -289,7 +289,7 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   const tagSvg = RZ.lines.map((l) => (l.tags || []).map(([x, y]) => {
     const w = r1([...l.name].length * TF * 0.98 + 4), h = TF + TK + 3;
     const kw = Math.min(w - 2, [...l.kana].length * TK);
-    return `<g class="sc" style="transform-origin:${x}px ${y}px"><rect class="tg" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${w}" height="${h}" rx="2" fill="${l.color}"/><text class="tk" x="${x}" y="${r1(y - h / 2 + TK + 0.8)}" textLength="${r1(kw)}" lengthAdjust="spacingAndGlyphs">${esc(l.kana)}</text><text class="tn" x="${x}" y="${r1(y + h / 2 - 1.6)}">${esc(l.name)}</text></g>`;
+    return `<g class="sc tgp" data-l="${l.id}" data-x="${x}" data-y="${y}" style="transform-origin:${x}px ${y}px"><rect class="tg" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${w}" height="${h}" rx="2" fill="${l.color}"/><text class="tk" x="${x}" y="${r1(y - h / 2 + TK + 0.8)}" textLength="${r1(kw)}" lengthAdjust="spacingAndGlyphs">${esc(l.kana)}</text><text class="tn" x="${x}" y="${r1(y + h / 2 - 1.6)}">${esc(l.name)}</text></g>`;
   }).join('')).join('');
   // 乗りかえ：同じ駅の○どうしを、いちばん短い つなぎかた（最小全域木）で白い帯でつなぐ
   const links = (d) => {
@@ -376,8 +376,8 @@ h2{font-size:22px;margin:22px 0 8px}
 .tk{font-size:3.2px;font-weight:700}
 .tn{font-size:5px;font-weight:700}
 .tg{stroke:#fff;stroke-width:.8}
-#tgs{display:none}
-.near #tgs{display:inline}
+.far #tgs{display:none}
+.tgp.hid{display:none}
 .xf{margin:12px 0 0;font-size:15px;line-height:2}
 .xf b{display:inline-block;white-space:nowrap;margin:0 8px 0 0;padding:0 8px;border:2px solid #9aa59e;border-radius:10px;font-size:17px}
 .ps{margin:10px 0 0;font-size:14px;line-height:1.7}
@@ -429,7 +429,10 @@ var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H
 var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
 function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
-svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);svg.style.setProperty('--k',Math.min(1,Math.pow(2/px,0.8)).toFixed(3))}
+svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);svg.style.setProperty('--k',Math.min(1,Math.pow(2/px,0.8)).toFixed(3));showTags()}
+var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
+// 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
+function showTags(){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,best={};TG.forEach(function(t){if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;var d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);if(!best[t.l]||d<best[t.l].d)best[t.l]={t:t,d:d}});TG.forEach(function(t){var b=best[t.l];t.e.classList.toggle('hid',!(b&&b.t===t))})}
 function zoom(k,cx,cy){var r=svg.getBoundingClientRect();var mx=vb.x+(cx-r.left)/r.width*vb.w,my=vb.y+(cy-r.top)/r.height*vb.h;if(vb.w*k>W*1.6)k=W*1.6/vb.w;vb.w*=k;vb.h*=k;vb.x=mx-(cx-r.left)/r.width*vb.w;vb.y=my-(cy-r.top)/r.height*vb.h;set()}
 var P={},moved=0,last=null,pinch=null;
 var downT=null;svg.addEventListener('pointerdown',function(e){downT=e.target;svg.setPointerCapture(e.pointerId);P[e.pointerId]=[e.clientX,e.clientY];moved=0;last=null});

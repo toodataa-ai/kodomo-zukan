@@ -135,7 +135,7 @@ def place(l,gap,strict):
         for c in cells((box[0]-1,box[1]-1,box[2]+1,box[3]+1)): used.add(c)
   return tags
 for l in sorted(m['lines'],key=lambda l:-sum(len(p) for p in l['paths'])):
-  l['tags']=place(l,230,True) or place(l,40,True) or place(l,20,False); ntag+=len(l['tags'])
+  l['tags']=place(l,90,True) or place(l,40,True) or place(l,20,False); ntag+=len(l['tags'])
 print('line tags',ntag,'lines without tag',[l['id'] for l in m['lines'] if not l['tags']])
 # とおるけど とまらない 線（○の上を ほかの線が とおる）
 def dseg(px,py,a,b):
