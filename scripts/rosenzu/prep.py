@@ -1,9 +1,9 @@
 import json,math,heapq,collections,re
-W,E,S,N=139.55,139.93,35.52,35.83
+W,E,S,N=138.9,140.95,34.85,36.35
 LAT0=35.68; KX=111320*math.cos(math.radians(LAT0)); KY=110574
 def P(x,y): return (round((x-W)*KX/10,1), round((N-y)*KY/10,1))  # 10m単位
 st=json.load(open('st.json'))
-rs=json.load(open('rs_bbox.json'))['features']
+rs=[f for f in json.load(open('raw/x/UTF-8/N02-24_RailroadSection.geojson'))['features'] if any(W<=c[0]<=E and S<=c[1]<=N for c in f['geometry']['coordinates'])]
 jrsys=json.load(open('jr_systems.json'))
 OTHER={ # (会社, 法令上の線名) -> 表示
  ('東京地下鉄','3号線銀座線'):('G','銀座線','ぎんざせん','#ff9500','東京メトロ'),
@@ -43,7 +43,7 @@ OTHER={ # (会社, 法令上の線名) -> 表示
  ('首都圏新都市鉄道','常磐新線'):('TX','つくばエクスプレス','つくばエクスプレス','#2e3192','首都圏新都市鉄道'),
  ('京成電鉄','押上線'):('KSo','京成押上線','けいせいおしあげせん','#005aaa','京成電鉄'),
  ('京成電鉄','金町線'):('KSk','京成金町線','けいせいかなまちせん','#005aaa','京成電鉄'),
- ('京成電鉄','成田空港線'):('HS','北総線','ほくそうせん','#1c4ea2','北総鉄道'),
+ ('京成電鉄','成田空港線'):('KSa','成田スカイアクセス線','なりたスカイアクセスせん','#f06a00','京成電鉄'),
  ('北総鉄道','北総線'):('HS','北総線','ほくそうせん','#1c4ea2','北総鉄道'),
  ('京浜急行電鉄','空港線'):('KKa','京急空港線','けいきゅうくうこうせん','#e5171f','京急電鉄'),
  ('埼玉高速鉄道','埼玉高速鉄道線'):('SR','埼玉高速鉄道線','さいたまこうそくてつどうせん','#e60073','埼玉高速鉄道'),
@@ -52,24 +52,68 @@ OTHER={ # (会社, 法令上の線名) -> 表示
  ('東武鉄道','亀戸線'):('TSk','東武亀戸線','とうぶかめいどせん','#0f6cc3','東武鉄道'),
  ('東武鉄道','大師線'):('TSd','東武大師線','とうぶだいしせん','#0f6cc3','東武鉄道'),
  ('西武鉄道','豊島線'):('SIt','西武豊島線','せいぶとしません','#f39800','西武鉄道'),
+ ('京成電鉄','千葉線'):('KSc','京成千葉線','けいせいちばせん','#005aaa','京成電鉄'),
+ ('京成電鉄','千原線'):('KSh','京成千原線','けいせいちはらせん','#005aaa','京成電鉄'),
+ ('京成電鉄','東成田線'):('KSn','京成東成田線','けいせいひがしなりたせん','#005aaa','京成電鉄'),
+ ('芝山鉄道','芝山鉄道線'):('SY','芝山鉄道線','しばやまてつどうせん','#2fa84f','芝山鉄道'),
+ ('京浜急行電鉄','久里浜線'):('KKk','京急久里浜線','けいきゅうくりはません','#e5171f','京急電鉄'),
+ ('京浜急行電鉄','逗子線'):('KKz','京急逗子線','けいきゅうずしせん','#e5171f','京急電鉄'),
+ ('京浜急行電鉄','大師線'):('KKd','京急大師線','けいきゅうだいしせん','#e5171f','京急電鉄'),
+ ('京王電鉄','相模原線'):('KOs','京王相模原線','けいおうさがみはらせん','#dd0077','京王電鉄'),
+ ('京王電鉄','高尾線'):('KOt','京王高尾線','けいおうたかおせん','#dd0077','京王電鉄'),
+ ('京王電鉄','動物園線'):('KOd','京王動物園線','けいおうどうぶつえんせん','#dd0077','京王電鉄'),
+ ('京王電鉄','競馬場線'):('KOk','京王競馬場線','けいおうけいばじょうせん','#dd0077','京王電鉄'),
+ ('小田急電鉄','多摩線'):('OHt','小田急多摩線','おだきゅうたません','#2288cc','小田急電鉄'),
+ ('小田急電鉄','江ノ島線'):('OHe','小田急江ノ島線','おだきゅうえのしません','#2288cc','小田急電鉄'),
+ ('小田急箱根','鉄道線'):('OD','箱根登山電車','はこねとざんでんしゃ','#e4007f','小田急箱根'),
+ ('小田急箱根','鋼索線'):('ODc','箱根登山ケーブルカー','はこねとざんケーブルカー','#e4007f','小田急箱根'),
+ ('東急電鉄','こどもの国線'):('KD','こどもの国線','こどものくにせん','#06a0dc','東急電鉄'),
+ ('東急電鉄','東急新横浜線'):('SH','東急新横浜線','とうきゅうしんよこはません','#0b76c0','東急電鉄'),
+ ('相模鉄道','相鉄本線'):('SO','相鉄本線','そうてつほんせん','#1b3a8a','相模鉄道'),
+ ('相模鉄道','相鉄いずみ野線'):('SOi','相鉄いずみ野線','そうてついずみのせん','#1b3a8a','相模鉄道'),
+ ('相模鉄道','相鉄新横浜線'):('SOs','相鉄新横浜線','そうてつしんよこはません','#1b3a8a','相模鉄道'),
+ ('横浜市','1号線'):('B','ブルーライン','ブルーライン','#0070c0','横浜市営地下鉄'),
+ ('横浜市','3号線'):('B','ブルーライン','ブルーライン','#0070c0','横浜市営地下鉄'),
+ ('横浜市','4号線'):('GL','グリーンライン','グリーンライン','#00a960','横浜市営地下鉄'),
+ ('横浜高速鉄道','みなとみらい21線'):('MM','みなとみらい線','みなとみらいせん','#09357f','横浜高速鉄道'),
+ ('横浜シーサイドライン','金沢シーサイドライン'):('LS','シーサイドライン','シーサイドライン','#00a6e4','横浜シーサイドライン'),
+ ('江ノ島電鉄','江ノ島電鉄線'):('EN','江ノ電','えのでん','#00a040','江ノ島電鉄'),
+ ('湘南モノレール','江の島線'):('SMo','湘南モノレール','しょうなんモノレール','#c8161d','湘南モノレール'),
+ ('伊豆箱根鉄道','大雄山線'):('ID','大雄山線','だいゆうざんせん','#f08300','伊豆箱根鉄道'),
+ ('大山観光電鉄','大山鋼索線'):('OYc','大山ケーブルカー','おおやまケーブルカー','#7d7d7d','大山観光電鉄'),
+ ('御岳登山鉄道','ケーブルカー'):('MTc','御岳登山ケーブル','みたけとざんケーブル','#7d7d7d','御岳登山鉄道'),
+ ('高尾登山電鉄','高尾鋼索線'):('TKc','高尾山ケーブルカー','たかおさんケーブルカー','#7d7d7d','高尾登山電鉄'),
+ ('多摩都市モノレール','多摩都市モノレール線'):('TT','多摩モノレール','たまモノレール','#f39700','多摩都市モノレール'),
+ ('西武鉄道','国分寺線'):('SSk','西武国分寺線','せいぶこくぶんじせん','#00a0de','西武鉄道'),
+ ('西武鉄道','多摩川線'):('SSt','西武多摩川線','せいぶたまがわせん','#00a0de','西武鉄道'),
+ ('西武鉄道','多摩湖線'):('SSm','西武多摩湖線','せいぶたまこせん','#00a0de','西武鉄道'),
+ ('西武鉄道','拝島線'):('SSh','西武拝島線','せいぶはいじません','#00a0de','西武鉄道'),
+ ('西武鉄道','西武園線'):('SSe','西武園線','せいぶえんせん','#00a0de','西武鉄道'),
+ ('西武鉄道','山口線'):('SIg','西武山口線','せいぶやまぐちせん','#f39800','西武鉄道'),
+ ('西武鉄道','狭山線'):('SIs','西武狭山線','せいぶさやません','#f39800','西武鉄道'),
+ ('西武鉄道','西武秩父線'):('SIc','西武秩父線','せいぶちちぶせん','#f39800','西武鉄道'),
+ ('東武鉄道','野田線'):('TD','東武アーバンパークライン','とうぶアーバンパークライン','#00a0e9','東武鉄道'),
+ ('東武鉄道','越生線'):('TJo','東武越生線','とうぶおごせせん','#004098','東武鉄道'),
+ ('東武鉄道','日光線'):('TN','東武日光線','とうぶにっこうせん','#0f6cc3','東武鉄道'),
+ ('埼玉新都市交通','伊奈線'):('NS','ニューシャトル','ニューシャトル','#00a85a','埼玉新都市交通'),
+ ('千葉都市モノレール','1号線'):('CM','千葉都市モノレール','ちばとしモノレール','#1d6fb8','千葉都市モノレール'),
+ ('千葉都市モノレール','2号線'):('CM','千葉都市モノレール','ちばとしモノレール','#1d6fb8','千葉都市モノレール'),
+ ('新京成電鉄','新京成線'):('KSm','京成松戸線','けいせいまつどせん','#e4458d','京成電鉄'),
+ ('東葉高速鉄道','東葉高速線'):('TR','東葉高速線','とうようこうそくせん','#00a99d','東葉高速鉄道'),
+ ('流鉄','流山線'):('RT','流鉄流山線','りゅうてつながれやません','#f5a200','流鉄'),
+ ('山万','ユーカリが丘線'):('YK','ユーカリが丘線','ユーカリがおかせん','#7a8a3a','山万'),
+ ('舞浜リゾートライン','ディズニーリゾートライン'):('DR','ディズニーリゾートライン','ディズニーリゾートライン','#00a0e9','舞浜リゾートライン'),
+ ('銚子電気鉄道','銚子電気鉄道線'):('CD','銚子電鉄','ちょうしでんてつ','#a6192e','銚子電気鉄道'),
+ ('小湊鐵道','小湊鐵道線'):('KM','小湊鐵道','こみなとてつどう','#c58a2a','小湊鐵道'),
+ ('いすみ鉄道','いすみ線'):('IS','いすみ鉄道','いすみてつどう','#f2c200','いすみ鉄道'),
+ ('秩父鉄道','秩父本線'):('CB','秩父鉄道','ちちぶてつどう','#127a3c','秩父鉄道'),
+ ('東海旅客鉄道','御殿場線'):('CG','御殿場線','ごてんばせん','#2bbbe8','JR東海'),
 }
-# 23区の中（と、23区の駅から 1.5km 以内：橋や海の上も含む）だけ 線を引く
-polys=json.load(open('ku23all.json'))
-def inside(x,y):
-  c=False
-  for r in polys:
-    j=len(r)-1
-    for i in range(len(r)):
-      xi,yi=r[i]; xj,yj=r[j]
-      if (yi>y)!=(yj>y) and x<(xj-xi)*(y-yi)/(yj-yi)+xi: c=not c
-      j=i
-  return c
-_kc={}
-def keep(c):
-  k=(round(c[0],5),round(c[1],5))
-  if k not in _kc:
-    _kc[k]=inside(*c) or any(math.hypot((c[0]-r['x'])*KX,(c[1]-r['y'])*KY)<1500 for r in st)
-  return _kc[k]
+# 1都3県の中（と、駅から 1.5km 以内：橋や海の上も含む）だけ 線を引く
+import region
+keep_=region.buffer_mask([(r['x'],r['y']) for r in st],1500)
+def keep(c): return keep_(c[0],c[1])
+CUTS=[]
 lines=[]  # {id,name,kana,color,op,paths:[[[x,y]...]]}
 byid={}
 for f in rs:
@@ -77,15 +121,20 @@ for f in rs:
   if k in OTHER:
     i,nm,kn,col,op=OTHER[k]
     if i not in byid: byid[i]=dict(id=i,name=nm,kana=kn,color=col,op=op,paths=[]); lines.append(byid[i])
-    run=[]
-    for c in f['geometry']['coordinates']:
-      if keep(c): run.append(P(*c))
+    run=[]; cs=f['geometry']['coordinates']; prevk=None
+    for ci,c in enumerate(cs):
+      kc=keep(c)
+      if kc:
+        if prevk is False: CUTS.append((i,k,P(*c),cs[ci-1],c))  # 外から 入ってくる
+        run.append(P(*c))
       else:
+        if prevk: CUTS.append((i,k,P(*cs[ci-1]),c,cs[ci-1]))  # 外へ 出ていく
         if len(run)>1: byid[i]['paths'].append(run)
         run=[]
+      prevk=kc
     if len(run)>1: byid[i]['paths'].append(run)
 # JR：線路のグラフ
-ALLOW={'JY':['山手線','東海道線','東北線'],'JK':['東海道線','東北線'],'JC':['中央線','東北線'],'JB':['中央線','総武線'],'JO':['総武線','東海道線'],'JA':['山手線','赤羽線','東北線'],'JS':['山手線','東海道線','東北線'],'JE':['京葉線'],'JJ':['常磐線','東北線'],'JL':['常磐線'],'JT':['東海道線','東北線'],'JU':['東北線']}
+ALLOW={x['id']:x['allow'] for x in jrsys}
 key=lambda c:(round(c[0],5),round(c[1],5))
 def build(allow):
  G=collections.defaultdict(list)
@@ -143,7 +192,9 @@ def path(G,a,b):
   while out[-1]!=a: out.append(prev[out[-1]])
   return out[::-1]
 PREF={'JE':'京葉線','JO':'総武線'}
-OFF={'JY':0,'JK':4.5,'JT':-4.5,'JU':-4.5,'JC':-9,'JO':-9,'JA':4.5,'JS':9,'JB':-4.5,'JJ':-9,'JL':0,'JE':0}
+for x in jrsys:
+  if x.get('sl'): PREF[x['id']]=x['sl'][0]
+OFF={'JY':0,'JK':4.5,'JT':-4.5,'JU':-4.5,'JUt':-4.5,'JC':-9,'JO':-9,'JA':4.5,'JS':9,'JB':-4.5,'JJ':-9,'JL':0,'JE':0}
 def offset(pts,d):
   if not d: return pts
   out=[]
@@ -158,7 +209,25 @@ for r in st:
 def jrpos(n,sid):
   rr=jrst[n]; pr=[r for r in rr if r['line']==PREF.get(sid)]
   r=(pr or rr)[0]; return r['x'],r['y']
+def autostops(s):
+  G=build(s['allow']); A,B=s['auto']
+  if A not in jrst or B not in jrst: print('AUTO MISSING',s['id'],A,B); return []
+  pa=near(G,*jrpos(A,s['id'])); pb=near(G,*jrpos(B,s['id']))
+  pp=path(G,pa,pb); pm=[(c[0]*KX,c[1]*KY) for c in pp]
+  cand=[]
+  for n,rr in jrst.items():
+    if n in s.get('skip',[]): continue
+    for r in rr:
+      if r['line'] not in s['sl']: continue
+      x,y=r['x']*KX,r['y']*KY
+      bi,bd=min(((i,(q[0]-x)**2+(q[1]-y)**2) for i,q in enumerate(pm)),key=lambda t:t[1])
+      if bd<450**2: cand.append((bi,n)); break
+  cand.sort(); out=[]
+  for _,n in cand:
+    if n not in out: out.append(n)
+  return out
 for s in jrsys:
+  if s.get('auto'): s['st']=autostops(s); print(s['id'],s['name'],len(s['st']),s['st'][:3],s['st'][-3:])
   seq=[n.rstrip('*') for n in s['st'] if n.rstrip('*') in jrst]
   stops=[n for n in s['st'] if not n.endswith('*') and n in jrst]
   if s.get('loop'): seq=seq+[seq[0]]
@@ -218,5 +287,31 @@ for g in groups:
     else: m2.append(d)
   g['dots']=m2; del g['dd']
   g['x']=round(sum(d[1] for d in m2)/len(m2),1); g['y']=round(sum(d[2] for d in m2)/len(m2),1)
-json.dump(dict(lines=lines,stations=groups,size=P(E,S)),open('map.json','w'),ensure_ascii=False)
+# 地図の外へ つづく線：外の いちばん近い駅（同じ会社・同じ線）を「○○ほうめん」にする
+import region as _rg
+allst=json.load(open('raw/x/UTF-8/N02-24_Station.geojson'))['features']
+outst=collections.defaultdict(list)
+for f in allst:
+  p=f['properties'];co=f['geometry']['coordinates'];x=sum(q[0] for q in co)/len(co);y=sum(q[1] for q in co)/len(co)
+  if not _rg.inside(x,y): outst[(p['N02_004'],p['N02_003'])].append((p['N02_005'],x,y))
+cont=[]
+for i,k,pt,outc,inc in CUTS:
+  # すぐ もどってくる（川ぞいなど）ものは のぞく
+  if any(j==i and q is not pt and math.hypot(q[0]-pt[0],q[1]-pt[1])<400 for j,_,q,_,_ in CUTS): continue
+  c=[(math.hypot((x-outc[0])*KX,(y-outc[1])*KY),n) for n,x,y in outst.get(k,[])]
+  if not c: continue
+  d,n=min(c)
+  if d>30000: continue
+  if any(cc['l']==i and cc['to']==n for cc in cont): continue
+  dx,dy=P(*outc)[0]-pt[0],P(*outc)[1]-pt[1]; L=math.hypot(dx,dy) or 1
+  cont.append(dict(l=i,x=pt[0],y=pt[1],dx=round(dx/L,3),dy=round(dy/L,3),to=n))
+# JR は 決めておいた はしの駅から
+for s in jrsys:
+  for end,to in (s.get('cont') or {}).items():
+    l=[l for l in lines if l['id']==s['id']][0]; p=l['paths'][0]
+    a,b=(p[0],p[3]) if l['stops'][0]==end else (p[-1],p[-4])
+    dx,dy=a[0]-b[0],a[1]-b[1]; L=math.hypot(dx,dy) or 1
+    cont.append(dict(l=s['id'],x=a[0],y=a[1],dx=round(dx/L,3),dy=round(dy/L,3),to=to))
+print('cont',len(cont),[(c['l'],c['to']) for c in cont])
+json.dump(dict(lines=lines,stations=groups,size=P(E,S),cont=cont),open('map.json','w'),ensure_ascii=False)
 print(len(lines),'lines',len(groups),'stations', P(E,S))
