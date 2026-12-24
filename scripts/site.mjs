@@ -390,8 +390,8 @@ h2{font-size:22px;margin:22px 0 8px}
 
 .rzm{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:8px 10px;box-sizing:border-box}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
-.rzm #panel .sn{font-size:24px;line-height:1.8}
-.rzm #panel{flex:0 0 auto;height:30vh;height:30dvh;min-height:140px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box}
+.rzm #panel{flex:0 0 auto;height:20vh;height:20dvh;min-height:96px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box;padding:6px 10px;border-width:2px;border-radius:10px;font-size:12px}
+
 .mapw{position:relative;height:72vh;min-height:420px;background:#eceeec;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
@@ -439,6 +439,15 @@ h2{font-size:22px;margin:22px 0 8px}
 #panel{overflow-x:hidden;min-height:96px;margin:10px 0;padding:12px 14px;background:#fff;border-radius:14px;border:3px solid #21382a}
 #panel .sn{font-size:28px;font-weight:900;line-height:1.9}
 #panel rt{font-size:13px;font-weight:700}
+.rzm #panel p{margin:0;font-size:12px}
+.rzm #panel .sn{font-size:16px;line-height:1.7}
+.rzm #panel rt{font-size:8px}
+.rzm #panel .chip{gap:4px;margin:3px 4px 0 0;padding:2px 6px 2px 2px;border-width:2px;border-radius:12px;font-size:12px}
+.rzm #panel .chip b{min-width:18px;height:18px;font-size:9px}
+.rzm #panel .chip rt{font-size:7px;font-weight:400}
+.rzm #panel .xf{margin:6px 0 0;font-size:11px;line-height:1.8}
+.rzm #panel .xf b{margin:0 4px 0 0;padding:0 5px;border-width:1px;border-radius:6px;font-size:12px}
+.rzm #panel .ps{margin:6px 0 0;font-size:11px;line-height:1.6}
 .chip{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0;padding:4px 10px 4px 4px;border-radius:20px;border:3px solid var(--c);background:#fff;font-weight:700;text-decoration:none;color:inherit}
 .chip b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-size:13px}
 .lg{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
@@ -458,15 +467,6 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzm{flex-direction:row;gap:8px;max-width:none;padding:6px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
 .rzm #panel{flex:0 0 25%;height:auto;min-height:0;margin:0;padding:6px 8px;border-width:2px;border-radius:10px;font-size:12px}
-.rzm #panel p{margin:0;font-size:12px}
-.rzm #panel .sn{font-size:16px;line-height:1.7}
-.rzm #panel rt{font-size:8px}
-.rzm #panel .chip{gap:4px;margin:3px 4px 0 0;padding:2px 6px 2px 2px;border-width:2px;border-radius:12px;font-size:12px}
-.rzm #panel .chip b{min-width:18px;height:18px;font-size:9px}
-.rzm #panel .chip rt{font-size:7px;font-weight:400}
-.rzm #panel .xf{margin:6px 0 0;font-size:11px;line-height:1.8}
-.rzm #panel .xf b{margin:0 4px 0 0;padding:0 5px;border-width:1px;border-radius:6px;font-size:12px}
-.rzm #panel .ps{margin:6px 0 0;font-size:11px;line-height:1.6}
 }
 </style>
 ${GOATCOUNTER}</head>
