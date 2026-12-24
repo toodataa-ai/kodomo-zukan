@@ -340,7 +340,7 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
   const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
   const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
-  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])), r: RZ.lines.flatMap((l) => (l.rt || []).map((r) => [l.color, r.p.flat(), r.s, r.o])) });
   const okN = RZ.stations.filter((s) => s.ok === 2).length;
   const title = 'ふりがなつき 東京の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
   const desc = `東京23区の、JR・東京メトロ・都営地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。スマホで拡大できます。`;
@@ -370,7 +370,12 @@ h2{font-size:22px;margin:22px 0 8px}
 .ld{stroke:#333;stroke-width:1.3;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .far .ld{display:none}
 .st.on{fill:#ffd84d}
-#lb,#ov,#tgs{pointer-events:none}
+#lb,#ov,#tgs,#trn{pointer-events:none}
+.tr .b{fill:#fff;stroke-width:1.1}
+.tr .w{stroke:none}
+#tb[aria-pressed=false]{opacity:.45}
+.tnote{position:absolute;left:8px;top:8px;max-width:calc(100% - 80px);background:#fffd;border-radius:8px;padding:2px 8px;font-size:12px;line-height:1.5}
+.toff .tnote{display:none}
 .sc{transform:scale(var(--k,1))}
 .tk,.tn{fill:#fff;text-anchor:middle;font-family:'Noto Sans JP','Hiragino Sans',sans-serif}
 .tk{font-size:3.2px;font-weight:700}
@@ -407,8 +412,9 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><a class="btn" href="./">← もどる</a><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <div class="rzm">
 <div class="mapw far" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
-<div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="trn"></g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
+<div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button><button id="tb" aria-label="でんしゃを うごかす／とめる" aria-pressed="true">🚃</button></div>
+<div class="tnote" id="tn">🚃 でんしゃは イメージ（ほんものの いちでは ないよ）</div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
 <div id="panel"><p>えきの ○ を タッチしてね。</p></div>
@@ -418,7 +424,7 @@ ${GOATCOUNTER}</head>
 <h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
-<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京23区の中の駅。新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。</p>
+<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京23区の中の駅。新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンで止められます）。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
 <footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。23区の範囲：「国土数値情報（行政区域データ）」（国土交通省、2024年）をもとに判定。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
@@ -429,7 +435,7 @@ var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H
 var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
 function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
-svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);svg.style.setProperty('--k',Math.min(1,Math.pow(2/px,0.8)).toFixed(3));showTags()}
+svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);showTags()}
 var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
 // 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
 function showTags(){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,best={};TG.forEach(function(t){if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;var d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);if(!best[t.l]||d<best[t.l].d)best[t.l]={t:t,d:d}});TG.forEach(function(t){var b=best[t.l];t.e.classList.toggle('hid',!(b&&b.t===t))})}
@@ -451,8 +457,23 @@ function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove(
 var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
 s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
 if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる えき<br>'+s[4].map(function(x){return '<b>'+(x[1]?'<ruby>'+esc(x[0])+'<rt>'+esc(x[1])+'</rt></ruby>':esc(x[0]))+'</b>'}).join('')+'</p>'}if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
+// うごく でんしゃ（イメージ）：線の上を、とまる駅で とまりながら 行ったり来たりする。ほんものの位置ではない
+var K=1,TR=[],trg=document.getElementById('trn'),NS='http://www.w3.org/2000/svg',ton=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),raf=0,tl=0;
+D.r.forEach(function(r){var f=r[1],P=[],C=[0];for(var i=0;i<f.length;i+=2){P.push([f[i],f[i+1]]);if(i)C.push(C[C.length-1]+Math.hypot(f[i]-f[i-2],f[i+1]-f[i-1]))}
+var R={c:r[0],P:P,C:C,L:C[C.length-1],S:r[2],o:r[3]},ns=R.S.length,n=Math.max(1,Math.min(ns-1,Math.round(R.L/260)));
+[1,-1].forEach(function(dir){for(var j=0;j<n;j++){var k=Math.floor((j+(dir<0?.5:0))*ns/n)%ns;var g=document.createElementNS(NS,'g');g.setAttribute('class','tr');g.innerHTML='<rect class="b" x="-5.5" y="-2.3" width="11" height="4.6" rx="1.8" stroke="'+R.c+'"/><rect class="w" x="-3.8" y="-.9" width="7.6" height="1.8" rx=".6" fill="'+R.c+'"/>';g.style.display='none';trg.appendChild(g);
+TR.push({R:R,d:dir,i:k,u:R.S[k],w:Math.random()*3,g:g,vis:false})}})});
+function at(R,u){var C=R.C,lo=0,hi=C.length-1;if(R.o){u=((u%R.L)+R.L)%R.L}else{u=Math.max(0,Math.min(R.L,u))}while(hi-lo>1){var m=(lo+hi)>>1;if(C[m]<=u)lo=m;else hi=m}var a=R.P[lo],b=R.P[hi]||a,L=(C[hi]-C[lo])||1,t=(u-C[lo])/L;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
+function nxt(t){var R=t.R,ns=R.S.length,j=t.i+t.d;if(R.o){j=(j+ns)%ns}else if(j<0||j>=ns){t.d=-t.d;j=t.i+t.d}return j}
+function gap(t,j){var R=t.R,g=(R.S[j]-t.u)*t.d;if(R.o&&g<=0)g+=R.L;return g}
+function step(ts){var dt=Math.min(.1,(ts-(tl||ts))/1000);tl=ts;var x0=vb.x-20,x1=vb.x+vb.w+20,y0=vb.y-20,y1=vb.y+vb.h+20;
+TR.forEach(function(t){if(t.w>0){t.w-=dt}else{var j=nxt(t),g=gap(t,j),V=Math.min(32,Math.sqrt(2*30*Math.max(g,0))+2),mv=V*dt;if(mv>=g){t.u=t.R.S[j];t.i=j;t.w=1.2}else t.u+=mv*t.d}
+var p=at(t.R,t.u),ox=-Math.sin(p[2])*1.4*t.d,oy=Math.cos(p[2])*1.4*t.d,x=p[0]+ox,y=p[1]+oy,v=x>x0&&x<x1&&y>y0&&y<y1;
+if(v!==t.vis){t.g.style.display=v?'':'none';t.vis=v}if(v)t.g.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(p[2]*57.3).toFixed(0)+') scale('+K+')')});raf=requestAnimationFrame(step)}
+function tset(on){ton=on;document.getElementById('tb').setAttribute('aria-pressed',on);mw.classList.toggle('toff',!on);trg.style.display=on?'':'none';cancelAnimationFrame(raf);tl=0;if(on)raf=requestAnimationFrame(step)}
+document.getElementById('tb').onclick=function(){tset(!ton)};
 window.addEventListener('resize',set);fit();
-var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=svg.getBoundingClientRect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();
+var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=svg.getBoundingClientRect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();tset(ton);
 })();
 </script>
 </body></html>
