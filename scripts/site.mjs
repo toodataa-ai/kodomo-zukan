@@ -457,8 +457,16 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzv .top p{width:auto;margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rzm{flex-direction:row;gap:8px;max-width:none;padding:6px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
-.rzm #panel{flex:0 0 34%;height:auto;min-height:0;margin:0}
-.rzm #panel .sn{font-size:20px}
+.rzm #panel{flex:0 0 25%;height:auto;min-height:0;margin:0;padding:6px 8px;border-width:2px;border-radius:10px;font-size:12px}
+.rzm #panel p{margin:0;font-size:12px}
+.rzm #panel .sn{font-size:16px;line-height:1.7}
+.rzm #panel rt{font-size:8px}
+.rzm #panel .chip{gap:4px;margin:3px 4px 0 0;padding:2px 6px 2px 2px;border-width:2px;border-radius:12px;font-size:12px}
+.rzm #panel .chip b{min-width:18px;height:18px;font-size:9px}
+.rzm #panel .chip rt{font-size:7px;font-weight:400}
+.rzm #panel .xf{margin:6px 0 0;font-size:11px;line-height:1.8}
+.rzm #panel .xf b{margin:0 4px 0 0;padding:0 5px;border-width:1px;border-radius:6px;font-size:12px}
+.rzm #panel .ps{margin:6px 0 0;font-size:11px;line-height:1.6}
 }
 </style>
 ${GOATCOUNTER}</head>
