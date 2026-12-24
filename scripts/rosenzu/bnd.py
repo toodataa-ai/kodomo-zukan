@@ -15,6 +15,11 @@ def rdp(pts,eps):
   if md>eps: return rdp(pts[:mi+1],eps)[:-1]+rdp(pts[mi:],eps)
   return [a,b]
 units=U['units']
+KN=json.load(open('unit_kana.json'))
+def kn(code,other):
+  if code.startswith('P:'): return KN[code]
+  op=pref(other)
+  return (KN['P:'+units[code]['pref']]+' '+KN[code]) if op!=units[code]['pref'] else KN[code]
 def nm(code,other):
   if code.startswith('P:'): return code[2:]
   u=units[code]
@@ -46,7 +51,7 @@ for arc in U['arcs']:
     if s1 is None and b.startswith('P:') or s2 is None and a.startswith('P:'): vb+=1
   if va==vb: bad+=1; continue
   A,B=(a,b) if va>vb else (b,a)
-  bd.append([t,nm(A,B),nm(B,A),pref(A),pref(B),[round(v) for q in sp for v in q]])
+  bd.append([t,nm(A,B),nm(B,A),pref(A),pref(B),[round(v) for q in sp for v in q],kn(A,B),kn(B,A),KN['P:'+pref(A)],KN['P:'+pref(B)]])
 d['bd']=bd; d.pop('bl',None)
 json.dump(d,open(F,'w'),ensure_ascii=False,separators=(',',':'))
 print('boundary lines',len(bd),'points',sum(len(x[5])//2 for x in bd),'side unknown',bad)

@@ -337,6 +337,8 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   // とまらない線が上を とおる駅の○は下に、それ以外の○は その線より上に描く
   const stLow = dotSvg((s) => (s.pass || []).length), stSvg = dotSvg((s) => !(s.pass || []).length);
   const lbSvg = RZ.stations.map(label).join('');
+  // 海と陸：海の色を しいてから、陸を白く ぬる
+  const landSvg = RZ.land ? `<rect class="sea" x="-1500" y="-1500" width="${RW + 3000}" height="${RH + 3000}"/><path class="land" d="${RZ.land.map((f) => { let q = ''; for (let i = 0; i < f.length; i += 2) q += (i ? 'L' : 'M') + f[i] + ' ' + f[i + 1]; return q + 'Z'; }).join('')}"/>` : '';
   // 区・市町村の界（細い点線）と 都県の境（太い点線）
   const bdSvg = (RZ.bd || []).map(([t, , , , , f]) => { let q = ''; for (let i = 0; i < f.length; i += 2) q += (i ? ' ' : '') + f[i] + ',' + f[i + 1]; return `<polyline class="bd${t}" points="${q}"/>`; }).join('');
   // 地図のはしで切れる線：「この先も つづくよ」の やじるしと 行き先
@@ -382,7 +384,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
 .rzm #panel .sn{font-size:24px;line-height:1.8}
 .rzm #panel{flex:0 0 auto;height:30vh;height:30dvh;min-height:140px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box}
-.mapw{position:relative;height:72vh;min-height:420px;background:#fff;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
+.mapw{position:relative;height:72vh;min-height:420px;background:#eceeec;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .st{fill:#fff;stroke:#222;stroke-width:1.3}
@@ -409,6 +411,9 @@ h2{font-size:22px;margin:22px 0 8px}
 .nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
 .kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
 .lbl.lh{display:none}
+.sea{fill:#cfe8f7}
+.land{fill:#fff;fill-rule:evenodd;stroke:#9cc7e0;stroke-width:1px;vector-effect:non-scaling-stroke}
+#sl{pointer-events:none}
 .bd0,.bd1{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .bd0{stroke:#a3aea7;stroke-width:1.3px;stroke-dasharray:5 3}
 .bd1{stroke:#8f9a93;stroke-width:2.2px;stroke-dasharray:9 4 2 4}
@@ -442,7 +447,7 @@ ${GOATCOUNTER}</head>
 <header class="top"><div class="in"><a class="btn" href="./">← もどる</a><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
 <div class="rzm">
 <div class="mapw far toff" id="mw">
-<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="bd">${bdSvg}</g><g id="bdl"></g><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="cnt">${contSvg}</g><g id="trn"></g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="sl">${landSvg}</g><g id="bd">${bdSvg}</g><g id="bdl"></g><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="cnt">${contSvg}</g><g id="trn"></g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
 <div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button><button id="tb" aria-label="でんしゃを うごかす／とめる" aria-pressed="false">🚃</button></div>
 <div class="tnote" id="tn">🚃 でんしゃは イメージ（ほんものの いちでは ないよ）</div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
@@ -454,10 +459,10 @@ ${GOATCOUNTER}</head>
 <h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
 <ul class="lg">${legend}</ul>
 <h2>おうちの人へ</h2>
-<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前を出しています（横浜市などの政令市は区ごと）。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
+<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（東京都・神奈川県・埼玉県・千葉県の駅。東京都の島と、新幹線はのせていません）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。灰色の点線は区・市・町・村の境め（太い点線は都県の境め）で、その両がわに名前とふりがなを出しています（横浜市などの政令市は区ごと）。うすい水色は海です。地図のはしで切れている線は、やじるしと「〇〇 ほうめん」で、その先の駅を示しています。地図の上を うごく でんしゃは、線の上を 駅で止まりながら走る「イメージ」で、実際の列車の位置・本数・時刻ではありません（🚃 のボタンを押すと走り出し、もう一度押すと止まります）。</p>
 <nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
 </main>
-<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認。いまは東京23区の中の駅のみ）。<br>${DISCLAIMER}</footer>
+<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。地図の範囲・区や市の境めと名前：「国土数値情報（行政区域データ）」（国土交通省、2024年）を加工して作成。区や市の名前の読み：総務省「全国地方公共団体コード」。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ・京成電鉄・東急電鉄）で乗りかえ駅とされているものだけ（2026年12月に確認。いまは東京23区の中の駅のみ）。<br>${DISCLAIMER}</footer>
 <script>
 (function(){
 var D=${DATA};
@@ -466,18 +471,18 @@ var vb={x:0,y:0,w:W,h:H};
 function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
 function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=60;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
 svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);K=Math.min(1,Math.pow(2/px,0.8)).toFixed(3);svg.style.setProperty('--k',K);mw.classList.toggle('vfar',px<0.12);svg.style.setProperty('--q',(px<1.6?1.7/px:+K).toFixed(3));showTags();showLabels(px);showBd(px)}
-var BL=D.b.map(function(b){var f=b[5],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(var i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1])}return {t:b[0],n:[b[1],b[2]],p:[b[3],b[4]],f:f,bb:[x0,y0,x1,y1]}}),bdl=document.getElementById('bdl'),NS0='http://www.w3.org/2000/svg',SLB=[];
+var BL=D.b.map(function(b){var f=b[5],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(var i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]);x1=Math.max(x1,f[i]);y0=Math.min(y0,f[i+1]);y1=Math.max(y1,f[i+1])}return {t:b[0],n:[b[1],b[2]],p:[b[3],b[4]],k:[b[6]||'',b[7]||''],kp:[b[8]||'',b[9]||''],f:f,bb:[x0,y0,x1,y1]}}),bdl=document.getElementById('bdl'),NS0='http://www.w3.org/2000/svg',SLB=[];
 function bt(x,y,s,fs,cls){var t=document.createElementNS(NS0,'text');t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));t.setAttribute('font-size',fs.toFixed(2));t.setAttribute('stroke-width',(fs*0.3).toFixed(2));t.setAttribute('text-anchor','middle');t.setAttribute('class',cls);t.textContent=s;return t}
 // 界の名前：見えている界の線ごとに、画面のまん中に いちばん近い ところへ、両がわの名前を1組だけ（駅名や ほかの名前と かさなるときは 出さない）
 function showBd(px){while(bdl.firstChild)bdl.removeChild(bdl.firstChild);var far=px<0.12,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,X0=vb.x+vb.w*0.1,X1=vb.x+vb.w*0.9,Y0=vb.y+vb.h*0.12,Y1=vb.y+vb.h*0.9,fs=11/px,best={};
 BL.forEach(function(b){if(far&&!b.t)return;if(b.bb[2]<X0||b.bb[0]>X1||b.bb[3]<Y0||b.bb[1]>Y1)return;var f=b.f,bd=1e18,bp=null;
 for(var i=0;i+3<f.length;i+=2){var ax=f[i],ay=f[i+1],dx=f[i+2]-ax,dy=f[i+3]-ay,L=dx*dx+dy*dy;if(!L)continue;var u=Math.max(0,Math.min(1,((cx-ax)*dx+(cy-ay)*dy)/L)),x=ax+u*dx,y=ay+u*dy;if(x<X0||x>X1||y<Y0||y>Y1)continue;var d=(x-cx)*(x-cx)+(y-cy)*(y-cy);if(d<bd){bd=d;L=Math.sqrt(L);bp=[x,y,dy/L,-dx/L]}}
-if(!bp)return;var nm=far?b.p:b.n,k=nm[0]+'|'+nm[1],k2=nm[1]+'|'+nm[0];if(best[k2]){if(bd<best[k2].d)best[k2]={d:bd,p:[bp[0],bp[1],-bp[2],-bp[3]],n:[nm[1],nm[0]],t:b.t};return}if(!best[k]||bd<best[k].d)best[k]={d:bd,p:bp,n:nm,t:b.t}});
+if(!bp)return;var nm=far?b.p:b.n,ky=far?b.kp:b.k,k=nm[0]+'|'+nm[1],k2=nm[1]+'|'+nm[0];if(best[k2]){if(bd<best[k2].d)best[k2]={d:bd,p:[bp[0],bp[1],-bp[2],-bp[3]],n:[nm[1],nm[0]],y:[ky[1],ky[0]],t:b.t};return}if(!best[k]||bd<best[k].d)best[k]={d:bd,p:bp,n:nm,y:ky,t:b.t}});
 var ok=SLB.slice();
 Object.keys(best).map(function(k){return best[k]}).sort(function(u,v){return (v.t-u.t)||(u.d-v.d)}).forEach(function(o){var bx=[],P=o.p;
-[[o.n[0],1],[o.n[1],-1]].forEach(function(z){var w=z[0].length*fs*1.0,nx=P[2]*z[1],ny=P[3]*z[1],g=fs*0.55,tx=P[0]+nx*(g+w/2*Math.abs(nx)),ty=P[1]+ny*(g+fs*0.5*Math.abs(ny));bx.push([tx-w/2,ty-fs*0.55,tx+w/2,ty+fs*0.55,tx,ty+fs*0.36,z[0]])});
+[[o.n[0],1,o.y[0]],[o.n[1],-1,o.y[1]]].forEach(function(z){var rb=/[\u4e00-\u9fff々ヶ]/.test(z[0])?z[2]:'',w=Math.max(z[0].length*fs,rb.length*fs*0.5),hh=rb?fs*0.85:fs*0.55,nx=P[2]*z[1],ny=P[3]*z[1],g=fs*0.55,tx=P[0]+nx*(g+w/2*Math.abs(nx)),ty=P[1]+ny*(g+hh*Math.abs(ny));bx.push([tx-w/2,ty-hh,tx+w/2,ty+fs*0.55,tx,ty+fs*0.36+(rb?fs*0.3:0),z[0],rb])});
 for(var i=0;i<2;i++){if(bx[i][0]<vb.x||bx[i][2]>vb.x+vb.w||bx[i][1]<vb.y||bx[i][3]>vb.y+vb.h)return}for(var i=0;i<2;i++)for(var j=0;j<ok.length;j++){var q=bx[i],r=ok[j];if(q[0]<r[2]&&q[2]>r[0]&&q[1]<r[3]&&q[3]>r[1])return}
-bx.forEach(function(q){ok.push(q);bdl.appendChild(bt(q[4],q[5],q[6],fs,o.t?'bl p':'bl'))})})}
+bx.forEach(function(q){ok.push(q);bdl.appendChild(bt(q[4],q[5],q[6],fs,o.t?'bl p':'bl'));if(q[7])bdl.appendChild(bt(q[4],q[5]-fs*0.98,q[7],fs*0.5,o.t?'bl p':'bl'))})})}
 var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
 // 引いたときの駅名：のりかえの多い駅から、重ならないものだけ、読める大きさで出す
 var LBL=[].slice.call(document.querySelectorAll('.lbl')).map(function(e){var a=e.getAttribute('data-a').split(',').map(Number),b=e.getAttribute('data-b').split(',').map(Number);return {e:e,a:a,b:b,p:+e.getAttribute('data-p')}}).sort(function(u,v){return v.p-u.p});

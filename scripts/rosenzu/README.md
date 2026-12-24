@@ -20,3 +20,5 @@
 7. `python3 routes.py rz.json`：うごく でんしゃ（イメージ）の道すじ。
 8. `python3 bnd.py rz.json`：区・市町村の界の線（bd：[都県境なら1, 左の名前, 右の名前, 左の都県, 右の都県, 点]）。
 9. rz.json を data/rosenzu.json にコピー。
+10. 区や市の名前の読み：総務省「全国地方公共団体コード」（https://www.soumu.go.jp/denshijiti/code.html の xlsx）の カナ をひらがなにして unit_kana.json（bnd.py が使う）。
+11. `python3 land.py rz.json`：陸の形（1都3県ととなりの県の行政区域をあわせたもの。shapely が必要）。海は地図のまわりだけ水色にする。
