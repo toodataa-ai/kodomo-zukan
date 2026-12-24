@@ -22,3 +22,5 @@
 9. rz.json を data/rosenzu.json にコピー。
 10. 区や市の名前の読み：総務省「全国地方公共団体コード」（https://www.soumu.go.jp/denshijiti/code.html の xlsx）の カナ をひらがなにして unit_kana.json（bnd.py が使う）。
 11. `python3 land.py rz.json`：陸の形（1都3県ととなりの県の行政区域をあわせたもの。shapely が必要）。海は地図のまわりだけ水色にする。
+12. 川や湖の水面：OpenStreetMap（Overpass）から natural=water（water=river/canal/lake/reservoir/lagoon）と waterway=riverbank を6つの範囲に分けて取り、`python3 water.py 取ったフォルダ` → water.pkl。land.py はこれを陸から ぬく（区や市のデータでは川も陸に入っているため。羽田空港などが島になる）。
+13. `python3 loopfix.py rz.json`：ディズニーリゾートラインの切れはしを1つの輪にする。走る向き（左回りの一方通行）は site.mjs の ONEWAY。

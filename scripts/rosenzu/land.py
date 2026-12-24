@@ -16,7 +16,11 @@ for c in ['08','09','10','11','12','13','14','19','22']:
 u=unary_union(polys)
 # 経緯度 → 地図の単位（10m）
 u=affinity.affine_transform(u,[KX/10,0,0,-KY/10,-W*KX/10,N*KY/10])
-u=u.intersection(box(-1500,-1500,RW+1500,RH+1500)).simplify(2.5)
+u=u.intersection(box(-1500,-1500,RW+1500,RH+1500))
+# 川や湖の水面（water.py で作ったもの）を ぬく
+import os,pickle
+if os.path.exists('water.pkl'): u=u.difference(pickle.load(open('water.pkl','rb')))
+u=u.simplify(2.5)
 parts=[p for p in (u.geoms if hasattr(u,'geoms') else [u]) if isinstance(p,Polygon) and p.area>300]
 def ring(r): return [[round(x),round(y)] for x,y in r.coords][:-1]
 out=[]
