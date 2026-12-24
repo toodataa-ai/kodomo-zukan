@@ -146,7 +146,7 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'rosenzu.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${pretty(u)}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
@@ -261,6 +261,203 @@ ${GOATCOUNTER}</head>
 </body></html>
 `);
 
+// ふりがな路線図（rosenzu.html）。国土数値情報（鉄道データ）の線路と駅の位置から描き、駅名に ふりがなを つける
+// データは data/rosenzu.json（scripts/rosenzu/ の手順で作る）。山手線の内側とその周りの試作
+const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
+{
+  const [RW, RH] = RZ.size;
+  const FS = 7, KS = 4.2;
+  const pts = (p) => p.map(([x, y]) => `${x},${y}`).join(' ');
+  const lineSvg = RZ.lines.map((l) => l.paths.map((p) => `<polyline class="ln" data-l="${l.id}" stroke="${l.color}" points="${pts(p)}"/>`).join('')).join('');
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const anchor = (s) => {
+    const [x0, yb, w] = s.lb; const y0 = yb - FS - (s.ruby ? KS + 1 : 0), y1 = yb + 1;
+    const cx = s.dots.reduce((a, d) => a + d[1], 0) / s.dots.length, cy = s.dots.reduce((a, d) => a + d[2], 0) / s.dots.length;
+    return [r1(Math.max(x0, Math.min(x0 + w, cx))), r1(Math.max(y0, Math.min(y1, cy)))];
+  };
+  const label = (s) => {
+    const [x0, yb, w] = s.lb; const [ax, ay] = anchor(s);
+    let out = `<g class="sc" style="transform-origin:${ax}px ${ay}px"><text class="nm" x="${x0}" y="${yb}" textLength="${w}">${esc(s.name)}</text>`;
+    if (s.ruby) {
+      const kw = [...s.yomi].length * KS;
+      out += `<text class="kn" x="${r1(x0 + w / 2)}" y="${r1(yb - FS - 0.6)}"${kw > w ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(s.yomi)}</text>`;
+    }
+    return out + '</g>';
+  };
+  // 路線名のふだ
+  const TF = 5, TK = 3.2;
+  const tagSvg = RZ.lines.map((l) => (l.tags || []).map(([x, y]) => {
+    const w = r1([...l.name].length * TF * 0.98 + 4), h = TF + TK + 3;
+    const kw = Math.min(w - 2, [...l.kana].length * TK);
+    return `<g class="sc tgp" data-l="${l.id}" data-x="${x}" data-y="${y}" style="transform-origin:${x}px ${y}px"><rect class="tg" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${w}" height="${h}" rx="2" fill="${l.color}"/><text class="tk" x="${x}" y="${r1(y - h / 2 + TK + 0.8)}" textLength="${r1(kw)}" lengthAdjust="spacingAndGlyphs">${esc(l.kana)}</text><text class="tn" x="${x}" y="${r1(y + h / 2 - 1.6)}">${esc(l.name)}</text></g>`;
+  }).join('')).join('');
+  // 乗りかえ：同じ駅の○どうしを、いちばん短い つなぎかた（最小全域木）で白い帯でつなぐ
+  const links = (d) => {
+    const inT = [0], out = [];
+    while (inT.length < d.length) {
+      let best = null;
+      for (const i of inT) for (let j = 0; j < d.length; j++) if (!inT.includes(j)) {
+        const L = Math.hypot(d[i][1] - d[j][1], d[i][2] - d[j][2]);
+        if (!best || L < best[0]) best = [L, i, j];
+      }
+      inT.push(best[2]); out.push([d[best[1]], d[best[2]]]);
+    }
+    return out;
+  };
+  // 乗りかえ駅：駅名から それぞれの○へ、細い点線で さす
+  const tfSvg = RZ.stations.map((s, i) => {
+    if (s.dots.length < 2 && !s.ld) return '';
+    const [ax, ay] = anchor(s);
+    return s.dots.map((d) => {
+      return `<line class="ld" x1="${ax}" y1="${ay}" x2="${d[1]}" y2="${d[2]}"/>`;
+    }).join('');
+  }).join('');
+  // とおるけど とまらない線：○の上に その線を かさねて「とおりすぎる」ことを見せる
+  const LB = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
+  // 線ごとの とまる○（ここには とまらない線を かさねない）
+  const STOPS = {};
+  RZ.stations.forEach((s) => s.dots.forEach((d) => d[0].split(',').forEach((c) => (STOPS[c] = STOPS[c] || []).push([d[1], d[2]]))));
+  RZ.lines.forEach((l) => { STOPS[l.id] = STOPS[l.id] || []; });
+  // 線を こまかく区切ってから ○のまわりだけ とりだす
+  const dense = (p) => p.flatMap((q, k) => {
+    if (!k) return [q];
+    const a = p[k - 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) / 1));
+    return Array.from({ length: n }, (_, j) => [r1(a[0] + (q[0] - a[0]) * (j + 1) / n), r1(a[1] + (q[1] - a[1]) * (j + 1) / n)]);
+  });
+  const ovSvg = RZ.stations.map((s) => (s.pass || []).map((id) => s.dots.map((d) => LB[id].paths.map((p0) => {
+    const p = dense(p0.filter((q) => Math.hypot(q[0] - d[1], q[1] - d[2]) < 60)); const out = []; let cur = [];
+    p.forEach((q, k) => {
+      const near = Math.hypot(q[0] - d[1], q[1] - d[2]) < 5.5 && !STOPS[id].some((e) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 4);
+      if (near) { if (!cur.length && k > 0) cur.push(p[k - 1]); cur.push(q); } else if (cur.length) { cur.push(q); out.push(cur); cur = []; }
+    });
+    if (cur.length > 1) out.push(cur);
+    return out.map((c) => `<polyline class="ln" stroke="${LB[id].color}" points="${pts(c)}"/>`).join('');
+  }).join('')).join('')).join('')).join('');
+  const dotSvg = (pick) => RZ.stations.map((s, i) => pick(s) ? s.dots.map((d) => `<circle class="st sc" style="transform-origin:${d[1]}px ${d[2]}px;stroke:${LB[d[0].split(',')[0]].color}" data-i="${i}" cx="${d[1]}" cy="${d[2]}" r="2.7"/>`).join('') : '').join('');
+  // とまらない線が上を とおる駅の○は下に、それ以外の○は その線より上に描く
+  const stLow = dotSvg((s) => (s.pass || []).length), stSvg = dotSvg((s) => !(s.pass || []).length);
+  const lbSvg = RZ.stations.map(label).join('');
+  const lineById = Object.fromEntries(RZ.lines.map((l) => [l.id, l]));
+  const chip = (l) => `<span class="chip" style="--c:${l.color}"><b>${esc(l.id.replace(/[a-z]$/, ''))}</b>${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
+  const legend = RZ.lines.filter((l) => l.id !== 'Mb' && l.id !== 'SIy').map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}<b>${esc(l.id)}</b><span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
+  const DATA = JSON.stringify({ s: RZ.stations.map((s) => [s.name, s.ruby ? s.yomi : '', s.lines, s.pass || [], (s.xf || []).map((n) => { const o = RZ.stations.find((t) => t.name === n); return [n, o && o.ruby ? o.yomi : '']; })]), l: Object.fromEntries(RZ.lines.map((l) => [l.id, [l.name, l.kana, l.color, l.book || '']])) });
+  const okN = RZ.stations.filter((s) => s.ok === 2).length;
+  const title = 'ふりがなつき 東京の路線図（JR・地下鉄・私鉄）｜こども てつどうずかん';
+  const desc = `山手線の内側とその周りの、JR・東京メトロ・都営地下鉄・私鉄の${RZ.lines.length}路線・${RZ.stations.length}駅に ふりがなをつけた路線図。ひらがなで読めるので、子どもが駅の名前をおぼえるのにぴったり。スマホで拡大できます。`;
+  writeFileSync(join(ROOT, 'rosenzu.html'), `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+${metaTags(title, desc, `${SITE}rosenzu.html`, 'previews/sheet-shinkansen-sheet-1.jpg')}
+<style>${COMMON_CSS}
+.top h1{font-size:clamp(22px,6vw,40px)}
+main{max-width:900px;margin:auto;padding:12px 10px;line-height:1.7}
+h2{font-size:22px;margin:22px 0 8px}
+.rzv{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.rzv .top{padding:8px 12px 8px}
+.rzv .top .in{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.rzv .top .btn{min-height:36px;padding:4px 12px;font-size:15px}
+.rzv .top h1{margin:0;font-size:22px;line-height:1.4}
+.rzv .top p{width:100%;font-size:14px}
+.rzm{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:8px 10px;box-sizing:border-box}
+.rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
+.rzm #panel .sn{font-size:24px;line-height:1.8}
+.rzm #panel{flex:0 0 auto;height:30vh;height:30dvh;min-height:140px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box}
+.mapw{position:relative;height:72vh;min-height:420px;background:#fff;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
+#rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.ln{fill:none;stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.st{fill:#fff;stroke:#222;stroke-width:1.3}
+.ld{stroke:#333;stroke-width:1.3;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.far .ld{display:none}
+.st.on{fill:#ffd84d}
+#lb,#ov,#tgs{pointer-events:none}
+.sc{transform:scale(var(--k,1))}
+.tk,.tn{fill:#fff;text-anchor:middle;font-family:'Noto Sans JP','Hiragino Sans',sans-serif}
+.tk{font-size:3.2px;font-weight:700}
+.tn{font-size:5px;font-weight:700}
+.tg{stroke:#fff;stroke-width:.8}
+.far #tgs{display:none}
+.tgp.hid{display:none}
+.xf{margin:12px 0 0;font-size:15px;line-height:2}
+.xf b{display:inline-block;white-space:nowrap;margin:0 8px 0 0;padding:0 8px;border:2px solid #9aa59e;border-radius:10px;font-size:17px}
+.ps{margin:10px 0 0;font-size:14px;line-height:1.7}
+.pc{border-bottom:4px solid var(--c);font-weight:700}
+.nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
+.kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
+.far #lb{display:none}
+.zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zb button{width:48px;height:48px;border-radius:12px;border:2px solid #21382a;background:#fff;font-size:26px;font-weight:900}
+.hint{position:absolute;left:8px;bottom:8px;background:#fffd;border-radius:8px;padding:2px 8px;font-size:13px}
+#panel{overflow-x:hidden;min-height:96px;margin:10px 0;padding:12px 14px;background:#fff;border-radius:14px;border:3px solid #21382a}
+#panel .sn{font-size:28px;font-weight:900;line-height:1.9}
+#panel rt{font-size:13px;font-weight:700}
+.chip{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0;padding:4px 10px 4px 4px;border-radius:20px;border:3px solid var(--c);background:#fff;font-weight:700;text-decoration:none;color:inherit}
+.chip b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-size:13px}
+.lg{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.lg a,.lg>li>span{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fff;border-radius:12px;border-left:10px solid var(--c);color:inherit;text-decoration:none}
+.lg b{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;font-size:14px}
+.lg ruby{font-weight:700;font-size:17px}.lg rt{font-size:10px;font-weight:400}
+.lg small{display:block;font-size:12px;color:#4c5d52}
+.pager{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.pager .btn{background:#fff;color:#21382a}
+</style>
+${GOATCOUNTER}</head>
+<body>
+<div class="rzv">
+<header class="top"><div class="in"><a class="btn" href="./">← もどる</a><h1>🗺️ ふりがな ろせんず</h1><p>えきを タッチすると、よみかたと とおる せんが でるよ！</p></div></header>
+<div class="rzm">
+<div class="mapw far" id="mw">
+<svg id="rz" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="ふりがなつきの路線図"><g id="ln">${lineSvg}</g><g id="tfg">${tfSvg}</g><g id="stg">${stLow}<g id="ov">${ovSvg}</g>${stSvg}</g><g id="tgs">${tagSvg}</g><g id="lb">${lbSvg}</g></svg>
+<div class="zb"><button id="zi" aria-label="おおきく">＋</button><button id="zo" aria-label="ちいさく">－</button></div>
+<div class="hint">ゆび 2ほんで おおきく できるよ</div>
+</div>
+<div id="panel"><p>えきの ○ を タッチしてね。</p></div>
+</div>
+</div>
+<main>
+<h2>この ろせんずの せん（${RZ.lines.length - 2}）</h2>
+<ul class="lg">${legend}</ul>
+<h2>おうちの人へ</h2>
+<p>JR・東京メトロ・都営地下鉄・私鉄の駅名に、ひらがなの ふりがなをつけた路線図です（いまは山手線の内側とその周りの試作版）。線の形と駅の位置は国の地図データをもとにしているので、実際の地図の形に近い路線図です。駅名の読みは、2つの資料（Wikidata と OpenStreetMap）で照らし合わせ、${RZ.stations.length}駅のうち${okN}駅は2つの資料で一致または公式の表記で確認しました。残り${RZ.stations.length - okN}駅は1つの資料だけによるものです。まちがいに気づいたら教えてください。線の色は各社の路線の色に合わせた目安です。JRの線は、同じ線路を通る線が重ならないよう少しずらして描いています。</p>
+<nav class="pager"><a class="btn" href="./">いちらんへ もどる</a></nav>
+</main>
+<footer>線路と駅の位置：「国土数値情報（鉄道データ）」（国土交通省、2024年）を加工して作成。駅名の読み：Wikidata（CC0）、© OpenStreetMap contributors（ODbL）で照合。名前のちがう乗りかえ駅：各鉄道会社の公式ページ（東京メトロ・都営交通・JR東日本・りんかい線・ゆりかもめ）で乗りかえ駅とされているものだけ（2026年12月に確認）。<br>${DISCLAIMER}</footer>
+<script>
+(function(){
+var D=${DATA};
+var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H=${RH};
+var vb={x:0,y:0,w:W,h:H};
+function fit(){var r=svg.getBoundingClientRect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
+function set(){var r=svg.getBoundingClientRect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=W*0.06;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
+svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);var px=r.width/vb.w;mw.classList.toggle('far',px<1.6);mw.classList.toggle('near',px>=2.6);svg.style.setProperty('--k',Math.min(1,Math.pow(2/px,0.8)).toFixed(3));showTags()}
+var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y')}});
+// 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
+function showTags(){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,best={};TG.forEach(function(t){if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;var d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);if(!best[t.l]||d<best[t.l].d)best[t.l]={t:t,d:d}});TG.forEach(function(t){var b=best[t.l];t.e.classList.toggle('hid',!(b&&b.t===t))})}
+function zoom(k,cx,cy){var r=svg.getBoundingClientRect();var mx=vb.x+(cx-r.left)/r.width*vb.w,my=vb.y+(cy-r.top)/r.height*vb.h;if(vb.w*k>W*1.6)k=W*1.6/vb.w;vb.w*=k;vb.h*=k;vb.x=mx-(cx-r.left)/r.width*vb.w;vb.y=my-(cy-r.top)/r.height*vb.h;set()}
+var P={},moved=0,last=null,pinch=null;
+var downT=null;svg.addEventListener('pointerdown',function(e){downT=e.target;svg.setPointerCapture(e.pointerId);P[e.pointerId]=[e.clientX,e.clientY];moved=0;last=null});
+svg.addEventListener('pointermove',function(e){if(!P[e.pointerId])return;var ids=Object.keys(P);var o=P[e.pointerId];P[e.pointerId]=[e.clientX,e.clientY];var r=svg.getBoundingClientRect();
+if(ids.length===1){var dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);vb.x-=dx/r.width*vb.w;vb.y-=dy/r.height*vb.h;set()}
+else if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];var d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99}});
+function up(e){delete P[e.pointerId];if(Object.keys(P).length<2)pinch=null}
+svg.addEventListener('pointerup',function(e){var t=downT;up(e);if(moved<8&&t.getAttribute&&t.getAttribute('data-i')!==null)show(+t.getAttribute('data-i'))});
+svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',function(e){e.preventDefault();zoom(e.deltaY>0?1.25:0.8,e.clientX,e.clientY)},{passive:false});
+document.getElementById('zi').onclick=function(){var r=svg.getBoundingClientRect();zoom(0.6,r.left+r.width/2,r.top+r.height/2)};
+document.getElementById('zo').onclick=function(){var r=svg.getBoundingClientRect();zoom(1.6,r.left+r.width/2,r.top+r.height/2)};
+var cur=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(i){var s=D.s[i];if(cur)cur.forEach(function(e){e.classList.remove('on')});cur=[].slice.call(document.querySelectorAll('.st[data-i="'+i+'"]'));cur.forEach(function(e){e.classList.add('on')});
+var h='<div class="sn">'+(s[1]?'<ruby>'+esc(s[0])+'<rt>'+esc(s[1])+'</rt></ruby>':esc(s[0]))+'</div>';
+s[2].forEach(function(id){var l=D.l[id];var inner='<b>'+esc(id.replace(/[a-z]$/,''))+'</b>'+(l[0]===l[1]?esc(l[0]):'<ruby>'+esc(l[0])+'<rt>'+esc(l[1])+'</rt></ruby>');h+=l[3]?'<a class="chip" style="--c:'+l[2]+'" href="train/'+l[3]+'.html">'+inner+' 📘</a>':'<span class="chip" style="--c:'+l[2]+'">'+inner+'</span>'});
+if(s[4].length){h+='<p class="xf">🚶 あるいて のりかえ できる えき<br>'+s[4].map(function(x){return '<b>'+(x[1]?'<ruby>'+esc(x[0])+'<rt>'+esc(x[1])+'</rt></ruby>':esc(x[0]))+'</b>'}).join('')+'</p>'}if(s[3].length){h+='<p class="ps">この えきの ○の うえを とおるけど、とまらない せん：'+s[3].map(function(id){var l=D.l[id];return '<span class="pc" style="--c:'+l[2]+'">'+esc(l[1])+'</span>'}).join('、')+'</p>'}document.getElementById('panel').innerHTML=h}
+window.addEventListener('resize',set);fit();
+var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=svg.getBoundingClientRect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();
+})();
+</script>
+</body></html>
+`);
+}
 // でんしゃクイズ（quiz.html）。3つの むずかしさ、どれも3たく。広告・外へのリンクは置かない
 //  やさしい: 写真を見て なまえ。ふつう: 会社・何両・形式（写真つき）。むずかしい: data/quiz-hard.json（図鑑の2ページめから作った問題）
 // 見た目や走る線が重なって、写真や名前だけでは決められない組は、同じ問題の選択肢に並べない
@@ -549,6 +746,7 @@ ${FILTER}
 <div class="cards">${data.trains.map(card).join('')}
 </div>
 ${FILTER_JS}
+<a class="sheet" href="rosenzu.html" style="border-color:#21382a;box-shadow:0 5px 0 #0f1f15"><span class="ic">🗺️</span><span><b>ふりがな ろせんず</b><small>JR・ちかてつ・してつの えきに ふりがな。えきを タッチ！（しさくばん）</small></span></a>
 <a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
