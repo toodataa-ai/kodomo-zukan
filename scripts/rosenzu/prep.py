@@ -109,6 +109,27 @@ def despike(pts):
     if out and out[-1]==p: continue
     out.append(p)
   return out
+def _ang(a,b,c):
+  v1=(b[0]-a[0],b[1]-a[1]);v2=(c[0]-b[0],c[1]-b[1]);L1=math.hypot(*v1);L2=math.hypot(*v2)
+  if L1*L2==0: return 180
+  return math.degrees(math.acos(max(-1,min(1,(v1[0]*v2[0]+v1[1]*v2[1])/L1/L2))))
+def smooth(pts):
+  # 線路データのつなぎ目にできる「折り返し」や「角」を なくす
+  pts=[p for i,p in enumerate(pts) if i==0 or p!=pts[i-1]]
+  ch=True
+  while ch:
+    ch=False
+    for i in range(1,len(pts)-1):
+      if _ang(pts[i-1],pts[i],pts[i+1])>100: del pts[i]; ch=True; break
+  for _ in range(3):
+    out=[pts[0]]
+    for i in range(1,len(pts)-1):
+      a,b,c=pts[i-1],pts[i],pts[i+1]
+      if _ang(a,b,c)>35:
+        out.append((b[0]*0.75+a[0]*0.25,b[1]*0.75+a[1]*0.25)); out.append((b[0]*0.75+c[0]*0.25,b[1]*0.75+c[1]*0.25))
+      else: out.append(b)
+    out.append(pts[-1]); pts=out
+  return pts
 def path(G,a,b):
   dist={a:0};prev={};h=[(0,a)]
   while h:
@@ -148,6 +169,7 @@ for s in jrsys:
     except Exception: print('NO PATH',s['id'],a,b); seg=[jrpos(a,s['id']),jrpos(b,s['id'])]
     pts+= [P(*c) for c in seg]
   pts=despike(pts)
+  pts=smooth(pts)
   pts=offset(pts,OFF.get(s['id'],0))
   lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=stops))
 # 駅の○は、その路線の線の上に置く（線にいちばん近い点）
