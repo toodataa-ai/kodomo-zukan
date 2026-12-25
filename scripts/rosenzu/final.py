@@ -168,6 +168,13 @@ for p,q,_ in X['pairs']:
   for st in m['stations']:
     if st['name']==p and q not in st['xf']: st['xf'].append(q)
     if st['name']==q and p not in st['xf']: st['xf'].append(p)
+# あるいて乗りかえる駅の線は「とおるけど とまらない」に 入れない（溝の口と南武線 など）
+_lb={}
+for st in m['stations']: _lb.setdefault(st['name'],set()).update(st['lines'])
+for st in m['stations']:
+  if st.get('pass') and st['xf']:
+    near=set().union(*[_lb.get(n,set()) for n in st['xf']])
+    st['pass']=[x for x in st['pass'] if x not in near]
 print('stations with walking transfers',sum(1 for st in m['stations'] if st['xf']))
 def _rdp(pts,eps):
   if len(pts)<3: return pts
@@ -191,6 +198,11 @@ for c in m.get('cont',[]):
   ys=sorted(_yk.get(c['to'],[]))
   c['yomi']=ys[0] if len(ys)==1 else ''
   print('cont',c['l'],c['to'],ys)
+# 駅名の正式な書き方（国土数値情報は「ヶ」にそろえてある）。JR東日本の時刻表の駅ページ・東武の駅一覧で「ケ」のもの（2026-12-24 確認）
+KE={'茅ヶ崎','北茅ヶ崎','阿佐ヶ谷','千駄ヶ谷','保土ヶ谷','袖ヶ浦','姉ヶ崎','箱根ヶ崎','鐘ヶ淵','鶴ヶ島','鎌ヶ谷'}
+for st in m['stations']:
+  if st['name'] in KE or (st['name']=='霞ヶ関' and st['lines']==['TJ']): st['name']=st['name'].replace('ヶ','ケ')
+  st['xf']=[x.replace('ヶ','ケ') if x in KE else x for x in st['xf']]
 json.dump(m,open(sys.argv[1] if len(sys.argv)>1 else 'rz.json','w'),ensure_ascii=False,separators=(',',':'))
 import collections; print(collections.Counter(s['ok'] for s in m['stations']))
 print([ (s['name'],s['yomi']) for s in m['stations'] if s['ok']==1])

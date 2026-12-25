@@ -133,22 +133,155 @@ for f in rs:
         run=[]
       prevk=kc
     if len(run)>1: byid[i]['paths'].append(run)
+# 東急新横浜線は 大倉山〜日吉のあたりで 東横線の 真下を トンネルで走る（国土数値情報・OpenStreetMap とも）。
+# 東横線が かくれないように 少し横に ずらして かく（向きは 東横線から はなれるほう）
+def _side_off(gid,hid,d):
+  hp=[q for pp in byid[hid]['paths'] for q in pp]
+  def score(sg):
+    tot=0
+    for pp in byid[gid]['paths']:
+      for q in _offp(pp,sg*d): tot+=min(4,min(math.hypot(q[0]-h[0],q[1]-h[1]) for h in hp))
+    return tot
+  sg=1 if score(1)>=score(-1) else -1
+  # 東横線と 重なるところ（120m以内）だけ ずらす。はなれたところ（新横浜で相鉄線と つながる所など）は もとの位置
+  def wts(pp):
+    w=[max(0,min(1,(12-min(math.hypot(q[0]-h[0],q[1]-h[1]) for h in hp))/6)) for q in pp]
+    for _ in range(4): w=[(w[max(i-1,0)]+w[i]+w[min(i+1,len(w)-1)])/3 for i in range(len(w))]
+    return w
+  # 切れはしを 1本に つなぐ（はしどうしが 400m以内なら つなぐ）
+  segs=[list(pp) for pp in byid[gid]['paths']]
+  ch=segs.pop(0)
+  while segs:
+    best=None
+    for i,sg2 in enumerate(segs):
+      for rev in (False,True):
+        q=sg2[::-1] if rev else sg2
+        for atend in (True,False):
+          e=ch[-1] if atend else ch[0]; f=q[0] if atend else q[-1]
+          dd=math.hypot(e[0]-f[0],e[1]-f[1])
+          if best is None or dd<best[0]: best=(dd,i,q,atend)
+    dd,i,q,atend=best
+    if dd>40: break
+    segs.pop(i)
+    if atend: ch=ch+(q[1:] if dd<0.5 else q)
+    else: ch=(q[:-1] if dd<0.5 else q)+ch
+  byid[gid]['paths']=[ch]+segs
+  out=[]
+  for pp in byid[gid]['paths']:
+    op=_offp(pp,sg*d); w=wts(pp)
+    out.append([(round(q[0]+(o[0]-q[0])*k,1),round(q[1]+(o[1]-q[1])*k,1)) for q,o,k in zip(pp,op,w)])
+  byid[gid]['paths']=out
+def _offp(pts,d):
+  out=[]
+  for i,p in enumerate(pts):
+    a=pts[max(i-1,0)]; b=pts[min(i+1,len(pts)-1)]
+    dx,dy=b[0]-a[0],b[1]-a[1]; L=math.hypot(dx,dy) or 1
+    out.append((round(p[0]-dy/L*d,1),round(p[1]+dx/L*d,1)))
+  return out
+_side_off('SH','TY',5)
+# 同じ線路を 2つの線が走る区間（法令上は 片方の線だけのところ）：
+# 走る線（guest）にも、その区間の線と駅を足す（各社の公式の駅一覧で確認、2026-12-24）
+SHARE=[('F','Y',['和光市','地下鉄成増','地下鉄赤塚','平和台','氷川台','小竹向原'],4.5),
+       ('MG','TY',['田園調布','多摩川','新丸子','武蔵小杉','元住吉','日吉'],4.5),
+       ('OM','DT',['二子玉川','二子新地','高津','溝の口'],4.5)]
+def _subpath(host,a,b):
+  G=collections.defaultdict(list); nodes=[]
+  for pp in host['paths']:
+    for u,v in zip(pp,pp[1:]):
+      u=tuple(u);v=tuple(v);d=math.hypot(u[0]-v[0],u[1]-v[1]);G[u].append((v,d));G[v].append((u,d))
+  ns=list(G)
+  for i,u in enumerate(ns):
+    for v in ns[i+1:]:
+      d=math.hypot(u[0]-v[0],u[1]-v[1])
+      if 0<d<3: G[u].append((v,d));G[v].append((u,d))
+  na=min(ns,key=lambda n:(n[0]-a[0])**2+(n[1]-a[1])**2); nb=min(ns,key=lambda n:(n[0]-b[0])**2+(n[1]-b[1])**2)
+  dist={na:0};prev={};h=[(0,na)]
+  while h:
+    d,u=heapq.heappop(h)
+    if u==nb: break
+    if d>dist[u]: continue
+    for v,w in G[u]:
+      if d+w<dist.get(v,1e18): dist[v]=d+w;prev[v]=u;heapq.heappush(h,(d+w,v))
+  out=[nb]
+  while out[-1]!=na: out.append(prev[out[-1]])
+  return out[::-1]
+def _off(pts,d):
+  out=[]
+  for i,p in enumerate(pts):
+    a=pts[max(i-1,0)]; b=pts[min(i+1,len(pts)-1)]
+    dx,dy=b[0]-a[0],b[1]-a[1]; L=math.hypot(dx,dy) or 1
+    out.append((round(p[0]-dy/L*d,1),round(p[1]+dx/L*d,1)))
+  return out
+SHARED={}
+for g,hcode,names,od in SHARE:
+  hk=[k for k,v in OTHER.items() if v[0]==hcode]
+  pos={r['name']:P(r['x'],r['y']) for r in st if (r['op'],r['line']) in hk and r['name'] in names}
+  sp=_subpath(byid[hcode],pos[names[0]],pos[names[-1]])
+  # 自分の線と つながる はしでは ずらしを 0 から だんだん大きく（線が とぎれないように）
+  own=[q for pp in byid[g]['paths'] for q in pp]
+  dn=lambda q:min(math.hypot(q[0]-o[0],q[1]-o[1]) for o in own)
+  if dn(sp[-1])<dn(sp[0]): sp=sp[::-1]
+  acc=[0]
+  for a,b in zip(sp,sp[1:]): acc.append(acc[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+  op=_off(sp,od)
+  tp=[(round(q[0]+(o[0]-q[0])*min(1,acc[i]/60),1),round(q[1]+(o[1]-q[1])*min(1,acc[i]/60),1)) for i,(q,o) in enumerate(zip(sp,op))]
+  byid[g]['paths'].append(tp)
+  for n in names: SHARED.setdefault((hcode,n),[]).append(g)
+  print('share',g,hcode,len(sp))
+# 東武：東武動物公園より北は「伊勢崎線」（スカイツリーラインは 浅草・押上〜東武動物公園）
+_dob=[P(r['x'],r['y']) for r in st if r['name']=='東武動物公園' and r['line']=='伊勢崎線'][0]
+TI=dict(id='TI',name='東武伊勢崎線',kana='とうぶいせさきせん',color=byid['TS']['color'],op='東武鉄道',paths=[]); lines.append(TI); byid['TI']=TI
+_np=[]
+for pp in byid['TS']['paths']:
+  north=[q for q in pp if q[1]<_dob[1]-1]; south=[q for q in pp if q[1]>=_dob[1]-1]
+  if not north: _np.append(pp); continue
+  if not south: TI['paths'].append(pp); continue
+  # 境目で 2つに わける（境目の点は 両方に入れる）
+  cur=[pp[0]];side=pp[0][1]<_dob[1]
+  for q in pp[1:]:
+    s2=q[1]<_dob[1]
+    if s2!=side:
+      (TI['paths'] if side else _np).append(cur+[q]); cur=[cur[-1]]; side=s2
+    cur.append(q)
+  (TI['paths'] if side else _np).append(cur)
+byid['TS']['paths']=[pp for pp in _np if len(pp)>1]; TI['paths']=[pp for pp in TI['paths'] if len(pp)>1]
+CUTS=[(('TI' if i=='TS' and pt[1]<_dob[1] else i),k,pt,o,n) for i,k,pt,o,n in CUTS]
 # JR：線路のグラフ
 ALLOW={x['id']:x['allow'] for x in jrsys}
 key=lambda c:(round(c[0],5),round(c[1],5))
-def build(allow):
+# 埼京線の線路も 法令上は「東北線」。京浜東北線・宇都宮線・湘南新宿ラインは この線路を通らないので、埼京線だけの駅の近くの線路は使わない
+SAIKYO=['与野本町','南与野','中浦和','武蔵浦和','北戸田','戸田','戸田公園','浮間舟渡','北赤羽']
+AVOID={'JK':SAIKYO,'JU':SAIKYO,'JS':SAIKYO}
+def _avoidfn(names):
+  pts=[(r['x'],r['y']) for r in st if r['name'] in names and r['op']=='東日本旅客鉄道']
+  return lambda c: any(math.hypot((c[0]-x)*KX,(c[1]-y)*KY)<250 for x,y in pts)
+def build(allow,avoid=None):
  G=collections.defaultdict(list)
+ bad=_avoidfn(avoid) if avoid else (lambda c:False)
  for f in rs:
   p=f['properties']
   if p['N02_004']=='東日本旅客鉄道' and p['N02_003'] in allow:
     cs=f['geometry']['coordinates']
     for a,b in zip(cs,cs[1:]):
+      if bad(a) or bad(b): continue
       d=math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY); G[key(a)].append((key(b),d)); G[key(b)].append((key(a),d))
- ends=[key(f['geometry']['coordinates'][i]) for f in rs if f['properties']['N02_004']=='東日本旅客鉄道' and f['properties']['N02_003'] in allow for i in (0,-1)]
+ ends=[key(f['geometry']['coordinates'][i]) for f in rs if f['properties']['N02_004']=='東日本旅客鉄道' and f['properties']['N02_003'] in allow for i in (0,-1) if not bad(f['geometry']['coordinates'][i])]
  for i,a in enumerate(ends):
   for b in ends[i+1:]:
     d=math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
     if 0<d<80: G[a].append((b,d)); G[b].append((a,d))
+ if avoid:
+  # 埼京線の線路を ぬいたので、とちゅうの点どうしでも 近い（70m以内）ものは つなぐ
+  B=collections.defaultdict(list)
+  for n in list(G): B[(int(n[0]*1000),int(n[1]*1000))].append(n)
+  for (bx,by),ns in list(B.items()):
+    for dx in (-1,0,1):
+      for dy in (-1,0,1):
+        for u in ns:
+          for v in B.get((bx+dx,by+dy),[]):
+            if u<v:
+              d=math.hypot((u[0]-v[0])*KX,(u[1]-v[1])*KY)
+              if 0<d<70: G[u].append((v,d)); G[v].append((u,d))
  return G
 def near(G,x,y): return min(G,key=lambda n:(n[0]-x)**2*KX*KX+(n[1]-y)**2*KY*KY)
 def despike(pts):
@@ -231,13 +364,20 @@ for s in jrsys:
   seq=[n.rstrip('*') for n in s['st'] if n.rstrip('*') in jrst]
   stops=[n for n in s['st'] if not n.endswith('*') and n in jrst]
   if s.get('loop'): seq=seq+[seq[0]]
-  pts=[]; G=build(ALLOW[s['id']])
+  pts=[]; G=build(ALLOW[s['id']],AVOID.get(s['id']))
   for a,b in zip(seq,seq[1:]):
     pa=near(G,*jrpos(a,s['id'])); pb=near(G,*jrpos(b,s['id']))
     try: seg=path(G,pa,pb)
     except Exception: print('NO PATH',s['id'],a,b); seg=[jrpos(a,s['id']),jrpos(b,s['id'])]
     pts+= [P(*c) for c in seg]
   pts=despike(pts)
+  # 駅のところに できる 小さな わっか（とげ）を けす：少し先の点が すぐ近く（30m以内）に もどってきたら あいだを ぬく
+  i=0
+  while i<len(pts):
+    for j in range(min(len(pts)-1,i+25),i+1,-1):
+      if math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1])<6 and not s.get('loop'):
+        del pts[i+1:j]; break
+    i+=1
   pts=smooth(pts)
   pts=offset(pts,OFF.get(s['id'],0))
   lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=stops))
@@ -254,6 +394,9 @@ def snap(c,x,y):
       if best is None or d<best[0]: best=(d,q)
   return (round(best[1][0],1),round(best[1][1],1)) if best else (x,y)
 # 駅：同じ名前で近いものをまとめる
+# MERGE：はなれていても 1つの駅（浅草：東武の公式ページで 都営・メトロ・TX が乗り換え）
+# SPLIT：同じ名前でも べつの駅（弘明寺：京急の公式の駅一覧で 乗り換えの記載なし）
+MERGE={'浅草'}; SPLIT={'弘明寺'}
 groups=[]
 for r in st:
   code=None
@@ -261,6 +404,9 @@ for r in st:
     code=[s['id'] for s in jrsys if r['name'] in s['st']]
   else:
     k=(r['op'],r['line']); code=[OTHER[k][0]] if k in OTHER else []
+    if code: code=code+SHARED.get((code[0],r['name']),[])
+    if code==['TS'] and P(r['x'],r['y'])[1]<_dob[1]-1: code=['TI']
+    if code==['TS'] and r['name']=='東武動物公園': code=['TS','TI']
   if not code: continue
   x,y=P(r['x'],r['y'])
   ds=[]
@@ -269,12 +415,13 @@ for r in st:
     else: bx,by=x,y
     ds.append((c,)+snap(c,bx,by))
   for g in groups:
-    if g['name']==r['name'] and math.hypot(g['x']-x,g['y']-y)<60:  # 600m以内
+    if r['name'] in SPLIT and g['op0']!=(r['op'],r['line']): continue
+    if g['name']==r['name'] and (math.hypot(g['x']-x,g['y']-y)<60 or r['name'] in MERGE):  # 600m以内
       g['lines']|=set(code); g['pts'].append((x,y)); g['wd']|=set(r['wd']); g['arts']|=set(r['arts']); g['dd']+=ds; break
-  else: groups.append(dict(name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts']),dd=ds))
+  else: groups.append(dict(op0=(r['op'],r['line']),name=r['name'],x=x,y=y,lines=set(code),pts=[(x,y)],wd=set(r['wd']),arts=set(r['arts']),dd=ds))
 for g in groups:
   g['x']=round(sum(p[0] for p in g['pts'])/len(g['pts']),1); g['y']=round(sum(p[1] for p in g['pts'])/len(g['pts']),1)
-  g['lines']=sorted(g['lines']); g['wd']=sorted(g['wd']); g['arts']=sorted(g['arts']); del g['pts']
+  g.pop('op0',None); g['lines']=sorted(g['lines']); g['wd']=sorted(g['wd']); g['arts']=sorted(g['arts']); del g['pts']
   # 同じ路線の○は1つ、ほかの○と ほぼ重なる○は まとめる
   dots=[]
   for c,x,y in g['dd']:
@@ -287,6 +434,29 @@ for g in groups:
     else: m2.append(d)
   g['dots']=m2; del g['dd']
   g['x']=round(sum(d[1] for d in m2)/len(m2),1); g['y']=round(sum(d[2] for d in m2)/len(m2),1)
+# 直通運転の駅：直通する線の はしを 相手の線の ○に つないで、1つの○にする
+CONNECT=[('日吉','SH','TY'),('日吉','MG','TY'),('和光市','F','TJ'),('立川','JCo','JC'),('羽沢横浜国大','JAs','SOs')]
+for nm,gc,hc in CONNECT:
+  g=[g for g in groups if g['name']==nm and gc in g['lines'] and hc in g['lines']][0]
+  T=[d for d in g['dots'] if hc in d[0].split(',')][0]
+  D=[d for d in g['dots'] if gc in d[0].split(',')][0]
+  if D is not T:
+    rest=[c for c in D[0].split(',') if c!=gc]
+    if rest: D[0]=','.join(rest)
+    else: g['dots'].remove(D)
+    T[0]+=','+gc
+  t=(T[1],T[2]); best=None
+  for pp in byid.get(gc,{}).get('paths',[]) or [l for l in lines if l['id']==gc][0]['paths']:
+    for end in (0,-1):
+      dd=math.hypot(pp[end][0]-t[0],pp[end][1]-t[1])
+      if best is None or dd<best[0]: best=(dd,pp,end)
+  dd,pp,end=best
+  if dd>0.5 and dd<40:
+    # 駅の近く（250m以内）の はしの点は けずってから つなぐ（おりかえしの とげが できないように）
+    while len(pp)>2 and math.hypot(pp[end][0]-t[0],pp[end][1]-t[1])<25: pp.pop(end)
+    if end==0: pp.insert(0,t)
+    else: pp.append(t)
+  print('connect',nm,gc,hc,round(dd*10),'m')
 # 地図の外へ つづく線：外の いちばん近い駅（同じ会社・同じ線）を「○○ほうめん」にする
 import region as _rg
 allst=json.load(open('raw/x/UTF-8/N02-24_Station.geojson'))['features']
