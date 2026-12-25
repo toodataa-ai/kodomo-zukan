@@ -371,6 +371,13 @@ for s in jrsys:
     except Exception: print('NO PATH',s['id'],a,b); seg=[jrpos(a,s['id']),jrpos(b,s['id'])]
     pts+= [P(*c) for c in seg]
   pts=despike(pts)
+  # 駅のところに できる 小さな わっか（とげ）を けす：少し先の点が すぐ近く（30m以内）に もどってきたら あいだを ぬく
+  i=0
+  while i<len(pts):
+    for j in range(min(len(pts)-1,i+25),i+1,-1):
+      if math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1])<6 and not s.get('loop'):
+        del pts[i+1:j]; break
+    i+=1
   pts=smooth(pts)
   pts=offset(pts,OFF.get(s['id'],0))
   lines.append(dict(id=s['id'],name=s['name'],kana=s['kana'],color=s['color'],op='JR東日本',paths=[pts],jr=True,stops=stops))
@@ -427,6 +434,29 @@ for g in groups:
     else: m2.append(d)
   g['dots']=m2; del g['dd']
   g['x']=round(sum(d[1] for d in m2)/len(m2),1); g['y']=round(sum(d[2] for d in m2)/len(m2),1)
+# 直通運転の駅：直通する線の はしを 相手の線の ○に つないで、1つの○にする
+CONNECT=[('日吉','SH','TY'),('日吉','MG','TY'),('和光市','F','TJ'),('立川','JCo','JC'),('羽沢横浜国大','JAs','SOs')]
+for nm,gc,hc in CONNECT:
+  g=[g for g in groups if g['name']==nm and gc in g['lines'] and hc in g['lines']][0]
+  T=[d for d in g['dots'] if hc in d[0].split(',')][0]
+  D=[d for d in g['dots'] if gc in d[0].split(',')][0]
+  if D is not T:
+    rest=[c for c in D[0].split(',') if c!=gc]
+    if rest: D[0]=','.join(rest)
+    else: g['dots'].remove(D)
+    T[0]+=','+gc
+  t=(T[1],T[2]); best=None
+  for pp in byid.get(gc,{}).get('paths',[]) or [l for l in lines if l['id']==gc][0]['paths']:
+    for end in (0,-1):
+      dd=math.hypot(pp[end][0]-t[0],pp[end][1]-t[1])
+      if best is None or dd<best[0]: best=(dd,pp,end)
+  dd,pp,end=best
+  if dd>0.5 and dd<40:
+    # 駅の近く（250m以内）の はしの点は けずってから つなぐ（おりかえしの とげが できないように）
+    while len(pp)>2 and math.hypot(pp[end][0]-t[0],pp[end][1]-t[1])<25: pp.pop(end)
+    if end==0: pp.insert(0,t)
+    else: pp.append(t)
+  print('connect',nm,gc,hc,round(dd*10),'m')
 # 地図の外へ つづく線：外の いちばん近い駅（同じ会社・同じ線）を「○○ほうめん」にする
 import region as _rg
 allst=json.load(open('raw/x/UTF-8/N02-24_Station.geojson'))['features']
