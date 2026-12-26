@@ -3232,5 +3232,26 @@
    640
   ],
   "modification": "縮小（幅960pxの配布サイズ）・左上の掲示物の絵をぼかし・JPEG再圧縮。PDF内では枠に合わせてトリミング表示"
- }
+ },
+  {
+    "id": "chiba-monorail-0/main.jpg",
+    "train": "chiba-monorail-0",
+    "file": "Chiba Urban Monorail 0 series 201206-01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiba_Urban_Monorail_0_series_201206-01.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Chiba_Urban_Monorail_0_series_201206-01.jpg",
+    "author": "PekePON",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "date": "2012-06-24",
+    "description": "千葉都市モノレール0系（0形）。萩台車両基地にて許可を得て撮影",
+    "originalSize": [
+      3648,
+      2736
+    ],
+    "stored": [
+      960,
+      720
+    ],
+    "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
+  }
 ]
