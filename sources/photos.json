@@ -3253,5 +3253,89 @@
       720
     ],
     "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
+  },
+  {
+    "id": "hitachi-e657/main.jpg",
+    "train": "hitachi-e657",
+    "file": "JR East E657.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:JR_East_E657.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f2/JR_East_E657.jpg",
+    "author": "Sui-setz",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/Commons:Public_domain",
+    "date": "2011-05-27",
+    "description": "JR東日本 E657系（K1編成）。北千住駅の近く、常磐線での試運転",
+    "originalSize": [
+      3000,
+      2000
+    ],
+    "stored": [
+      960,
+      640
+    ],
+    "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
+  },
+  {
+    "id": "nambu-e233/main.jpg",
+    "train": "nambu-e233",
+    "file": "JRE-E233-8000.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:JRE-E233-8000.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/7c/JRE-E233-8000.jpg",
+    "author": "Shokawasharyo-commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "date": "2014-09-04",
+    "description": "JR東日本 E233系8000番台（N1編成）。南武線での試運転",
+    "originalSize": [
+      1920,
+      1280
+    ],
+    "stored": [
+      960,
+      640
+    ],
+    "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
+  },
+  {
+    "id": "musashino-e231/main.jpg",
+    "train": "musashino-e231",
+    "file": "E231-0 Series Musashino Line of JR East.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:E231-0_Series_Musashino_Line_of_JR_East.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/7e/E231-0_Series_Musashino_Line_of_JR_East.jpg",
+    "author": "Hyper Maniac Man",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "date": "2017-12-11",
+    "description": "JR東日本 E231系0番台（MU2編成）。府中本町駅へ向かう武蔵野線の電車",
+    "originalSize": [
+      3648,
+      2736
+    ],
+    "stored": [
+      960,
+      720
+    ],
+    "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
+  },
+  {
+    "id": "disney-resort-100/main.jpg",
+    "train": "disney-resort-100",
+    "file": "Type C(100形)の第1編成であるイエロー.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Type_C(100%E5%BD%A2)%E3%81%AE%E7%AC%AC1%E7%B7%A8%E6%88%90%E3%81%A7%E3%81%82%E3%82%8B%E3%82%A4%E3%82%A8%E3%83%AD%E3%83%BC.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Type_C%28100%E5%BD%A2%29%E3%81%AE%E7%AC%AC1%E7%B7%A8%E6%88%90%E3%81%A7%E3%81%82%E3%82%8B%E3%82%A4%E3%82%A8%E3%83%AD%E3%83%BC.jpg",
+    "author": "京葉の風",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "date": "2021-03-15",
+    "description": "ディズニーリゾートライン Type C（100形）の第1編成。舞浜海岸遊歩道から撮影",
+    "originalSize": [
+      3697,
+      2773
+    ],
+    "stored": [
+      960,
+      720
+    ],
+    "modification": "縮小（幅960pxの配布サイズ）・JPEG再圧縮。PDF内では枠に合わせてトリミング表示。人の顔は写っていない"
   }
 ]
