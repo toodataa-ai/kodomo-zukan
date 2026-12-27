@@ -10,9 +10,9 @@ const book = root;
 const data = JSON.parse(fs.readFileSync(path.join(book, 'data/trains.json'), 'utf8'));
 const read = (p) => fs.readFileSync(path.join(book, p), 'utf8');
 
-test('図鑑は40車種', () => {
-  assert.equal(data.trains.length, 40);
-  assert.deepEqual(data.trains.map((t) => t.no), ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039', '040']);
+test('図鑑は41車種', () => {
+  assert.equal(data.trains.length, 41);
+  assert.deepEqual(data.trains.map((t) => t.no), ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039', '040', '041']);
 });
 
 for (const t of data.trains) {
@@ -159,7 +159,7 @@ test('一覧の絞り込み: 分類は指定どおりで、どのカードも da
   for (const [kind, slugs] of Object.entries(want)) {
     assert.deepEqual(data.trains.filter((t) => t.kind === kind).map((t) => t.slug).sort(), [...slugs].sort(), kind);
   }
-  assert.equal(data.trains.filter((t) => t.kind === 'densha').length, 40 - 23);
+  assert.equal(data.trains.filter((t) => t.kind === 'densha').length, 41 - 23);
   const index = read('index.html');
   for (const t of data.trains) assert.ok(index.includes(`<a class="card" data-kind="${t.kind}" href="train/${t.slug}.html"`), t.slug);
 });
