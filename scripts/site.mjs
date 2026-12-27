@@ -586,7 +586,7 @@ const QUIZ_SAME = [['nozomi', 'hikari', 'kodama'], ['sei', 'seis'], ['ut', 'shon
 const qGroup = (slug) => (QUIZ_SAME.findIndex((g) => g.includes(slug)) + 1) || 0;
 // 何両編成かの問題は、両数が1つに決まる車両だけ（8両と10両がある、つないで長くなる などは出さない）
 // ひかり・こだまは 山陽新幹線に8両もあるので出さない（2026-12-23 ファクトチェックG）
-const QUIZ_CARS = { yamanote: 11, hayabusa: 10, 'doctor-yellow': 7, sobu: 10, oda: 10, keio: 10, ino: 5, tama: 4, maru: 6, gin: 6, rk: 10, tozai: 10, dento: 10, nozomi: 16, komachi: 7, kagayaki: 12, tsubasa: 7, gse: 7, spacia: 6, 'skyliner-ae': 8, 'saphir-e261': 8, 'keikyu-2100': 8, 'tokyo-monorail-10000': 6, 'chiba-monorail-0': 2, toden: 1 };
+const QUIZ_CARS = { yamanote: 11, hayabusa: 10, 'doctor-yellow': 7, sobu: 10, oda: 10, keio: 10, ino: 5, tama: 4, maru: 6, gin: 6, rk: 10, tozai: 10, dento: 10, nozomi: 16, komachi: 7, kagayaki: 12, tsubasa: 7, gse: 7, spacia: 6, 'skyliner-ae': 8, 'saphir-e261': 8, 'keikyu-2100': 8, 'tokyo-monorail-10000': 6, 'chiba-monorail-0': 2, 'hitachi-e657': 10, 'nambu-e233': 6, 'musashino-e231': 8, 'disney-resort-100': 6, toden: 1 };
 const parts = (c) => c.split('・');
 // ふつうの問題での よびかた。列車の名前と形式が1つに決まらないものは、写真の車両が分かる名前にする
 const QUIZ_NAME = { gse: 'ロマンスカーGSE' };
@@ -595,7 +595,7 @@ const QUIZ_NO_COMPANY = ['kodama'];
 // 会社の問題で形式をそえる車両（はやぶさは JR北海道の H5系もあるので、E5系の会社として聞く）
 const QUIZ_COMPANY_OF = { hayabusa: 'はやぶさ（E5けい）' };
 // 会社名・形式名に ふりがなを つける（答えの ボタンと けっかの 一覧で使う）
-const QUIZ_YOMI = { 千葉都市モノレール: 'ちばとしモノレール', 東京臨海高速鉄道: 'とうきょうりんかいこうそくてつどう', 東京都交通局: 'とうきょうとこうつうきょく', 都電荒川線: 'とでんあらかわせん', 小田急電鉄: 'おだきゅうでんてつ', 京王電鉄: 'けいおうでんてつ', 西武鉄道: 'せいぶてつどう', 東急電鉄: 'とうきゅうでんてつ', 東武鉄道: 'とうぶてつどう', 京成電鉄: 'けいせいでんてつ', 京急電鉄: 'けいきゅうでんてつ', 東京地下鉄: 'とうきょうちかてつ', 多摩都市: 'たまとし', 東日本: 'ひがしにほん', 西日本: 'にしにほん', 東海: 'とうかい', 東京: 'とうきょう', 小田急: 'おだきゅう', 京王: 'けいおう', 西武: 'せいぶ', 東急: 'とうきゅう', 東武: 'とうぶ', 京成: 'けいせい', 京急: 'けいきゅう', 番台: 'ばんだい', 編成: 'へんせい', 系: 'けい', 形: 'がた', 代: 'だい' };
+const QUIZ_YOMI = { 舞浜リゾートライン: 'まいはまリゾートライン', 千葉都市モノレール: 'ちばとしモノレール', 東京臨海高速鉄道: 'とうきょうりんかいこうそくてつどう', 東京都交通局: 'とうきょうとこうつうきょく', 都電荒川線: 'とでんあらかわせん', 小田急電鉄: 'おだきゅうでんてつ', 京王電鉄: 'けいおうでんてつ', 西武鉄道: 'せいぶてつどう', 東急電鉄: 'とうきゅうでんてつ', 東武鉄道: 'とうぶてつどう', 京成電鉄: 'けいせいでんてつ', 京急電鉄: 'けいきゅうでんてつ', 東京地下鉄: 'とうきょうちかてつ', 多摩都市: 'たまとし', 東日本: 'ひがしにほん', 西日本: 'にしにほん', 東海: 'とうかい', 東京: 'とうきょう', 小田急: 'おだきゅう', 京王: 'けいおう', 西武: 'せいぶ', 東急: 'とうきゅう', 東武: 'とうぶ', 京成: 'けいせい', 京急: 'けいきゅう', 番台: 'ばんだい', 編成: 'へんせい', 系: 'けい', 形: 'がた', 代: 'だい' };
 const yomiRe = new RegExp(Object.keys(QUIZ_YOMI).sort((a, b) => b.length - a.length).join('|'), 'g');
 const yomi = (str) => {
   const html = rb(String(str).replace(yomiRe, (w) => `[${w}|${QUIZ_YOMI[w]}]`));

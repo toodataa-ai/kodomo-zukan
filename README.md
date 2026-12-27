@@ -44,6 +44,11 @@ https://kodomo-zukan-e4m.pages.dev/
 | 033 | 京急 2100形 | `pdf/033-keikyu-2100.pdf` |
 | 034 | あずさ・かいじ E353系 | `pdf/034-azusa-e353.pdf` |
 | 035 | 東京モノレール 10000形 | `pdf/035-tokyo-monorail-10000.pdf` |
+| 036 | 千葉都市モノレール 0形 | `pdf/036-chiba-monorail-0.pdf` |
+| 037 | ひたち・ときわ E657系 | `pdf/037-hitachi-e657.pdf` |
+| 038 | 南武線 E233系8000番台 | `pdf/038-nambu-e233.pdf` |
+| 039 | 武蔵野線 E231系0番台 | `pdf/039-musashino-e231.pdf` |
+| 040 | ディズニーリゾートライン 100形（Type C） | `pdf/040-disney-resort-100.pdf` |
 
 ## フォルダ
 
