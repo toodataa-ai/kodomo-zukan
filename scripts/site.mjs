@@ -1,6 +1,17 @@
 // 図鑑サイト（index.html・train/・sitemap.xml など）を data/trains.json から作る。
 // 使い方: node scripts/site.mjs   （PDF とプレビュー画像は先に scripts/build.mjs で作っておく）
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync as writeRaw, existsSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+// ページの「ばん」：中身から作る みじかい しるし。中身が かわったときだけ かわるので、本番に はいったかを くらべられる
+function writeFileSync(path, body) {
+  if (!String(path).endsWith('.html') || /http-equiv="refresh"/.test(body)) return writeRaw(path, body);
+  const v = createHash('sha1').update(body).digest('hex').slice(0, 7);
+  const tag = `<span class="ver" style="display:block;margin-top:6px;font-size:11px;color:#8a958e">ばん ${v}</span>`;
+  const i = body.lastIndexOf('</footer>');
+  const j = body.lastIndexOf('</body>');
+  const out = i >= 0 ? body.slice(0, i) + tag + body.slice(i) : j >= 0 ? body.slice(0, j) + `<p style="text-align:center">${tag}</p>` + body.slice(j) : body;
+  return writeRaw(path, out);
+}
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rb } from '../templates/page.mjs';
