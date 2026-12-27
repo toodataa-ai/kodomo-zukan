@@ -505,7 +505,7 @@ ${GOATCOUNTER}</head>
 var D=${DATA};
 var svg=document.getElementById('rz'),mw=document.getElementById('mw'),W=${RW},H=${RH};
 var vb={x:0,y:0,w:W,h:H};
-var pinch=null,CAM=document.getElementById('cam'),VBS='',KC=0,VC={x:0,y:0},RC=null,K0='',Q0='',LBG=document.getElementById('lb'),TGG=document.getElementById('tgs'),STG=document.getElementById('stg'),CNG=document.getElementById('cnt'),pend=0;function rect(){return RC||(RC=svg.getBoundingClientRect())}
+var pinch=null,CAM=document.getElementById('cam'),VBS='',KC=0,VC={x:0,y:0},RC=null,K0='',Q0='',LBG=document.getElementById('lb'),TGG=document.getElementById('tgs'),STG=document.getElementById('stg'),CNG=document.getElementById('cnt'),pend=0;function rect(){return svg.getBoundingClientRect()}
 function fit(){var r=rect(),a=r.width/r.height;if(a<W/H){vb.h=H;vb.w=H*a;vb.x=(W-vb.w)/2;vb.y=0}else{vb.w=W;vb.h=W/a;vb.x=0;vb.y=(H-vb.h)/2}set()}
 function set(){if(!pend){pend=1;requestAnimationFrame(function(){pend=0;apply()})}}
 function apply(){var r=rect();if(r.width&&r.height){var cy=vb.y+vb.h/2;vb.h=vb.w*r.height/r.width;vb.y=cy-vb.h/2}var mn=60;if(vb.w<mn){var c=vb.x+vb.w/2,d=vb.y+vb.h/2,k=mn/vb.w;vb.w*=k;vb.h*=k;vb.x=c-vb.w/2;vb.y=d-vb.h/2}
@@ -574,7 +574,7 @@ if(v)for(var q=0;q<3;q++){var u=t.u-t.d*q*7.3*K,pp=q?at(t.R,u):p;if(!t.R.o&&(u<0
 t.c[q].setAttribute('transform','translate('+(pp[0]+ox).toFixed(1)+' '+(pp[1]+oy).toFixed(1)+') rotate('+(a*57.3).toFixed(0)+') scale('+K+')')}});raf=requestAnimationFrame(step)}
 function tset(on){if(on)mkTrains();ton=on;document.getElementById('tb').setAttribute('aria-pressed',on);mw.classList.toggle('toff',!on);trg.style.display=on?'':'none';cancelAnimationFrame(raf);tl=0;if(on)raf=requestAnimationFrame(step)}
 document.getElementById('tb').onclick=function(){tset(!ton)};
-window.addEventListener('resize',function(){RC=null;set()});fit();
+window.addEventListener('resize',set);if(window.ResizeObserver)new ResizeObserver(function(){set()}).observe(svg);fit();
 var T=${JSON.stringify((({x,y})=>[x,y])(RZ.stations.find((s)=>s.name==='東京'&&s.lines.includes('JY'))))},r0=rect();vb.w=r0.width/2;vb.h=r0.height/2;vb.x=T[0]-vb.w/2;vb.y=T[1]-vb.h/2;set();tset(ton);
 })();
 </script>
