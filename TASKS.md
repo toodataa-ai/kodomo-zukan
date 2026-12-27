@@ -9,6 +9,7 @@
 - 依頼 I と同じ作り方・同じ確認（写真のライセンス・出典、人の顔はぼかす、ふりがな、2ページのPDF、スタンプ帳、sitemap、tests の車両数と分類）。そろわない項目は書かない。
 - 新しいページなので承認が必要：`preview/koumi` に push し、ページの画像を preview-shots/ に入れる。
 - 終わったら main の TASKS.md に状態を件数で書く。
+- 状態（2026-12-27 まとめ役）: 利用者が OK（2026-12-27）。`preview/koumi` を main に取り込んで公開した（preview-shots/ は除く）。tests 104件成功。依頼 J は 1件完了、0件未完了。
 - 状態（2026-12-27 改修係）: 0件完了、1件が承認待ち、0件未完了。
   - 承認待ち（1件）: No.041 小海線 キハ110系（kind: densha）。ブランチ `preview/koumi`、画像は preview-shots/041-koumi-kiha110-p1.jpg・p2.jpg。tests 104件成功（終了コード0）。PDF・車両ページ・一覧・スタンプ帳（41両）・sitemap・README・クイズの両数を更新。
   - 写真: Wikimedia Commons の MaedaAkihiko（CC BY-SA 4.0、2020-08-26）1枚。人の顔なし。

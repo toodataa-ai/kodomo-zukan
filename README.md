@@ -49,6 +49,7 @@ https://kodomo-zukan-e4m.pages.dev/
 | 038 | 南武線 E233系8000番台 | `pdf/038-nambu-e233.pdf` |
 | 039 | 武蔵野線 E231系0番台 | `pdf/039-musashino-e231.pdf` |
 | 040 | ディズニーリゾートライン 100形（Type C） | `pdf/040-disney-resort-100.pdf` |
+| 041 | 小海線 キハ110系 | `pdf/041-koumi-kiha110.pdf` |
 
 ## フォルダ
 
