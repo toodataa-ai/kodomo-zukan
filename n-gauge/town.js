@@ -59,6 +59,7 @@ if((q.x+t*dx-b.x)**2+(q.z+t*dz-b.z)**2<radius*radius&&.52+(cam.y-.52)*Math.max(0
 if(hide===b.hidden)continue
 b.hidden=hide
 for(let [mesh,i,matrix] of b.parts){
+if(i<0){mesh.visible=!hide;continue}
 mesh.setMatrixAt(i,hide?hiddenMatrix:matrix);mesh.instanceMatrix.needsUpdate=true
 }
 }
@@ -87,19 +88,21 @@ function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
 let pc=Array.isArray(col);if(pc){var pcol=col[1];col=col[0]}
-let CS=DETL?16:32,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
+let CS=DETL?24:56,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[],det:DETL})
 if(autoLift&&parent===scene)y+=groundAt(x,z)
 obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz,'YXZ');obj.updateMatrix()
 batches.get(key).items.push([obj.matrix.clone(),pc?new T.Color(pcol):m===mat||m===matPlain||m===fMat?new T.Color(col):null,block])
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
+const SIGNB=[]
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
-if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y*=bsc.k;w*=bsc.k;h*=bsc.k;rot+=bsc.r}
+if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;rot+=bsc.r}
 if(building&&parent===scene)parent=building
 let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.font='bold 89px sans-serif';g.fillStyle=fg;g.textAlign='center';g.fillText(txt,256,97,482)
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));a.position.set(x,y,z);a.rotation.y=rot;parent.add(a)
+if(block&&parent===scene){block.parts.push([a,-1]);SIGNB.push([a,block])}
 }
 // 山あいの村のペンション（三角屋根の木の宿）とホテル
 function pension(x,z){let wall=pick([0xf2ead8,0xe9dcc0,0xdfe6e0]),wood=pick([0x8a5a3a,0x6f4a33,0x9b6b45]),roof=pick([0x8c2f25,0x2f5a3f,0x34495e])
@@ -126,6 +129,12 @@ for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Mat
 function markRect(x,z,w,d,y=null){if(w>d)markSeg([x-w/2+d/2,z],[x+w/2-d/2,z],d,y);else markSeg([x,z-d/2+w/2],[x,z+d/2-w/2],w,y)}
 function markBld(x,z,r){for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r)continue;let q=fIdx(i,j);if(q>=0)BLD[q]=1}}
 const BUILDS=[]
+// 家：細部まで作った「家」の敷地モデルで建てる（玄関は近くの道に向ける）。街なかの多層の家だけは従来どおり
+home=((old)=>(x,z,f)=>{if(z<-10&&f>2)return old(x,z,f);let r0=placeRot;placeRot=0;let best=null
+for(let k=0;k<4;k++){let r=r0+k*pi/2,dx=Math.sin(r),dz=Math.cos(r);for(let t=1.2;t<=4.6;t+=.4){let q=fIdx(x+dx*t,z+dz*t);if(q>=0&&ROADR[q]===1){let sc=t+(k?.35:0);if(!best||sc<best[0])best=[sc,r];break}}}
+facility('house',x,z,best?best[1]:r0,{lw:9.2,ld:9.8});PLACES.pop()})(home)
+const FM=.235,FAC=makeFac({T,B,box,ball,disk,lump1,coneJ,rand,pick,sign,det:v=>{DETL=v},win:winMat,pat:(k,c)=>[PAT[k],c],...FACM})
+const FACS=[],FACR=[];window.__FACS=FACS
 {const wrap=(f,r,dest)=>(x,z,...a)=>{if(bsc)return f(x,z,...a);markBld(x,z,r);let pl=dest?[x,z,r]:null;if(pl)PLACES.push(pl);lastBlock=null;let ret=f(x,z,...a);BUILDS.push({x,z,r,b:lastBlock,pl});return ret}
 home=wrap(home,1.1,1);shop=wrap(shop,1.7,1);tower=wrap(tower,2.2,1);shed=wrap(shed,1.2,1);greenhouse=wrap(greenhouse,1.6,0);storefront=wrap(storefront,1.4,1);pension=wrap(pension,1.4,1);hotel=wrap(hotel,2.6,1)
 const tb=tallBuilding;tallBuilding=(x,z,w,d,...a)=>{if(!bsc)markBld(x,z,Math.max(w,d)/2);return tb(x,z,w,d,...a)}}
@@ -825,17 +834,43 @@ const SHOPS=['パン','やおや','さかなや','くすり','ほんや','はな
 const AWN=[0xc8402f,0x2f7d5b,0x2a5f9e,0xe0a12a,0x8a3f8f,0xd06a2a,0x3f8f9a,0xb43a5a]
 let shopN=0
 function storefront(x,z,f,w){
-let d=2.05,h=1.75+rand()*1.05,wall=pick([0xe8e0cf,0xd9cdb6,0xc9b49a,0xefe9dc,0xb9a48a,0xd4d0c4]),aw=AWN[shopN%AWN.length],txt=SHOPS[shopN++%SHOPS.length],fz=z+f*d/2
-startBlock(x,z,1.4,h)
-B(x,h/2,z,w-.08,h,d,wall)
-B(x,h+.06,z,w,.12,d+.12,pick([0x5b5f63,0x6e4e3c,0x44505a]))
-B(x,.42,fz+f*.012,w-.42,.66,.03,glass);B(x,.42,fz+f*.02,.035,.66,.035,0x3b3f42)
-B(x,.06,fz+f*.03,w-.3,.12,.06,0x5b5048)
-B(x,.86,fz+f*.32,w-.06,.05,.68,aw,0,0,-f*.3)
-for(let i=-3;i<=3;i+=2)B(x+i*(w-.1)/8,.865,fz+f*.32,(w-.1)/8,.052,.69,0xf3efe4,0,0,-f*.3)
-sign(txt,x,1.2,fz+f*.02,Math.min(w-.35,1.5),.34,'#'+new T.Color(aw).offsetHSL(0,0,-.12).getHexString(),'#fff',scene,f>0?0:pi)
-if(h>2.2)for(let i of [-1,1])B(x+i*w*.22,1.78,fz+f*.012,w*.28,.42,.03,rand()<.25?glow:glass)
-if(rand()<.5){B(x+(w/2-.3)*(rand()<.5?1:-1),.18,fz+f*.5,.36,.36,.26,pick([0xc9a46a,0x8fb34c,0xd9583c]))}
+// 店舗兼住宅：1階は店（ガラスの店先・シャッター箱・テント・看板）、2階は住まい（窓・手すり・室外機）。屋上と裏側も作る
+let d=2.05,ty=shopN%3,fl=ty===2?3:2,FH=.92,h=.12+fl*FH,wall=pick([0xe8e0cf,0xd9cdb6,0xc9b49a,0xefe9dc,0xb9a48a,0xd4d0c4,0xe3d6c6]),aw=AWN[shopN%AWN.length],txt=SHOPS[shopN++%SHOPS.length],fz=z+f*d/2,bz=z-f*d/2,ink=0x3b3f42
+const WP=ty===1?[PAT.siding,wall]:[PAT.tile,wall],frame=pick([0x3b3f42,0x8e918f,0x6e4e3c])
+startBlock(x,z,1.4,h+.4)
+B(x,.06,z,w,.12,d,0xbdb9ae)
+// 1階（店）：奥にひっこんだ店先。柱・ガラス・入口・幅木
+B(x,.12+FH/2,z-f*.1,w-.1,FH,d-.2,WP)
+for(let k of [-1,1])B(x+k*(w/2-.07),.12+FH/2,fz-f*.06,.12,FH,.14,WP)
+B(x,.5,fz-f*.1,w-.3,.66,.03,winMat('shop'))
+for(let t=-1;t<=1;t+=2/3)B(x+t*(w-.3)/2,.5,fz-f*.085,.025,.66,.03,frame)
+B(x,.84,fz-f*.085,w-.28,.03,.035,frame);B(x,.17,fz-f*.085,w-.28,.05,.04,ink)
+let du=x+(hash2(x,z)<.5?-1:1)*(w/2-.45);B(du,.47,fz-f*.08,.4,.6,.035,0x2c3a40);B(du,.47,fz-f*.075,.02,.6,.04,frame)
+// 商品の棚（店の中）とレジ台
+DETL=true;for(let i=-1;i<=1;i++)B(x+i*(w-.6)/3,.3,fz-f*.45,(w-.6)/3.4,.34,.22,pick([0xc9a46a,0x8fb34c,0xd9583c,0xe8d9a0,0x7aa0c8]));B(x,.72,fz-f*.75,w*.7,.05,.05,0xfff4dc);DETL=false
+// シャッター箱・テント・看板帯
+B(x,.93,fz-f*.04,w-.2,.1,.12,0x8e918f)
+B(x,.88,fz+f*.3,w-.06,.05,.62,aw,0,0,-f*.3)
+for(let i=-3;i<=3;i+=2)B(x+i*(w-.1)/8,.885,fz+f*.3,(w-.1)/8,.052,.63,0xf3efe4,0,0,-f*.3)
+B(x,1.17,fz+f*.02,w-.1,.32,.06,ty===1?0x5a4030:0xf4f0e6)
+sign(txt,x,1.17,fz+f*.055,Math.min(w-.35,1.5),.26,'#'+new T.Color(aw).offsetHSL(0,0,-.12).getHexString(),'#fff',scene,f>0?0:pi)
+// 2階より上（住まい）
+for(let fi=1;fi<fl;fi++){let y0=.12+fi*FH
+B(x,y0+FH/2,z,w-.08,FH,d,WP)
+B(x,y0-.02,fz+f*.005,w-.06,.04,.03,0xbdb9ae)
+let nw=w>1.9?2:1;for(let i=0;i<nw;i++){let u=x+(nw===1?0:(i-.5)*w*.46)
+B(u,y0+.47,fz+f*.012,.62,.5,.03,winMat('home'));B(u,y0+.47,fz+f*.02,.03,.5,.03,frame);B(u,y0+.74,fz+f*.02,.68,.04,.04,frame);B(u,y0+.21,fz+f*.04,.7,.03,.08,0xe8e4da)
+if(ty!==1&&i===0){B(u,y0+.3,fz+f*.15,.74,.03,.03,0x6e7478);for(let t=-.33;t<=.34;t+=.11)B(u+t,y0+.2,fz+f*.15,.015,.2,.015,0x6e7478)}}
+B(x+(w/2-.25)*(hash2(z,x)<.5?1:-1),y0+.12,fz+f*.12,.3,.2,.12,0xe8e8e2)
+// 裏：窓と勝手口
+B(x-w*.2,y0+.5,bz-f*.012,.5,.4,.03,winMat('home'));B(x-w*.2,y0+.28,bz-f*.03,.56,.03,.06,0xe8e4da)}
+B(x+w*.25,.42,bz-f*.012,.34,.6,.03,0x6e5a48);B(x-w*.2,.55,bz-f*.012,.4,.3,.03,winMat('home'));B(x-w*.15,.17,bz-f*.12,.3,.22,.14,0xe8e8e2)
+// 屋根：看板建築の平らな屋根＋立ち上がり、または瓦の下屋つき切妻
+if(ty===1){B(x,h+.02,z,w+.04,.04,d+.06,0x6e7478)
+for(let k of [-1,1])B(x,h+.26,z+k*d*.26,w+.1,.035,d*.56,[PAT.kawara,0x4a5560],0,0,k*.62)
+B(x,h+.47,z,w+.12,.06,.07,0x3f4a54);B(x,1.02,fz+f*.25,w+.06,.03,.5,[PAT.kawara,0x4a5560],0,0,-f*.35)}
+else{B(x,h+.06,z,w+.02,.12,d+.02,0x8e918f);B(x,h+.16,fz-f*.02,w,.18,.04,WP);B(x,h+.16,bz+f*.02,w,.18,.04,WP)
+if(hash2(x*3,z)<.5){B(x+w*.2,h+.3,z-f*.3,.32,.36,.32,0xd6d6d0,0,0,0,disk);B(x-w*.25,h+.2,z,.3,.18,.24,0xe8e8e2)}}
 block=null}
 {
 const SZ=5.6
@@ -1476,7 +1511,7 @@ for(let u=-W/2+3;u<W/2-2;u+=4.6){
 let x=X+u,z=Zr+side*2.9
 if(!separated(ocean,x,z,4.7))continue
 if(rand()<.25)plot(x,z,4.22,3.54,'veg',0)
-else {home(x,z,rand()<.55?1:2);tree(x+1.8,z-side*1.17,.68)}
+else {placeRot=side>0?pi:0;home(x,z,rand()<.55?1:2);tree(x+1.8,z-side*1.17,.68)}
 }
 }
 for(let k=0;k<3;k++){
@@ -1498,14 +1533,12 @@ else tree(x,z,.8+rand())
 }
 
 // 建物と施設（fac.js）：メートルで設計した模型を 1m＝0.235 にして置く。敷地は平らにならし、まわりの地面との差は土台で埋める
-const FM=.235,FAC=makeFac({T,B,box,ball,disk,lump1,coneJ,rand,pick,sign,det:v=>{DETL=v},win:winMat,pat:(k,c)=>[PAT[k],c],...FACM})
-const FACS=[],FACR=[];window.__FACS=FACS
-function facility(kind,x,z,rot=0,opt={}){const [Wm,Dm]=FAC.SIZE[kind],wu=Wm*FM,du=Dm*FM,c=Math.cos(rot),s=Math.sin(rot)
+function facility(kind,x,z,rot=0,opt={}){const [Wm,Dm]=opt.lw?[opt.lw,opt.ld]:FAC.SIZE[kind],wu=Wm*FM,du=Dm*FM,c=Math.cos(rot),s=Math.sin(rot)
 let lo=1e9,hi=-1e9;for(let a=-.5;a<=.5;a+=.25)for(let b=-.5;b<=.5;b+=.25){let g=groundAt(x+a*wu*c+b*du*s,z-a*wu*s+b*du*c);lo=Math.min(lo,g);hi=Math.max(hi,g)}
 const y0=Math.max(hi,SEA+.2)+.012,al=autoLift;autoLift=false
+const prev=bsc;startBlock(x,z,Math.hypot(wu,du)/2,(FAC.SIZE[kind][2]||12)*FM)
 B(x,(y0+lo)/2-.05,z,wu+.02,y0-lo+.1,du+.02,0xb3ad9f,rot)
 for(let a=-.5;a<=.5;a+=1/Math.ceil(wu))for(let b=-.5;b<=.5;b+=1/Math.ceil(du))markBld(x+a*wu*c+b*du*s,z-a*wu*s+b*du*c,.75)
-const prev=bsc;startBlock(x,z,Math.hypot(wu,du)/2,(FAC.SIZE[kind][2]||12)*FM)
 bsc={ox:x,oz:z,k:FM,r:rot,y0,loc:1};let info=FAC[kind](opt)||{};bsc=prev;block=null;autoLift=al
 let fx=x+du/2*s,fz=z+du/2*c;PLACES.push([fx,fz,.5]);FACS.push([kind,x,z,rot,y0]);FACR.push([x,z,wu/2+.4,du/2+.4,c,s]);return info}
 // 大きめの町：碁盤の目の道、通りに面した家、まん中に商店街と事務所（職場）。線路と水はよける
@@ -2111,9 +2144,11 @@ prev=[x,z,g]}}
 layer=L0;NETSTAT.poles=np}
 // 道や路地にかかる森の木はよける
 {const tmp=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0);let hid=0
+// 施設の敷地を地図に塗っておく（木ごとに全部の敷地を調べると遅い）
+const FR=new Uint8Array(FW*FH);for(let [fx,fz,hw,hd,c,s] of FACR){let R=Math.hypot(hw,hd);for(let i=Math.floor(fx-R);i<=Math.ceil(fx+R);i++)for(let j=Math.floor(fz-R);j<=Math.ceil(fz+R);j++){let lx=(i-fx)*c-(j-fz)*s,lz=(i-fx)*s+(j-fz)*c;if(Math.abs(lx)<hw+.5&&Math.abs(lz)<hd+.5){let q=fIdx(i,j);if(q>=0)FR[q]=1}}}
 for(let [o] of FOREST){let a=o.instanceMatrix.array,ch=false;for(let i=0;i<o.count;i++){let x=a[i*16+12],z=a[i*16+14];let hit=false
 for(let dx=-1;dx<=1&&!hit;dx++)for(let dz=-1;dz<=1&&!hit;dz++){let q=fIdx(x+dx*1.1,z+dz*1.1);if(q>=0&&ROADR[q])hit=true}
-for(let [fx,fz,hw,hd,c,s] of FACR){if(hit)break;let lx=(x-fx)*c-(z-fz)*s,lz=(x-fx)*s+(z-fz)*c;if(Math.abs(lx)<hw&&Math.abs(lz)<hd)hit=true}
+if(!hit){let q=fIdx(x,z);if(q>=0&&FR[q])hit=true}
 if(hit){o.setMatrixAt(i,zero);ch=true;hid++}}if(ch)o.instanceMatrix.needsUpdate=true}NETSTAT.treesMoved=hid
 // 町の木も、あとから引いた道にかかるものは植えない
 let tg=0;for(let [x,z,k,b] of TREEBLK){let r=Math.max(.6,k*.75),hit=false;for(let dx=-1;dx<=1&&!hit;dx++)for(let dz=-1;dz<=1&&!hit;dz++){let q=fIdx(x+dx*r,z+dz*r);if(q>=0&&ROADR[q]===1)hit=true}if(hit){b.gone=true;tg++}}NETSTAT.treesGone=tg}
@@ -2235,6 +2270,8 @@ let i0=Math.floor((x-1.6-GX0)/GS),i1=Math.ceil((x+1.6-GX0)/GS),j0=Math.floor((z-
 for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(i<0||j<0||i>=GNX||j>=GNZ)continue;let gx=GX0+i*GS,gz=GZ0+j*GS,d=Math.hypot(gx-x,gz-z);if(d>2.3)continue;let v=lv+Math.max(0,d-1.2)*.5;let g=j*GNX+i;if(v<low[g])low[g]=v}}
 for(let g=0;g<GNX*GNZ;g++)if(low[g]<P[g*3+1]){P[g*3+1]=low[g];n++}
 GROUND_GEO.attributes.position.needsUpdate=true;GROUND_GEO.computeVertexNormals();NETSTAT.groundLowered=n}
+// 取りこわした建物の看板も外す
+for(let [a,b] of SIGNB)if(b.gone&&a.parent)a.parent.remove(a)
 const terrain=[]
 for(let {geo,m,parent,items,layer,det} of batches.values()){
 items=items.filter(it=>!(it[2]&&it[2].gone));if(!items.length)continue

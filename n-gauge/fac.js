@@ -72,11 +72,18 @@ for(let a of [-1.4,1.35])for(let b of [-.78,.78])wheel(a,b,.62)
 det(()=>{for(let b of [-.55,.55]){Q(2.16,.6,b,.04,.14,.3,C.HEAD);Q(-2.16,.62,b,.04,.14,.28,C.TAIL)};Q(-.25,.88,0,.06,.56,1.6,col)})}
 else if(kind==='kei'){col=col??pick([0xf2f2f0,0xe9d8a6,0xb8d4e0,0xd96a6a]);Q(0,.28,0,3.4,.6,1.48,col);Q(-.1,.88,0,2.4,.7,1.4,C.GLASSM);Q(-.1,1.58,0,2.3,.08,1.42,col);for(let a of [-1.1,1.1])for(let b of [-.68,.68])wheel(a,b,.56)}
 else if(kind==='truck'){col=col??0xf2f2f0;Q(2.3,.4,0,1.7,1.7,2,0x2f6aa5);Q(2.95,1.3,0,.1,.7,1.8,C.GLASSM);Q(-.9,.45,0,4.7,2.3,2.1,col);for(let a of [-2.2,-1.3,2.3])for(let b of [-.85,.85])wheel(a,b,.8)}
-else if(kind==='pump'||kind==='ladder'){const R=0xc8241e;Q(3.1,.45,0,1.9,1.9,2.3,R);Q(3.95,1.35,0,.1,.75,2.1,C.GLASSM);Q(2.95,2.35,0,1.3,.14,.9,R);Q(2.95,2.5,0,.8,.12,.3,C.RED)
-Q(-.85,.45,0,5.6,1.55,2.3,R);Q(-.85,.85,0,5.6,.12,2.34,0xf2f2f0);Q(-.85,2,0,5.6,.08,2.3,0xb9bdbf)
+else if(kind==='pump'||kind==='ladder'){const R=0xc8241e,K=0x3a3d40
+// 運転台：大きな前窓・横窓・バンパー・グリル・ライト・ミラー・屋根の赤色灯
+Q(3.1,.45,0,1.9,1.95,2.3,R);Q(4.07,1.72,0,.06,.78,2.08,C.GLASSM);Q(4.08,1.72,0,.07,.78,.06,K);Q(4.1,.5,0,.2,.32,2.36,0x9a9d9a);Q(4.07,.98,0,.05,.38,1.3,K)
+for(let b of [-1,1]){Q(3.35,1.78,b*1.16,1.15,.62,.04,C.GLASSM);Q(4.2,1.7,b*1.28,.08,.42,.08,K);Q(4.1,.98,b*.85,.06,.2,.3,C.HEAD)}
+Q(3.15,2.45,0,.55,.16,1.9,C.RED);det(()=>{for(let b of [-1,1]){Q(2.55,1.2,b*1.16,.03,1.4,.04,0x9e1a16);Q(3.1,.3,b*1.0,1.2,.06,.3,K)}})
+Q(-.85,.45,0,5.6,1.6,2.3,R);Q(-.85,.85,0,5.62,.12,2.34,0xf2f2f0);Q(-.85,2.05,0,5.6,.08,2.3,0xb9bdbf)
+// 後ろの箱：まき上げシャッターの扉・ホースの巻き取り・泥よけ
+det(()=>{for(let b of [-1,1]){for(let a of [-2.9,-1.5,-.1,1.3]){Q(a,1.5,b*1.16,1.3,.95,.03,0xb51f1a);for(let y=1.1;y<1.95;y+=.17)Q(a,y,b*1.175,1.22,.02,.02,0x9e1a16)}for(let a of [-2.1,3.1])Q(a,1.02,b*1.05,1.3,.07,.34,K)}
+Q(-3.66,1.2,0,.06,1.3,2.1,0xb51f1a);Q(-3.7,1.3,0,.1,.5,.5,0xd9dcdc,CYL,Math.PI/2)})
 for(let a of [-2.6,-1.6,3.1])for(let b of [-.95,.95])wheel(a,b,.9)
 if(kind==='ladder'){Q(-.6,2.1,0,1.2,.7,1.2,0xc9cccc,CYL);for(let b of [-.38,.38])Q(.2,2.85,b,7.6,.12,.1,0xd9dcdc);det(()=>{for(let t=-3.4;t<=3.8;t+=.4)Q(.2,2.85,0,.05,.05,.76,0xd9dcdc)})}
-else det(()=>{for(let a of [-2.2,-.8,.6])Q(a,1.15,1.17,1.2,.7,.03,0xb51f1a);Q(-.85,2.1,0,4,.18,.18,0xd9dcdc)})}
+else det(()=>{Q(-.85,2.15,0,4,.18,.18,0xd9dcdc);Q(-2.9,2.2,.6,.5,.3,.5,0x6e7478)})}
 else if(kind==='amb'){Q(0,.4,0,5.2,2.1,1.95,0xf4f4f2);Q(2.2,1.3,0,.9,.7,1.9,C.GLASSM);Q(0,1.05,0,5.24,.18,1.99,0xd8392e);Q(.7,2.5,0,.9,.14,.35,C.RED);for(let a of [-1.6,1.7])for(let b of [-.82,.82])wheel(a,b,.72)}
 else if(kind==='police'){Q(0,.28,0,4.6,.64,1.75,0x1d1f22);Q(0,.62,0,4.62,.3,1.77,0xf4f4f2);Q(-.2,.92,0,2.4,.56,1.6,C.GLASSM);Q(-.2,1.48,0,2.2,.08,1.55,0xf4f4f2);Q(-.2,1.56,0,1.1,.16,.3,C.RED);for(let a of [-1.45,1.45])for(let b of [-.8,.8])wheel(a,b,.64)}}
 function bike(x,z,ry,c=0xf2f2f0){det(()=>{const co=Math.cos(ry),s=Math.sin(ry);for(let k of [-.48,.48])P(x+k*co,0,z-k*s,.62,.62,.04,0x2a2c2e,ry,CYL,Math.PI/2);P(x,.5,z,1,.05,.05,c,ry);P(x+.4*co,.55,z-.4*s,.05,.45,.05,c,ry)})}
@@ -90,16 +97,17 @@ function house(o={}){const st=o.style??pick(['wa','yo','mo','old','hira','yo','m
 const R=(a)=>a[Math.floor(rand()*a.length)]
 let wall=st==='wa'?R([0xeee6d4,0xe9e2d2,0xf1ebdc]):st==='old'?C.pat('siding',R([0x7a5a41,0x6c4e38,0x8a6a4c])):st==='mo'?(rand()<.5?C.pat('panel',R([0xf4f4f2,0x3d4042,0xe6e4de,0x55595c])):R([0xf4f4f2,0x3d4042,0xe6e4de])):st==='san'?C.pat('tile',R([0xd9d4c8,0xf0eee8,0x8c8f8c,0xb7a48a])):rand()<.25?C.pat('brick',R([0xb06a4f,0x9c5c45,0xc48a6a])):C.pat('siding',R([0xf2ead9,0xe8dcc4,0xf4efe6,0xd9e2e4,0xeadfcf,0xc9d6c4]))
 let roofC=C.pat('kawara',st==='wa'||st==='old'||st==='hira'?R([0x4a5560,0x555a5f,0x5f656a,0x3f4a54]):st==='yo'?R([0x9a5a40,0x7b4a38,0x4d6476,0x5d6a53,0xac6b4b]):R([0x3a3d40,0x55595c,0x6c7073]))
-const fl=st==='hira'?1:st==='san'?3:st==='mise'?2:2,FH=2.85,Wd=st==='san'?6.4:st==='hira'?8.6:o.w??(7+rand()*1.3),Dd=st==='hira'?7.4:st==='san'?8.4:7.2+rand()*.8
-const hx=st==='san'?(rand()<.5?-1.2:1.2):(rand()<.5?-.9:.9),hz=-LD/2+Dd/2+1.4,H=.45+fl*FH,front=hz+Dd/2,back=hz-Dd/2,L=hx-Wd/2,Rr=hx+Wd/2
+// 小さい敷地（cmp）：家を敷地のまん中に寄せ、駐車場はつくらない
+const cmp=LD<12,fl=st==='hira'?1:st==='san'?3:st==='mise'?2:2,FH=2.85,Wd=Math.min(st==='san'?6.4:st==='hira'?8.6:o.w??(7+rand()*1.3),cmp?LW-1.8:99),Dd=Math.min(st==='hira'?7.4:st==='san'?8.4:7.2+rand()*.8,cmp?LD-2.8:99)
+const hx=cmp?0:st==='san'?(rand()<.5?-1.2:1.2):(rand()<.5?-.9:.9),hz=-LD/2+Dd/2+(cmp?.8:1.4),H=.45+fl*FH,front=hz+Dd/2,back=hz-Dd/2,L=hx-Wd/2,Rr=hx+Wd/2
 // 敷地：庭・塀・門・アプローチ・駐車場
 P(0,0,0,LW,.05,LD,st==='wa'?0x8fa66a:0x93b06b)
-const parkX=hx>0?-LW/2+1.7:LW/2-1.7
-P(parkX,0,LD/2-3.1,3.2,.07,6,conc);det(()=>{for(let t=-2.4;t<=2.4;t+=1.2)P(parkX,.06,LD/2-3.1+t,3.1,.015,.04,0xb3b0a8)})
+const parkX=cmp?LW/2+1.7:hx>0?-LW/2+1.7:LW/2-1.7
+if(!cmp){P(parkX,0,LD/2-3.1,3.2,.07,6,conc);det(()=>{for(let t=-2.4;t<=2.4;t+=1.2)P(parkX,.06,LD/2-3.1+t,3.1,.015,.04,0xb3b0a8)})}
 let wallC=st==='wa'?0xd8d2c2:R([0xc9c6bd,0xb9b5ab,0xd6d0c4])
 for(let k of [-1,1])fence(k*LW/2-k*.1,-LD/2+.1,k*LW/2-k*.1,LD/2-.1,st==='wa'?1.6:1.1,wallC,{solid:true,cap:st==='wa'?0x3b4550:0xa9aaa5})
 fence(-LW/2+.1,-LD/2+.1,LW/2-.1,-LD/2+.1,st==='wa'?1.6:1.1,wallC,{solid:true,cap:st==='wa'?0x3b4550:0xa9aaa5})
-const gateX=hx,gw=1.3,fz=LD/2-.12
+const gateX=cmp?(rand()<.5?-1.6:1.6):hx,gw=1.3,fz=LD/2-.12
 if(st==='wa'){fence(-LW/2+.1,fz,Math.min(parkX,gateX)-gw/2+(parkX<gateX?-1.7:0)+(parkX<gateX?0:0),fz,1.6,wallC,{solid:true,cap:0x3b4550})
 let a1=parkX<gateX?parkX+1.7:gateX+gw/2,b1=parkX<gateX?gateX-gw/2:parkX-1.7;if(b1-a1>.2)fence(a1,fz,b1,fz,1.6,wallC,{solid:true,cap:0x3b4550})
 let a2=parkX<gateX?gateX+gw/2:parkX+1.7;if(LW/2-.1-a2>.2)fence(a2,fz,LW/2-.1,fz,1.6,wallC,{solid:true,cap:0x3b4550})
@@ -110,8 +118,9 @@ let pc=st==='mo'?0x3d4042:R([0xb7a48a,0xd8d0c0,0x9c8d7a]);for(let k of [-1,1])P(
 det(()=>{let px=gateX+gw/2+.2+(st==='wa'?-.1:0);P(px,.7,fz+.21,.3,.36,.06,0xe8e4da);P(px,1.05,fz+.21,.28,.16,.03,0x8a7a5a);P(px,1.32,fz,.18,.14,.18,C.LAMP)
 for(let t=fz-.8;t>front+.3;t-=.75)P(gateX+(rand()-.5)*.1,0,t,.75,.06,.5,st==='wa'?0x9b958a:0xd5cdbd)})
 // 物置・室外機・庭木・花壇
-P(hx>0?-LW/2+1:LW/2-1,0,-LD/2+.8,1.6,1.9,1,R([0xd9d6cc,0xb8c4c4,0xc9bfa9]));det(()=>P(hx>0?-LW/2+1:LW/2-1,1.9,-LD/2+.8,1.7,.08,1.1,0x6b6f70))
-if(st==='wa'){P(hx<0?LW/2-1.6:-LW/2+1.6,0,-LD/2+1.6,.2,1.2,.2,0x6b4f3a);P(hx<0?LW/2-1.6:-LW/2+1.6,1.2,-LD/2+1.6,2.2,.6,1.6,0x3f6b33,.5,lump1);P(hx<0?LW/2-2:-LW/2+2,1.6,-LD/2+1.9,1.6,.5,1.2,0x456f35,1.2,lump1)
+if(!cmp){P(hx>0?-LW/2+1:LW/2-1,0,-LD/2+.8,1.6,1.9,1,R([0xd9d6cc,0xb8c4c4,0xc9bfa9]));det(()=>P(hx>0?-LW/2+1:LW/2-1,1.9,-LD/2+.8,1.7,.08,1.1,0x6b6f70))}
+if(cmp){let tx=gateX>0?-LW/2+1:LW/2-1;if(st==='wa'){P(tx,0,LD/2-1.1,.16,1,.16,0x6b4f3a);P(tx,1,LD/2-1.1,1.4,.6,1.2,0x3f6b33,.5,lump1)}else tree(tx,LD/2-1.1,2.4+rand())}
+else if(st==='wa'){P(hx<0?LW/2-1.6:-LW/2+1.6,0,-LD/2+1.6,.2,1.2,.2,0x6b4f3a);P(hx<0?LW/2-1.6:-LW/2+1.6,1.2,-LD/2+1.6,2.2,.6,1.6,0x3f6b33,.5,lump1);P(hx<0?LW/2-2:-LW/2+2,1.6,-LD/2+1.9,1.6,.5,1.2,0x456f35,1.2,lump1)
 det(()=>{for(let i=0;i<5;i++)P(hx<0?LW/2-1.2-rand()*2.5:-LW/2+1.2+rand()*2.5,0,front+.6+rand()*1.2,.5,.3,.4,0x9b968a,rand()*3,lump1)})}
 else{tree(hx<0?LW/2-1.3:-LW/2+1.3,-LD/2+1.6,3.2+rand()*1.2);det(()=>{P(hx,0,front+1.2,Wd*.7,.25,.6,0x8a6a4c);for(let i=0;i<6;i++)P(hx-Wd*.33+i*Wd*.13,.25,front+1.2,.18,.18,.18,pick([0xd94f6a,0xf2c230,0xf4f0f2,0xa25bc8,0x5b8ad9]),0,ball)})}
 // 本体
@@ -151,8 +160,8 @@ for(let k of [-1,1]){win('x',k,hx+k*Wd/2,hz+Dd*.18,y,.85,1,{fc:fcol,kind:kz,kosh
 win('z',-1,back,hx-Wd*.25,y,1.5,1.1,{fc:fcol,kind:kz});win('z',-1,back,hx+Wd*.28,y+.35,.6,.6,{fc:fcol,kind:kz})}
 acUnit(hx+(hx>0?Wd/2+.35:-Wd/2-.35),0,hz+1,Math.PI/2);acUnit(hx-Wd*.1,0,back-.3)
 det(()=>{P(hx+(hx>0?Wd/2+.12:-Wd/2-.12),.8,hz-1.5,.08,.5,.35,0xe2e2dc);P(hx+(hx>0?Wd/2+.12:-Wd/2-.12),1.4,hz-1.5,.06,.4,.3,0x9a9d9a)})
-if(rand()<.7&&st!=='san')vehicle(parkX,LD/2-3.3,Math.PI/2,rand()<.35?'kei':'car')
-if(st==='mo'&&rand()<.6){for(let a of [-1,1])for(let b of [-1,1])P(parkX+a*1.45,0,LD/2-3.1+b*2.6,.1,2.3,.1,0x9a9d9a);P(parkX,2.3,LD/2-3.1,3.3,.12,6,0xc9ced0)}
+if(!cmp&&rand()<.7&&st!=='san')vehicle(parkX,LD/2-3.3,Math.PI/2,rand()<.35?'kei':'car')
+if(!cmp&&st==='mo'&&rand()<.6){for(let a of [-1,1])for(let b of [-1,1])P(parkX+a*1.45,0,LD/2-3.1+b*2.6,.1,2.3,.1,0x9a9d9a);P(parkX,2.3,LD/2-3.1,3.3,.12,6,0xc9ced0)}
 if(rand()<.5)bike(hx+(hx>0?-Wd/2-.6:Wd/2+.6),front+.4,Math.PI/2,pick([0xd94f4f,0x3a6aa5,0xf2f2f0]))
 return {h:top+2}}
 // ② マンション
@@ -328,7 +337,7 @@ P(0,0,bz,BW+.1,.35,BD+.1,0xa9a59a);P(0,.35,bz,BW,5.2,BD,wall);P(0,5.55,bz,BW+.2,
 gable(0,bz,BW,BD,5.85,2.2,roof,{ov:.9,rz:true,wall:0xe8e4da});P(0,8.4,bz+BD/2+.5,.6,.9,.3,0xe8e4da)
 P(0,.35,front+.02,3.4,2.6,.1,C.win('shop'));for(let k of [-1,1])P(k*1.75,.35,front+.02,.14,2.6,.16,0x3d3a36)
 det(()=>{P(0,.35,bz+1.5,3.4,1.05,.7,0x8a6a4a);P(0,1.4,bz+1.5,3.5,.06,.8,0xd9d0c0);P(-1,1.46,bz+1.5,.4,.3,.3,0x2a2f33)})
-P(0,3.1,front+.8,4.2,.14,1.6,roof);P(0,3.5,front+.12,1.5,.45,.06,0x1d2a4a);sign('交番',0,3.72,front+.16,1.4,.38,'#1d2a4a','#ffffff')
+P(0,3.1,front+.8,4.2,.14,1.6,roof);P(0,3.32,front+.12,2.9,.8,.08,0x1d2a4a);sign('交番',0,3.72,front+.17,2.6,.68,'#1d2a4a','#ffffff')
 P(0,4.4,front+.25,.34,.34,.34,C.RED,0,ball);det(()=>P(0,4.2,front+.08,.1,.3,.3,0x3d3a36))
 win('x',1,BW/2,bz,1.4,1.6,1.3,{fc:0x3d3a36,kind:'office'});win('x',-1,-BW/2,bz,1.4,1.6,1.3,{fc:0x3d3a36,kind:'office'});win('z',-1,back,0,3.6,1.4,1,{fc:0x3d3a36,kind:'office'});door('z',-1,back,1.8,.9,2.1,0x6e5a48)
 win('z',1,front,0,6.35,1.1,1,{fc:0x3d3a36,kind:'office'});for(let k of [-1,1])win('z',1,front,k*2.4,3.9,1.2,1,{fc:0x3d3a36,kind:'office'})
