@@ -60,6 +60,17 @@ let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));a.position.set(x,y,z);a.rotation.y=rot;parent.add(a)
 }
 home=scaled(home,.63);shop=scaled(shop,.75);tower=scaled(tower,.75);shed=scaled(shed,.8);greenhouse=scaled(greenhouse,.8);storefront=scaled(storefront,.72)
+// 道路と建物の地図（1マス＝1）。道路網・路地・バスの道さがしに使う
+const FX0=-330,FZ0=-330,FW=800,FH=545,ROADR=new Uint8Array(FW*FH),ROADH=new Float32Array(FW*FH).fill(NaN),BLD=new Uint8Array(FW*FH),HW=new Uint8Array(FW*FH),PLACES=[]
+function fIdx(x,z){let i=Math.round(x-FX0),j=Math.round(z-FZ0);return i<0||j<0||i>=FW||j>=FH?-1:j*FW+i}
+function markSeg(a,b,w,y=null,v=1){let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L*2)),r=w/2
+for(let k=0;k<=n;k++){let t=k/n,x=a[0]+dx*t,z=a[1]+dz*t,yy=y===null?NaN:Array.isArray(y)?y[0]+(y[1]-y[0])*t:y
+for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r+.3)continue;let q=fIdx(i,j);if(q<0)continue;if(ROADR[q]!==1){ROADR[q]=v;ROADH[q]=yy}else if(isNaN(ROADH[q]))ROADH[q]=yy;else if(HW[q]&&!isNaN(yy)&&ROADH[q]-yy>1.2){HW[q]=0;ROADH[q]=yy}}}}
+function markRect(x,z,w,d,y=null){if(w>d)markSeg([x-w/2+d/2,z],[x+w/2-d/2,z],d,y);else markSeg([x,z-d/2+w/2],[x,z+d/2-w/2],w,y)}
+function markBld(x,z,r){for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r)continue;let q=fIdx(i,j);if(q>=0)BLD[q]=1}}
+{const wrap=(f,r,dest)=>(x,z,...a)=>{if(!bsc){markBld(x,z,r);if(dest)PLACES.push([x,z,r])}return f(x,z,...a)}
+home=wrap(home,1.1,1);shop=wrap(shop,1.7,1);tower=wrap(tower,2.2,1);shed=wrap(shed,1.2,1);greenhouse=wrap(greenhouse,1.6,0);storefront=wrap(storefront,1.4,1)
+const tb=tallBuilding;tallBuilding=(x,z,w,d,...a)=>{if(!bsc)markBld(x,z,Math.max(w,d)/2);return tb(x,z,w,d,...a)}}
 const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-1.5],[-33,6],[-28,11.1]]
 const ramp=t=>t<0?0:t>1?1:t*t*(3-2*t)
 // Interchangeable track sections. End tangents and elevations are shared.
@@ -123,14 +134,14 @@ arr.push(nodes.at(-1));let lens=[0];for(let k=1;k<arr.length;k++)lens.push(N+=ar
 function pos(s){let a=0,b=arr.length-1;while(b-a>1){let c=(a+b)>>1;if(lens[c]<s)a=c;else b=c}return arr[a].clone().lerp(arr[b],Math.max(0,Math.min(1,(s-lens[a])/(lens[b]-lens[a]))))}
 return {N,pos,marks:marks.map(i=>lens[i])}}
 const dirOf=(sec,s)=>sec.pos(s+.05).sub(sec.pos(s-.05))
-const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[4]
-const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[340,-74],[280,-72],[200,-70],[130,-64],[90,-60],[66,-59.5],[-14,-59.5],[-30,-62],[-44,-69.5],[-56,-82],[-61,-91]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
-{const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[10])+(hJ-2.8)*grade(u,m[12],tail.N-.5)}
+const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[7],CDZ=-150
+const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[345,-92],[305,-122],[255,-152],[195,-180],[135,-200],[92,-208],[66,-209.5],[-14,-209.5],[-36,-210.5],[-62,-203.5],[-84,-182],[-94,-156]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
+{const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[11])+(hJ-2.8)*grade(u,m[13]+4,tail.N-.5)}
 const ocean={N:M20+tail.N,pos:s=>s<M20?oceanOld.pos(s):tail.pos(s-M20),height:s=>s<M20?oceanOld.height(s):tail.height(s-M20),marks:[...oceanOld.marks.slice(0,21),...tail.marks.slice(1).map(m=>m+M20)]}
 const alpineB={N:alpine.N-ALP_OFF,pos:s=>alpine.pos(s+ALP_OFF),height:s=>alpine.height(s+ALP_OFF),marks:alpine.marks.filter(m=>m>=ALP_OFF-1e-6).map(m=>m-ALP_OFF)}
 const EMPTY={N:0,pos:()=>new V(),height:()=>0,marks:[0]}
 // 新中央駅（在来線）：新幹線の駅の南、大通りの上の高架
-const NC_U=(()=>{let lo=tail.marks[11],hi=tail.marks[12];for(let i=0;i<40;i++){let m=(lo+hi)/2;if(tail.pos(m).x>26)lo=m;else hi=m}return (lo+hi)/2})()
+const NC_U=(()=>{let lo=tail.marks[12],hi=tail.marks[13];for(let i=0;i<40;i++){let m=(lo+hi)/2;if(tail.pos(m).x>26)lo=m;else hi=m}return (lo+hi)/2})()
 let A3=0,NC=0
 let L,C,H,A,P,Q,O,locs,jumps,parts,starts,active=0,desired=12
 const wrap=s=>(s%L+L)%L,signed=s=>wrap(s+L/2)-L/2
@@ -142,7 +153,7 @@ let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[7]-2
 if(id===12){A=NaN;O=NaN}
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']].filter(l=>l[0]===l[0])
 window.railStops=id===12?[H]:[H,A]
-if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
+if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM)}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
@@ -166,11 +177,11 @@ function ridged(x,z){let s=0,a=.6,f=1,w=1;for(let k=0;k<5;k++){let n=1-Math.abs(
 function rectSD(x,z,[x0,x1,z0,z1]){let dx=Math.max(x0-x,0,x-x1),dz=Math.max(z0-z,0,z-z1);return dx||dz?Math.hypot(dx,dz):-Math.min(x-x0,x1-x,z-z0,z1-z)}
 const ARCH=[[47,59,41,25],[92,97,32,47],[119,144,46,31],[170,148,56,25],[231,146,54,35],[294,135,37,27],[353,125,52,41],[399,82,40,32],[351,45,52,37],[285,36,45,28],[228,30,45,31],[173,26,47,38],[121,20,55,30],[76,16,33,22]]
 // 図鑑版：南に新幹線の通る大きな街（新中央）。SZ=新幹線の中心線、SY=レール面の高さ、SX=新幹線駅の中心
-const CITY=[-24,66,-100,-42],SZ=-51,SY=6.4,SX=26
+const CITY=[-24,66,-100+CDZ,-42+CDZ],SZ=-51+CDZ,SY=6.4,SX=26
 const CORE=[-64,68,-42.5,21.5],ISLANDS=[[24,66,22,37],...ARCH.map(([X,Z,W,D])=>[X-W/2,X+W/2,Z-D/2,Z+D/2])]
 const plateau=(x,z)=>10.2*ss(-66,-150,x)*ss(30,8,z)
 // 平らにする場所（畑・小屋・小川）
-const FLATS=[[-224,-187,-106,-54],[-173,-88,-50,-22],[-125,-111,-71,-61],[-161,-147,-128,-118],[-208,-194,-25,-15],[-117,-103,-4,6]].map(r=>[...r,plateau((r[0]+r[1])/2,(r[2]+r[3])/2)])
+const FLATS=[[-224,-187,-106,-40],[-173,-88,-50,-22],[-125,-111,-71,-61],[-161,-147,-128,-118],[-208,-194,-25,-15],[-117,-103,-4,6]].map(r=>[...r,plateau((r[0]+r[1])/2,(r[2]+r[3])/2)])
 // 小島と、大回りの内側の大きな島
 const ISLETS=[[280,80,74,17,17]]
 for(let k=0;k<90&&ISLETS.length<20;k++){let x=30+hash2(k,7)*395,z=52+hash2(k,11)*150,r=6+hash2(k,13)*11
@@ -211,11 +222,12 @@ let dFlat=Math.min(dCore,dIsl,dCity,...FLATS.map(R=>rectSD(x,z,R)))
 if(isLand){
 let a=6+52*ss(-166,-210,z)*ss(-20,-60,x)+46*ss(-234,-270,x)+34*ss(-48,-110,z)*ss(-70,-40,x)+24*ss(-46,-95,z)*ss(60,90,x)+10*ss(0,20,z)*ss(-64,-90,x)
 let inner=Math.hypot((x+145)/72,(z+78)/70);if(inner<1)a*=.25+.75*inner*inner
+let pf=.05+.95*ss(.78,1.25,Math.hypot((x-35)/90,(z+70-CDZ)/64));a*=pf
 let mx=x+40*(fbm(x/110,z/110+9)-.5),mz=z+40*(fbm(x/110+9,z/110)-.5),m=a*Math.pow(.62*ridged(mx/96,mz/96)+.38*fbm(mx/38,mz/38),1.5)*1.25
 if(x<-20&&dCore>0&&dCity>0){
 // 山あいの谷：線路は谷底を縫って上り、両側に山の壁。深緑峡の手前で谷が開ける
 let open=ss(12,40,Math.hypot(x+126,z+162)),Tv=Math.max(0,tr[2]-.32)*(1-ss(35,90,dT))
-let wall=(6+2*fbm(x/17,z/17))*ss(3.5,13,dT)*(1-.45*ss(30,70,dT))*(.25+.75*open)
+let wall=(6+2*fbm(x/17,z/17))*ss(3.5,13,dT)*(1-.45*ss(30,70,dT))*(.25+.75*open)*pf
 H=-.03+Math.max(plateau(x,z),Tv)+hill+(wall+m*ss(5,22,dT)*(.4+.6*open))*ss(1,26,dFlat)}
 else H=-.03+plateau(x,z)+hill+m*ss(3,34,dT)*ss(1,26,dFlat)}
 // 平らな場所にそろえる
@@ -238,9 +250,10 @@ if(fl===0&&isLand&&dCore>2&&dCity>3)H=Math.max(H,lo)
 if(fl===0&&T>.3)for(let [X,Z,W,D] of ARCH)if(X!==170&&x>X-W/2&&x<X+W/2)for(let sd of [-1,1])if(Math.abs(z-(Z+sd*(D/2-6)))<1.6)H=Math.min(H,-.03)}
 // 川（町の川、南の山から流れてくる）
 let w=0
-{let cx=12+(z<-100?5*Math.sin((z+100)/34):0),dx=Math.abs(x-cx)
-if(z<24&&z>-100&&dx<3.8){H=Math.min(H,-1.25)}
-if(z<=-98){let F=-.85+Math.max(0,-102-z)*.022,V=F+Math.max(0,dx-3.4)*1.05;if(V<H){H=V;if(dx<3.6)w=1}}}
+{let cx=12+(z<-100+CDZ?5*Math.sin((z+100-CDZ)/34):z<-44&&z>-42+CDZ?4*Math.sin((z+44)/13)*ss(-44,-52,z)*ss(-42+CDZ,-50+CDZ,z):0),dx=Math.abs(x-cx)
+if((z<24&&z>-44||z<-40+CDZ&&z>-100+CDZ)&&dx<3.8){H=Math.min(H,-1.25)}
+else if(z<=-44&&z>=-40+CDZ){let V=-.85+Math.max(0,dx-3.4)*.9;if(V<H){H=V;if(dx<3.6)w=1}}
+if(z<=-98+CDZ){let F=-.85+Math.max(0,-102+CDZ-z)*.022,V=F+Math.max(0,dx-3.4)*1.05;if(V<H){H=V;if(dx<3.6)w=1}}}
 // 深緑峡：高原の水が南の山あいへ流れ落ちる谷
 if(z<-112&&x>-190&&x<-70){
 let cx=-126+(z<-178?10*Math.sin((z+178)/32):0),dx=Math.abs(x-cx),F=z>-160?1+3*ss(-160,-124,z):1-Math.max(0,-150-z)*.004
@@ -645,6 +658,7 @@ B(xx,.51,zz,.31,.53,.29,amber)
 // The road climbs gradually from the river to a hillside beyond the tracks.
 function roadY(x){return .12+3.66*grade(x,-13,37)}
 for(let j=-13;j<59;j++){
+markSeg([j,0],[j+1,0],3.44,[roadY(j),roadY(j+1)]);for(let i=j;i<=j+1;i++)for(let k=-2;k<=2;k++){let q=fIdx(i,k);if(q>=0&&roadY(i)>.35)HW[q]=1}
 let h=(roadY(j)+roadY(j+1))*.5,rot=Math.atan(roadY(j+1)-roadY(j))
 B(j+.5,h-.14,0,1.013,.28,3.44,asphalt,0,rot)
 for(let k of [-1,1]){
@@ -668,6 +682,7 @@ const ROADS=[
 [[16,-28.6],[16,-37.3],1.5],[[30.05,-28.6],[30.05,-37.3],1.75],[[16,-37.3],[30.05,-37.3],1.8]]
 const ROAD_C=0x50575d,WALK_C=0xc3bfb3
 for(let [a,b,w] of ROADS){
+markSeg(a,b,w,.08)
 let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2
 B(mx,.03,mz,L+w,.1,w,ROAD_C,ry)
 if(w>=2.3)for(let t=1.8;t<L-1.8;t+=1.3)B(a[0]+ux*t,.083,a[1]+uz*t,.6,.012,.06,white,ry)
@@ -677,14 +692,14 @@ for(let e of [0,1])if(L>7){let t=e?L-1.75:1.75;for(let i=-3;i<=3;i++){let o=i*w/
 const RAMP=(()=>{const p=[];for(let t=0;t<=1;t+=.1)p.push([58+3.5*Math.sin(t*pi/2),-4+4*Math.cos(t*pi/2)]);let x0=p.at(-1)[0];for(let z=-5;z>=-28.6;z-=1)p.push([x0,z])
 let s=0;return p.map((q,i)=>{if(i)s+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);return [q[0],q[1],3.9-3.78*ss(4,25,s)]})})()
 function ribbon(pts,w,rails){
-for(let i=0;i<pts.length-1;i++){let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),ry=-Math.atan2(z2-z1,x2-x1),rz=Math.atan2(y2-y1,L),mx=(x1+x2)/2,mz=(z1+z2)/2,my=(y1+y2)/2,nx=-(z2-z1)/L,nz=(x2-x1)/L,g=groundAt(mx,mz)
-B(mx,my-.05,mz,L+.06,.18,w,ROAD_C,ry,rz)
+for(let i=0;i<pts.length-1;i++){markSeg(pts[i],pts[i+1],w,[pts[i][2],pts[i+1][2]]);let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),ry=-Math.atan2(z2-z1,x2-x1),rz=Math.atan2(y2-y1,L),mx=(x1+x2)/2,mz=(z1+z2)/2,my=(y1+y2)/2,nx=-(z2-z1)/L,nz=(x2-x1)/L,g=groundAt(mx,mz)
+B(mx,my-.05,mz,L+.06+(rails?0:w*.32),.18,w,ROAD_C,ry,rz)
 if(i%2)B(mx,my+.045,mz,L*.55,.012,.06,white,ry,rz)
 for(let k of [-1,1])B(mx+nx*(w/2-.12)*k,my+.043,mz+nz*(w/2-.12)*k,L,.012,.045,white,ry,rz)
 let high=my-g>.7
 if(rails||high)for(let k of [-1,1]){B(mx+nx*(w/2+.05)*k,my+.2,mz+nz*(w/2+.05)*k,L+.02,.05,.05,0xdedcd3,ry,rz);if(i%2===0)B(x1+nx*(w/2+.05)*k,y1+.1,z1+nz*(w/2+.05)*k,.06,.28,.06,0x8d8d88)}
 if(high&&i%5===0){B(mx,(my+g)/2-.15,mz,.5,my-g,.9,0x9a9890,ry);B(mx,my-.2,mz,.6,.22,w-.2,0x9a9890,ry)}}}
-ribbon(RAMP,3.44,true)
+ribbon(RAMP,3.44,true);for(let [x,z,y] of RAMP)if(y>.35)for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++){let q=fIdx(x+i,z+k);if(q>=0&&ROADR[q])HW[q]=1}
 ribbon(OUTROAD,2.3,false)
 for(let i=8;i<OUTROAD.length-8;i+=7){let [x,z,y,b]=OUTROAD[i],[x2,z2]=OUTROAD[i+1],L=Math.hypot(x2-x,z2-z),nx=-(z2-z)/L,nz=(x2-x)/L
 if(b)continue;let k=(i/7)%2?1:-1,px=x+nx*1.65*k,pz=z+nz*1.65*k
@@ -732,9 +747,9 @@ B(5.2,.42,SZ-.75,.4,.84,.28,0xd93a2a);B(5.2,.5,SZ-.6,.3,.5,.02,0xf2f0e6)
 // 大通りの歩道
 for(let k of [-1,1])B(-14.2,.07,k*2.1,18.6,.12,.5,WALK_C)
 // ===== 図鑑版：新中央（ビル街）と新幹線 =====
-const AV=[-43.5,-59.5,-75,-90],STX=[-20,-6,6.5,17.5,31,45,61.5],CITY_ROADS=[]
+const AV=[-43.5,-59.5,-75,-90].map(z=>z+CDZ),STX=[-20,-6,6.5,17.5,31,45,61.5],CITY_ROADS=[]
 {
-const road=(a,b,w)=>{CITY_ROADS.push([a,b,w]);let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2
+const road=(a,b,w)=>{CITY_ROADS.push([a,b,w]);markSeg(a,b,w,.08);let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2
 B(mx,.03,mz,L+w,.1,w,ROAD_C,ry)
 for(let t=1.8;t<L-1.8;t+=1.3)B(a[0]+ux*t,.083,a[1]+uz*t,.6,.012,.06,white,ry)
 for(let k of [-1,1]){let o=w/2+.4;B(mx+nx*o*k,.07,mz+nz*o*k,Math.max(.1,L-w-.2),.12,.8,WALK_C,ry);B(mx+nx*(w/2+.03)*k,.1,mz+nz*(w/2+.03)*k,Math.max(.1,L-w-.2),.1,.06,0x9d998e,ry)}
@@ -742,10 +757,8 @@ for(let e of [0,1])for(let i=-3;i<=3;i++){let t=e?L-w/2-.9:w/2+.9,o=i*w/8;B(a[0]
 for(let t=3;t<L-2;t+=7)for(let k of [-1,1]){let o=w/2+.72;B(a[0]+ux*t+nx*o*k,.8,a[1]+uz*t+nz*o*k,.05,1.6,.05,0x5b6266);B(a[0]+ux*t+nx*(o-.25)*k,1.58,a[1]+uz*t+nz*(o-.25)*k,.5,.05,.12,0x5b6266);B(a[0]+ux*t+nx*(o-.45)*k,1.54,a[1]+uz*t+nz*(o-.45)*k,.18,.05,.1,glow)}
 // 運河を越えるところは橋
 if(Math.abs(dz)<.01&&Math.min(a[0],b[0])<8&&Math.max(a[0],b[0])>16){B(12,-.2,mz,8,.4,w+.6,0x8d8f8a);for(let k of [-1,1])B(12,.32,mz+k*(w/2+.25),8,.3,.08,0xdedcd3)}}
-for(let z of AV)road([STX[0],z],[STX.at(-1),z],z===-43.5?3.6:3.2)
+for(let z of AV)road([STX[0],z],[STX.at(-1),z],z===AV[0]?3.6:3.2)
 for(let x of STX)road([x,AV[0]],[x,AV.at(-1)],x===STX[0]||x===STX.at(-1)?3.2:2.6)
-road([61.5,-28.6],[61.5,AV[0]],3.2)
-road([-8.68,-37.3],[-8.68,AV[0]],1.7);road([30.05,-37.3],[30.05,AV[0]],1.75)
 }
 // 高層ビル：ガラスの胴体に各階のスパンドレル（窓の帯）
 function tallBuilding(x,z,w,d,n,st){
@@ -763,7 +776,7 @@ if(n>17){B(x,top+.3,z,Math.min(tw,td)*.6,.04,Math.min(tw,td)*.6,0x41705c,0,0,0,d
 if(n>22)B(x-tw*.25,top+1.4,z+td*.25,.06,2.4,.06,0xd23a2a)
 block=null}
 // 街区にビルを建てる（新幹線の駅に近いほど高い）。高架の下は低い店、駅前はあける
-{const xs=STX,zs=[...AV,-99]
+{const xs=STX,zs=[...AV,-99+CDZ]
 for(let a=0;a<xs.length-1;a++)for(let b=0;b<zs.length-1;b++){
 if(xs[a]===6.5)continue
 let x0=xs[a]+(a?1.75:1.9),x1=xs[a+1]-1.75,z1=zs[b]-(b?1.95:2.1),z0=zs[b+1]+(b+1<AV.length?1.95:0),D=z1-z0
@@ -838,20 +851,21 @@ const out=OUTROAD.map(([x,z,y])=>[x,z,y+.12])
 route([[CX,0],[-17,0],[-17,-18.55],[CX,-18.55],[CX,0]],.5,3)
 route([[-17,-9.97],[25,-9.97],[25,-18.55],[-17,-18.55],[-17,-9.97]],.48,3.2)
 route([[CX,-9.97],[CX,17.4],[-13.5,17.4],[CX,17.4],[CX,-9.97],[-17,-9.97],[-17,-18.55],[CX,-18.55],[CX,-9.97]],.5,2.8)
-route([...mainRoad(1),...rampR(1),[61.5,-43.5],[61.5,-90],[-20,-90],[-20,-43.5],[61.5,-43.5],[61.5,-28.6],...rampR(-1),...mainRoad(-1)],.62,4.2)
+route([...mainRoad(1),...rampR(1),[16.25,-28.6],[61.5,-28.6],...rampR(-1),...mainRoad(-1)],.62,4.2)
 route([[-8.68,-28.6],[-8.68,-37.3],[4.99,-37.3],[4.99,-28.6],[-8.68,-28.6]],.45,2.6)
 route([[16,-28.6],[16,-37.3],[30.05,-37.3],[30.05,-28.6],[16,-28.6]],.42,2.6)
 route([[-17,-3.01],[6.5,-3.01],[6.5,-9.97],[-17,-9.97],[-17,-3.01]],.36,2.2)
 // 新中央の街の中をまわる車
 for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[-6,-59.5],[45,-59.5],[45,-75],[-6,-75],[-6,-59.5]],[[6.5,-43.5],[6.5,-90],[17.5,-90],[17.5,-43.5],[6.5,-43.5]],
 [[-20,-75],[61.5,-75],[61.5,-90],[-20,-90],[-20,-75]],[[31,-43.5],[31,-90],[45,-90],[45,-43.5],[31,-43.5]],[[-20,-59.5],[-6,-59.5],[-6,-90],[-20,-90],[-20,-59.5]],[[17.5,-59.5],[61.5,-59.5],[61.5,-75],[17.5,-75],[17.5,-59.5]],
-[[61.5,-43.5],[-20,-43.5],[-20,-90],[61.5,-90],[61.5,-43.5]],[[45,-59.5],[-20,-59.5],[-20,-75],[45,-75],[45,-59.5]]])route(L,.55,3.4)
+[[61.5,-43.5],[-20,-43.5],[-20,-90],[61.5,-90],[61.5,-43.5]],[[45,-59.5],[-20,-59.5],[-20,-75],[45,-75],[45,-59.5]]])route(L.map(([x,z])=>[x,z+CDZ]),.55,3.4)
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
 {const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
 vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
-const NV=vehicles.length,vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
+let NV,vBody,vCab,vTyre
+function initVehicles(){NV=vehicles.length;vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
 vehicles.forEach((c,i)=>vBody.setColorAt(i,new T.Color(c.col)))
-for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
+for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}}
 // ===== 歩く人 =====
 const walks=[]
 for(let [a,b,w] of ROADS){if(w<1.8)continue;let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<6)continue;let nx=-dz/L,nz=dx/L,o=w/2+.28
@@ -875,12 +889,15 @@ function life(now){
 if(SOFT)return
 let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now
 const gate=gateState.f>.01
+const tmid=wrap(x/10-5.1),tps=[];for(let k=-10;k<=10;k++)tps.push(track(tmid+k*2.4));const xsOn=XS.filter(o=>tps.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5))
 const pos=vehicles.map(c=>{let r=c.r,a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
 vehicles.forEach((c,i)=>{
 let [x,y,z,hx,hz,pt]=pos[i],block=false
 for(let j=0;j<NV&&!block;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx);if(ah>0&&ah<(c.len+vehicles[j].len)/2+.75&&lat<.5&&Math.abs(q[1]-y)<.9&&q[3]*hx+q[4]*hz>-.2)block=true}
 if(block){c.wait+=dt;if(c.wait>3.5){block=false;if(c.wait>4.5)c.wait=0}}else c.wait=0
 let target=block?0:c.r.speed
+for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs(rx*hz-rz*hx)<1.6)target=Math.min(target,Math.max(0,(ah-2.6)*1.4))}
+if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
 c.v+=Math.max(-6*dt,Math.min(2.2*dt,target-c.v));c.s=(c.s+c.v*dt)%c.r.L
 let ry=-Math.atan2(hz,hx)
@@ -1119,6 +1136,7 @@ for(let x of [-45,-43])for(let z of [-24.6,-22.6])tree(x,z,.77+rand()*.3)
 for(let i=0;i<10;i++)tree(18+i*.85,8.96,.42+rand()*.36)
 // Edge of town: small station shopping street, local bus and pavements
 function street(x,z,w,d){
+if(!bsc)markRect(x,z,w,d,autoLift?null:.09)
 B(x,.013,z,w,.148,d,0x626969)
 if(w>d){for(let i=-w/2+1;i<w/2-.35;i+=1.85)B(x+i,.094,z,.82,.014,.043,white)}
 else for(let i=-d/2+1;i<d/2-.4;i+=1.85)B(x,.094,z+i,.045,.014,.82,white)
@@ -1258,7 +1276,7 @@ B(x,-.61,z,w,1.12,d,col)
 layer=4
 const arch=ARCH
 for(let [X,Z,W,D] of arch){
-if(X!==170){
+if(X!==170&&X!==353&&X!==399){
 for(let side of [-1,1]){
 let Zr=Z+side*(D/2-6)
 islandRoad(X-W/2+.7,X+W/2-.3,Zr)
@@ -1280,12 +1298,35 @@ B(u+1.53,1.17,z+4,.06,1.63,.06,0x3d4847)
 }}
 for(let j=0;j<48;j++){
 let x=X+(rand()-.5)*W,z=Z+(rand()-.5)*D
-if(X===170||Math.abs(z-Z)>D*.22)continue
+if(X===170||X===353||X===399||Math.abs(z-Z)>D*.22)continue
 if(separated(ocean,x,z,4.5)){
 if(j%5===0)shed(x,z,.8)
 else tree(x,z,.8+rand())
 }}
 }
+
+// 大きめの町：碁盤の目の道、通りに面した家、まん中に商店街と事務所（職場）。線路と水はよける
+function bigTown(x0,x1,z0,z1,o={}){
+const bx=o.bx||9,bz=o.bz||8.5,dens=o.p??1,near=TS.filter(([x,z])=>x>x0-6&&x<x1+6&&z>z0-6&&z<z1+6),ex=o.ex||[]
+const ok=(x,z,r=0)=>{let g=groundAt(x,z);if(g<SEA+.45||GW[Math.round((z-GZ0)/GS)*GNX+Math.round((x-GX0)/GS)])return false;for(let [tx,tz] of near)if((tx-x)**2+(tz-z)**2<(3.2+r)**2)return false;for(let [ex0,ex1,ez0,ez1] of ex)if(x>ex0-r&&x<ex1+r&&z>ez0-r&&z<ez1+r)return false;return true}
+const free=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let q=fIdx(x+i*r,z+j*r);if(q<0||BLD[q])return false}let c=fIdx(x,z);return c>=0&&!ROADR[c]}
+let al=autoLift;autoLift=true;let gx=[],gz=[],n={home:0,shop:0,office:0}
+for(let x=x0;x<=x1+.01;x+=bx)gx.push(x);for(let z=z0;z<=z1+.01;z+=bz)gz.push(z)
+const run=(fix,a0,a1,horiz,w)=>{let cur=null,segs=[];for(let t=a0;t<=a1+.01;t+=.5){let x=horiz?t:fix,z=horiz?fix:t,good=ok(x,z,.4);if(good){if(!cur)cur=[t,t];cur[1]=t}else if(cur){segs.push(cur);cur=null}}if(cur)segs.push(cur)
+for(let [a,b] of segs)if(b-a>=3)horiz?street((a+b)/2,fix,b-a+w,w):street(fix,(a+b)/2,w,b-a+w)}
+const cxm=(x0+x1)/2,czm=(z0+z1)/2
+for(let z of gz)run(z,x0,x1,true,Math.abs(z-czm)<bz*.6?2.1:1.5)
+for(let x of gx)run(x,z0,z1,false,1.5)
+for(let i=0;i<gx.length-1;i++)for(let j=0;j<gz.length-1;j++){let ax=gx[i]+1.75,bxx=gx[i+1]-1.75
+for(let [zz,f,rot] of [[gz[j]+1.95,-1,pi],[gz[j+1]-1.95,1,0]]){for(let x=ax+1.05;x<=bxx-1.05+.01;x+=2.35){
+if(!ok(x,zz,.9)||!free(x,zz,.65))continue
+if(hash2(x*1.7+3,zz*2.3)>dens){if(hash2(x,zz*5)<.5)tree(x,zz,.7+hash2(zz,x)*.4);continue}
+let dc=Math.hypot((x-cxm)/(x1-x0),(zz-czm)/(z1-z0))
+if(o.shops&&dc<.3&&n.shop<o.shops&&hash2(x*3,zz*7)<.8){storefront(x,zz,f,2.5);n.shop++}
+else if(o.office&&dc<.42&&n.office<o.office&&hash2(x*5,zz*3)<.45){tower(x,zz,2.1,1.9,3+Math.floor(hash2(x,zz)*4),Math.floor(hash2(zz,x)*4));n.office++}
+else if(o.apt&&hash2(x*7,zz)<o.apt){tower(x,zz,1.9,1.7,2+Math.floor(hash2(x*2,zz)*3),Math.floor(hash2(zz,x*3)*2));n.office++}
+else{placeRot=rot;home(x,zz,hash2(x,zz*3)<.6?2:1);n.home++}}}}
+autoLift=al;return n}
 // 島の町の道：途中で線路を横切るところは踏切にする（道は切らない）
 function islandRoad(x0,x1,z){
 let segs=[],cur=null
@@ -1304,6 +1345,19 @@ function separated(path,x,z,r){
 for(let j=0;j<path.N;j+=1.5){let p=path.pos(j);if((p.x-x)**2+(p.z-z)**2<r*r)return false}
 return true
 }
+layer=4
+{const ES=starts[1]+M20+10,ep=track(ES),SI=starts[1]+bayM+ISLE[0],sp=track(SI)
+const stEx=(p)=>[p.x-6,p.x+6,p.z-11,p.z+11]
+window.__towns={shiomi:bigTown(331,377,108,143,{shops:10,office:4,ex:[[sp.x-11,sp.x+11,sp.z-6,sp.z+6]]}),higashi:bigTown(381,417,68,96,{shops:7,office:2,ex:[stEx(ep)]})}}
+layer=0
+{const sh=[SHIN_W-2,500,SZ-5.5,SZ+5.5],cy=[CITY[0]-2,CITY[1]+2,CITY[2]-2,CITY[3]+2],ex=[sh,cy],T={}
+const ring=([
+['east1',[70,108,-176,-124],{p:.95,apt:.35,shops:4}],['west1',[-54,-28,-174,-128],{p:.9,apt:.3,shops:3}],
+['south1',[-20,64,-118,-98],{p:.9,apt:.25,shops:4}],['north1',[-20,64,-206,-184],{p:.9,apt:.3}],
+['east2',[112,140,-170,-128],{p:.6}],['south2',[-14,56,-94,-80],{p:.55}],['north2',[-14,56,-222,-210],{p:.5}],
+['east3',[146,166,-160,-136],{p:.35}],['south3',[2,40,-76,-68],{p:.3}]]).map(([n,[a,b,c,d],o])=>[n,[a,b,c+CDZ+80,d+CDZ+80],o])
+for(let [nm,[a,b,c,d],o] of ring)T[nm]=bigTown(a,b,c,d,{...o,ex})
+window.__towns=Object.assign(window.__towns||{},{suburbs:T})}
 for(let i=0;i<1240;i++)B(rand()*410,SEA+.012,rand()*180,.55+rand()*2,.022,.092,0x7ec3ca)
 for(let [X,Z] of [[20,62],[143,163],[210,99],[122,55],[61,43],[189,118]]){
 B(X,-.28,Z,4.9,1.36,1.6,0xe8dfc8,0,0,0,ball);B(X,.47,Z,1.9,.8,1.28,0xeff5ef);B(X,.64,Z,1.98,.27,1.32,glass)
@@ -1327,7 +1381,7 @@ beam(q,r,.145,0xb34328);beam(q.clone().setY(q.y+1.43),r.clone().setY(r.y+1.43),.
 beam(q,r.clone().setY(r.y+1.43),.101,0xc64f32);beam(q,q.clone().setY(q.y+1.43),.089,0xbe4229)
 }}
 layer=8;autoLift=true
-for(let j=47;j<alpine.N-85;j+=1.65){
+for(let j=ALP_OFF+4;j<alpine.N-85;j+=1.65){
 let p=alpine.pos(j),q=alpine.pos(j+.1).sub(p).normalize(),k=(rand()<.5?1:-1)*(5.5+rand()*10)
 let X=p.x+k*q.z,Z=p.z-k*q.x
 if(Math.abs(j-gorge)<21||Math.abs(j-pineM)<20)continue
@@ -1339,6 +1393,7 @@ street(-221,-80,1.96,48)
 for(let i=0;i<35;i++){let X=-171+i*2.3;B(X,.028,-43+Math.sin(i*.23)*6,3.43,.13,6.22,0x589ca9)}
 for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i,Z,.96);tree(X+4*i,Z+3,1.3)}}
+window.__towns=Object.assign(window.__towns||{},{shirakaba:bigTown(-216,-190,-70,-44,{shops:8,office:2})})
 autoLift=false
 // 深緑峡：谷底の川の白波・岩、高原から落ちる滝、上路アーチ橋
 for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*4.4,y=groundAt(x,z)
@@ -1402,7 +1457,7 @@ B(q.x,p.y+2.63,q.z,.64,.096,.16,white,a)
 }}
 // 図鑑版：青海岬と中央ビルのあいだが長いので、島の町に駅を2つ足す
 layer=4
-for(let [o,name,col] of [[ISLE[0],'汐 見 島',0x2f7f6a],[ISLE[1],'み な と 町',0x9a5a2a]]){let m=starts[1]+bayM+o,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,name,col,4)
+for(let [o,name,col] of [[ISLE[0],'汐 見 島',0x2f7f6a],[M20+10-bayM,'東 浜',0x3a6ea5],[ISLE[1],'み な と 町',0x9a5a2a]]){let m=starts[1]+bayM+o,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,name,col,4)
 for(let k of [-1,1])for(let i=8.55;i<15.3;i+=.5){
 let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
 B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
@@ -1416,7 +1471,7 @@ if(Math.abs(i%3)<.01){let c=q.clone().addScaledVector(n,.75*k);B(c.x,p.y+1.25,c.
 for(let i of [-8,0,8]){let p=track(NC+i),q=p.clone().addScaledVector(new V(Math.sin(yaw(NC+i)),0,Math.cos(yaw(NC+i))),1.86*k);sign('新 中 央',q.x-sg.position.x,p.y+1.55,q.z-sg.position.z,1.6,.4,'#1c3f6e','#fff',sg,k>0?0:pi)}}
 layer=L0}
 // みなと町は町の駅：駅舎と駅前広場（汐見島は小さな駅のまま）
-if(o===ISLE[1]){let nx2=Math.sin(yaw(m)),nz2=Math.cos(yaw(m)),bx=c.x-nx2*4.3,bz=c.z-nz2*4.3,g=new T.Group();g.position.set(bx,c.y-.26,bz);g.rotation.y=yaw(m);scene.add(g)
+if(o===ISLE[1]||o===M20+10-bayM){let nx2=Math.sin(yaw(m)),nz2=Math.cos(yaw(m)),bx=c.x-nx2*4.3,bz=c.z-nz2*4.3,g=new T.Group();g.position.set(bx,c.y-.26,bz);g.rotation.y=yaw(m);scene.add(g)
 let b=(x,y,z,w,h,d,col)=>B(x,y,z,w,h,d,col,0,0,0,box,g)
 b(0,.7,0,7,1.6,2.4,0xe8e0cf);b(0,1.6,0,7.6,.2,2.9,0x6e3f2a);b(0,1.95,0,4,.6,1.6,0xe8e0cf);b(0,2.3,0,4.4,.14,2,0x6e3f2a)
 for(let i=-3;i<=3;i+=1.5)b(i,.6,-1.22,1,.9,.04,glass)
@@ -1488,6 +1543,187 @@ tallBuilding(x,z,W*2-.2,W*2-.2,Math.round(6+rand()*16),Math.floor(rand()*7));mar
 for(let [items,m0,x,z,hx,hz] of soft)if(placed.some(([a,b])=>Math.abs(a-x)<H+hx-.05&&Math.abs(b-z)<H+hz-.05)){let i=items.indexOf(m0);if(i<0)i=items.findIndex(t=>t[0]===m0);if(i>=0)items.splice(i,1)}
 
 }
+// ===== 図鑑版：道路網（ばらばらの道を橋・踏切でつなぐ）、すべての家から道への路地、バスとバス停 =====
+const XS=[],NETSTAT={}
+{const t0=performance.now(),NG=GNX*GNZ,FN=FW*FH,INF=1e30
+// 小さな二分ヒープ
+const heap=()=>{let k=[],v=[];return {push(key,val){k.push(key);v.push(val);let i=k.length-1;while(i){let p=(i-1)>>1;if(k[p]<=k[i])break;[k[p],k[i]]=[k[i],k[p]];[v[p],v[i]]=[v[i],v[p]];i=p}},
+pop(){let r=v[0],lk=k.pop(),lv=v.pop();if(k.length){k[0]=lk;v[0]=lv;let i=0;for(;;){let a=2*i+1,b=a+1,m=i;if(a<k.length&&k[a]<k[m])m=a;if(b<k.length&&k[b]<k[m])m=b;if(m===i)break;[k[m],k[i]]=[k[i],k[m]];[v[m],v[i]]=[v[i],v[m]];i=m}}return r},
+key(){return k[0]},get size(){return k.length}}}
+// 線路（粗い格子）：高さと、どの路線の線路か
+const RY=new Float32Array(NG).fill(-99),RM=new Int8Array(NG).fill(-1)
+for(let [sec,m] of [[beach,0],[east,0],[north,0],[west,0],[coast,1],[hills,2],[ocean,4],[alpineB,8]])for(let s=0;s<sec.N;s+=.5){let p=sec.pos(s),y=.26+sec.height(s),ci=Math.round((p.x-GX0)/GS),cj=Math.round((p.z-GZ0)/GS)
+for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){if(i<0||j<0||i>=GNX||j>=GNZ)continue;if(Math.hypot(GX0+i*GS-p.x,GZ0+j*GS-p.z)>GS*.5+1.1)continue;let q=j*GNX+i;if(y>RY[q])RY[q]=y;RM[q]=RM[q]<0?m:RM[q]===0||m===0?0:RM[q]}}
+const gC=q=>GH[q],wC=q=>GW[q]>0||GH[q]<SEA+.25
+// 線路を渡れるか：高架の下・トンネルの上は自由、地面と同じ高さなら踏切、築堤や切り通しは通れない
+const railKind=q=>{if(RY[q]<-90)return 0;let gap=RY[q]-.26-GH[q];if(gap<-1.3||gap>2.1)return 0;if(Math.abs(gap)<.5)return 1;return 2}
+// 道路の塊（細かい格子）。つながるまで最大3回くりかえす
+const LV=new Uint8Array(FN),lab=new Int32Array(FN),fg=(i,j)=>groundAt(FX0+i,FZ0+j),seedOK=q=>{if(LV[q])return true;if(HW[q])return false;let i=q%FW,j=(q/FW)|0;return isNaN(ROADH[q])||ROADH[q]-fg(i,j)<.6}
+let roadLen=0,bridgeLen=0;NETSTAT.rounds=[]
+for(let round=0;round<4;round++){lab.fill(-1)
+let nc=0,sizes=[];const FARC=new Set()
+for(let q=0;q<FN;q++){if(ROADR[q]!==1||lab[q]>=0||!seedOK(q))continue;let st=[q];lab[q]=nc;let n=0
+while(st.length){let c=st.pop();n++;let i=c%FW,j=(c/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let a=i+di,b=j+dj;if(a<0||b<0||a>=FW||b>=FH)continue;let e=b*FW+a;if(ROADR[e]===1&&lab[e]<0&&seedOK(e)){lab[e]=nc;st.push(e)}}}
+sizes.push(n);nc++}
+const nc0=nc
+// 道から遠い家や物置は、そのまわりを行き先として道路網に入れる（農道ができる）
+const farP=[];for(let [x,z,r] of PLACES){let f=true;for(let di=-9;di<=9&&f;di++)for(let dj=-9;dj<=9&&f;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&ROADR[q]===1&&seedOK(q))f=false}if(f)farP.push([x,z,r])}
+for(let [x,z,r] of round?[]:farP){let q=-1;for(let a=0;a<16&&q<0;a++){let an=a/16*2*pi,c=fIdx(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2));if(c>=0&&!BLD[c]&&groundAt(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2))>SEA+.3)q=c}if(q<0)continue
+let near=-1;for(let di=-1;di<=1&&near<0;di++)for(let dj=-1;dj<=1&&near<0;dj++){let e=fIdx(FX0+q%FW+di*GS,FZ0+((q/FW)|0)+dj*GS);if(e>=0&&lab[e]>=nc0)near=lab[e]}
+if(near>=0)continue;lab[q]=nc;sizes.push(99);FARC.add(nc);nc++}
+NETSTAT.farPlaces=farP.length
+// 粗い格子に写す
+const cl=new Int32Array(NG).fill(-1),cb=new Uint8Array(NG)
+for(let q=0;q<FN;q++){let i=q%FW,j=(q/FW)|0,ci=Math.round((FX0+i-GX0)/GS),cj=Math.round((FZ0+j-GZ0)/GS);if(ci<0||cj<0||ci>=GNX||cj>=GNZ)continue;let c=cj*GNX+ci
+if(lab[q]>=0&&sizes[lab[q]]>=6&&cl[c]<0)cl[c]=lab[q];if(BLD[q]||HW[q])cb[c]=1}
+// 町どうしをつなぐ：すべての道から同時に広げて、出会ったところを候補にする
+const dist=new Float64Array(NG).fill(INF),src=new Int32Array(NG).fill(-1),par=new Int32Array(NG).fill(-1),H=heap()
+for(let q=0;q<NG;q++)if(cl[q]>=0){dist[q]=0;src[q]=cl[q];H.push(0,q)}
+const cost=(q,n,d)=>{let wq=wC(q),wn=wC(n)
+if(cl[n]>=0)return !wq&&Math.abs(GH[n]-GH[q])/d>.4?INF:d*.4
+let k=railKind(n);if(k===2)return INF
+let c
+if(wn){if(!wq&&Math.abs(GH[q]-.45)/d>.36)return INF;c=d*3.4}
+else{let hq=wq?.45:GH[q],sl=Math.abs(GH[n]-hq)/d;if(sl>.36)return INF;c=d*(1+22*Math.max(0,sl-.05)+(GW[n]?2:0))}
+if(cb[n])c+=d*30
+if(k===1)c+=24
+if(GD[n]<3&&!wn)c+=d*1.5
+return c}
+const cand=new Map(),NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+while(H.size){let dq=H.key(),q=H.pop();if(dq>dist[q])continue;if(dq>900)break;let i=q%GNX,j=(q/GNX)|0
+for(let [di,dj] of NB){let a=i+di,b=j+dj;if(a<1||b<1||a>=GNX-1||b>=GNZ-1)continue;let n=b*GNX+a,d=GS*(di&&dj?1.414:1)
+if(src[n]>=0&&src[n]!==src[q]){let c=cost(q,n,d);if(c<INF){let A=Math.min(src[q],src[n]),Bn=Math.max(src[q],src[n]),key=A*100000+Bn,tot=dist[q]+c+dist[n];let o=cand.get(key);if(!o||o[0]>tot)cand.set(key,[tot,q,n,A,Bn])}}
+let c=cost(q,n,d);if(c>=INF)continue;let nd=dq+c;if(nd<dist[n]){dist[n]=nd;src[n]=src[q];par[n]=q;H.push(nd,n)}}}
+const uf=[...Array(nc).keys()],find=a=>{while(uf[a]!==a)a=uf[a]=uf[uf[a]];return a}
+const links=[];for(let e of [...cand.values()].sort((a,b)=>a[0]-b[0])){let a=find(e[3]),b=find(e[4]);if(a===b)continue;uf[a]=b;links.push(e)}
+NETSTAT.rounds.push(sizes.filter(s=>s>=6).length+'塊/'+links.length+'本');{let roots=new Map();for(let k=0;k<nc;k++){if(sizes[k]<6)continue;let r=find(k);roots.set(r,(roots.get(r)||0)+1)}NETSTAT.groups=[...roots.values()];{let big=[...roots.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0],o=[];for(let q=0;q<FN&&o.length<6;q+=97)if(lab[q]>=0&&sizes[lab[q]]>=6&&find(lab[q])!==big)o.push([FX0+q%FW,FZ0+((q/FW)|0)]);NETSTAT.lone=o}}
+// 道を描く：曲がりをなめらかにして、地面に沿わせ、水の上は橋
+const drawLink=cells=>{if(cells.length<2)return
+let pts=cells.map(c=>[GX0+(c%GNX)*GS,GZ0+((c/GNX)|0)*GS])
+{const rdp=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,mi=0,md=0;for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L;if(d>md){md=d;mi=k}}return md<eps?[a,b]:[...rdp(P.slice(0,mi+1),eps).slice(0,-1),...rdp(P.slice(mi),eps)]}
+if(pts.length>6){let keep=rdp(pts.slice(2,-2),.9);pts=[pts[0],pts[1],...keep,pts.at(-2),pts.at(-1)]}}
+for(let it=0;it<4;it++){let o=[pts[0]];for(let k=0;k<pts.length-1;k++){let [a,b]=[pts[k],pts[k+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts.at(-1));pts=o}
+let D=[pts[0]];for(let k=1;k<pts.length;k++){let a=D.at(-1),b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.9&&k<pts.length-1)continue;let n2=Math.ceil(L/1.2);for(let t=1;t<=n2;t++)D.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}
+let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),Y=D.map((p,k)=>W[k]?.48:G[k]+.08)
+for(let it=0;it<6;it++)for(let k=1;k<D.length-1;k++){let m=(Y[k-1]+Y[k]*2+Y[k+1])/4;Y[k]=Math.max(G[k]+.06,W[k]?Math.max(m,.42):m)}
+// 道路の両端は、つながる道の高さにそろえる
+let P3=D.map((p,k)=>[p[0],p[1],Y[k]])
+ribbon(P3,1.85,false)
+for(let k=0;k<D.length-1;k++){roadLen+=Math.hypot(D[k+1][0]-D[k][0],D[k+1][1]-D[k][1]);if(W[k])bridgeLen+=1.2;markSeg(D[k],D[k+1],1.85,[Y[k],Y[k+1]]);{let a=D[k],b=D[k+1];for(let t=0;t<=4;t++){let px=a[0]+(b[0]-a[0])*t/4,pz=a[1]+(b[1]-a[1])*t/4;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){let q=fIdx(px+di,pz+dj);if(q>=0&&ROADR[q]===1)LV[q]=1}}}}
+// 踏切
+let run=null;for(let k=0;k<=D.length;k++){let on=false;if(k<D.length){let ci=Math.round((D[k][0]-GX0)/GS),cj=Math.round((D[k][1]-GZ0)/GS),c=cj*GNX+ci;on=railKind(c)===1}
+if(on){if(!run)run=[k,k];run[1]=k}else if(run){let m=(run[0]+run[1])>>1,[x,z]=D[m],a=D[Math.max(0,m-1)],b=D[Math.min(D.length-1,m+1)],ry=-Math.atan2(b[1]-a[1],b[0]-a[0])
+let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),c=cj*GNX+ci,ty=RY[c],L0=layer;layer=Math.max(0,RM[c])
+B(x,ty-.17,z,2.6,.14,1.9,0x8f8a7c,ry)
+let ux=Math.cos(-ry),uz=Math.sin(-ry);for(let s1 of [-1,1])for(let s2 of [-1,1]){let px=x+ux*2.1*s1-uz*1.05*s2,pz=z+uz*2.1*s1+ux*1.05*s2,py=groundAt(px,pz)
+B(px,py+.45,pz,.07,.9,.07,0x222222);B(px,py+.86,pz,.55,.08,.03,0xf1c232,ry+pi/2,.6);B(px,py+.86,pz,.55,.08,.03,0xf1c232,ry+pi/2,-.6);B(px,py+.68,pz,.16,.16,.05,0xd3382c,ry+pi/2,0,0,disk)}
+layer=L0;XS.push({x,z});run=null}}}
+for(let [tot,q,n] of links){let A=[],Bq=[];for(let c=q;c>=0;c=par[c])A.push(c);for(let c=n;c>=0;c=par[c])Bq.push(c);drawLink([...A.reverse(),...Bq])}
+if(links.length===0){
+// 町と町の近道：道のりがまっすぐの距離よりずっと長いところは、新しい道（橋）で結ぶ
+const rc=new Uint8Array(NG);for(let q=0;q<FN;q++)if(ROADR[q]===1&&seedOK(q)){let ci=Math.round((FX0+q%FW-GX0)/GS),cj=Math.round((FZ0+((q/FW)|0)-GZ0)/GS);if(ci>=0&&cj>=0&&ci<GNX&&cj<GNZ)rc[cj*GNX+ci]=1}
+const cellOf=(x,z)=>{let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS);for(let r=0;r<14;r++){let b=-1,bd=1e9;for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;let c=(cj+dj)*GNX+ci+di;if(c>=0&&c<NG&&rc[c]){let d=Math.hypot(di,dj);if(d<bd){bd=d;b=c}}}if(b>=0)return b}return -1}
+const search=(a,b,cf)=>{let d=new Map([[a,0]]),pr=new Map(),h=heap();h.push(0,a);while(h.size){let dq=h.key(),q=h.pop();if(dq>d.get(q))continue;if(q===b)break;let i=q%GNX,j=(q/GNX)|0
+for(let [di,dj] of NB){let a2=i+di,b2=j+dj;if(a2<1||b2<1||a2>=GNX-1||b2>=GNZ-1)continue;let n=b2*GNX+a2,c=cf(q,n,GS*(di&&dj?1.414:1));if(c>=INF)continue;let nd=dq+c;if(nd<(d.get(n)??INF)){d.set(n,nd);pr.set(n,q);h.push(nd,n)}}}
+if(!pr.has(b))return null;let out=[];for(let c=b;c!==undefined;c=pr.get(c))out.push(c);return {cost:d.get(b),cells:out.reverse()}}
+const P={};{setup(0);P['中央ビル']=track(A);setup(12);let nm=['海浜','青海岬','汐見島','東浜','みなと町','新中央','白樺高原'];window.railStops.forEach((s,i)=>P[nm[i]]=track(s))}
+const pairs=[['海浜','青海岬'],['青海岬','汐見島'],['汐見島','東浜'],['東浜','みなと町'],['みなと町','新中央'],['新中央','中央ビル'],['中央ビル','海浜'],['新中央','白樺高原'],['白樺高原','海浜'],['海浜','汐見島']]
+NETSTAT.short=[]
+for(let [a,b] of pairs){let ca=cellOf(P[a].x,P[a].z),cb2=cellOf(P[b].x,P[b].z);if(ca<0||cb2<0)continue
+let eu=Math.hypot(P[a].x-P[b].x,P[a].z-P[b].z),net=search(ca,cb2,(q,n,d)=>rc[n]?d:INF)
+if(net&&net.cost<eu*1.4+20){NETSTAT.short.push(a+'-'+b+' ok '+Math.round(net.cost/eu*100)/100);continue}
+let sp=search(ca,cb2,(q,n,d)=>{if(rc[n])return d*.75;let c=cost(q,n,d);if(c>=INF)return INF;return wC(n)?d*2.2:c})
+if(!sp){NETSTAT.short.push(a+'-'+b+' 道なし');continue}
+let runs=[],cur=null;sp.cells.forEach((c,k)=>{if(!rc[c]){if(!cur)cur=[Math.max(0,k-1),k];cur[1]=Math.min(sp.cells.length-1,k+1)}else if(cur){runs.push(cur);cur=null}});if(cur)runs.push(cur)
+let built=0;for(let [r0,r1] of runs){let cs=sp.cells.slice(r0,r1+1);drawLink(cs);for(let c of cs)rc[c]=1;built+=cs.length*GS}
+NETSTAT.short.push(a+'-'+b+' '+(net?Math.round(net.cost/eu*100)/100:'x')+'→新しい道'+built)}
+break}}
+// 仕上げ：わずかにとぎれた所は、いちばん近い本線の道へ短い道でつなぐ
+{const cc=new Int32Array(FN).fill(-1);let n=0,sz=[]
+for(let q=0;q<FN;q++){if(ROADR[q]!==1||cc[q]>=0)continue;let st=[q];cc[q]=n;let c=0;while(st.length){let e=st.pop();c++;let i=e%FW,j=(e/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let f=(j+dj)*FW+i+di;if(f>=0&&f<FN&&ROADR[f]===1&&cc[f]<0){cc[f]=n;st.push(f)}}}sz.push(c);n++}
+let main=sz.indexOf(Math.max(...sz)),fixed=0
+for(let k=0;k<n;k++){if(k===main||sz[k]<6)continue;let best=null
+for(let q=0;q<FN;q++){if(cc[q]!==k)continue;let i=q%FW,j=(q/FW)|0;for(let dj=-10;dj<=10;dj++)for(let di=-10;di<=10;di++){let f=(j+dj)*FW+i+di;if(f<0||f>=FN||cc[f]!==main)continue;let d=Math.hypot(di,dj);if(!best||d<best[0])best=[d,q,f]}}
+if(!best)continue;let [d,q,f]=best,a=[FX0+q%FW,FZ0+((q/FW)|0)],b=[FX0+f%FW,FZ0+((f/FW)|0)],ya=ROADH[q],yb=ROADH[f]
+ya=isNaN(ya)?Math.max(.08,groundAt(...a)+.08):ya;yb=isNaN(yb)?Math.max(.08,groundAt(...b)+.08):yb
+ribbon([[...a,ya],[...b,yb]],1.85,false);markSeg(a,b,1.85,[ya,yb]);for(let t=0;t<=8;t++){let e=fIdx(a[0]+(b[0]-a[0])*t/8,a[1]+(b[1]-a[1])*t/8);if(e>=0){cc[e]=main;LV[e]=1}}
+for(let q=0;q<FN;q++)if(cc[q]===k)cc[q]=main;fixed++}
+NETSTAT.gapFixed=fixed}
+NETSTAT.roadLen=Math.round(roadLen);NETSTAT.bridge=Math.round(bridgeLen);NETSTAT.crossings=XS.length
+// すべての家・店・駅から道へ：道から広げて、いちばん近い道へ路地（あぜ道）をつなぐ
+const fd=new Float64Array(FN).fill(INF),fp=new Int32Array(FN).fill(-1),FHp=heap()
+for(let q=0;q<FN;q++)if(ROADR[q]===1&&seedOK(q)){fd[q]=0;FHp.push(0,q)}
+const fcost=(q,n,d)=>{if(ROADR[n]===1&&seedOK(n))return d*.3;if(BLD[n])return INF
+let i=n%FW,j=(n/FW)|0,x=FX0+i,z=FZ0+j,g=groundAt(x,z);if(g<SEA+.2)return INF
+let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),k=railKind(cj*GNX+ci);if(k===2)return INF
+let gq=groundAt(FX0+q%FW,FZ0+((q/FW)|0)),sl=Math.abs(g-gq)/d;if(sl>.7)return INF
+return d*(1+2.5*sl)+(k===1?30:0)+(ROADR[n]===2?-.3*d:0)}
+const NB8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]]
+while(FHp.size){let dq=FHp.key(),q=FHp.pop();if(dq>fd[q])continue;if(dq>60)break;let i=q%FW,j=(q/FW)|0
+for(let [di,dj,d] of NB8){let a=i+di,b=j+dj;if(a<1||b<1||a>=FW-1||b>=FH-1)continue;let n=b*FW+a,c=fcost(q,n,d);if(c>=INF)continue;let nd=dq+c;if(nd<fd[n]){fd[n]=nd;fp[n]=q;FHp.push(nd,n)}}}
+const used=new Uint8Array(FN);let alleyLen=0,ok=0,near=0,miss=[]
+const dests=PLACES.slice()
+for(let id of [0,3,12]){setup(id);for(let s of window.railStops){let p=track(s),a=yaw(s);for(let k of [-1,1])dests.push([p.x+Math.sin(a)*3.4*k,p.z+Math.cos(a)*3.4*k,.6,1])}}
+setup(12)
+for(let [x,z,r,st] of dests){let best=-1,bd=INF
+for(let a=0;a<24;a++){let an=a/24*2*pi,rr=r+.9;let q=fIdx(x+Math.cos(an)*rr,z+Math.sin(an)*rr);if(q>=0&&fd[q]<bd){bd=fd[q];best=q}}
+if(best<0||bd>=INF){if(!st)miss.push([Math.round(x),Math.round(z)]);continue}
+if(bd<1.2){near++;ok++;continue}
+let chain=[];for(let c=best;c>=0&&!(ROADR[c]===1&&seedOK(c));c=fp[c]){chain.push(c);if(used[c])break}
+ok++;let k0=0
+for(let k=0;k<chain.length;k++){let c=chain[k],nx=k+1<chain.length?chain[k+1]:fp[c];if(nx<0)break
+let x1=FX0+c%FW,z1=FZ0+((c/FW)|0),x2=FX0+nx%FW,z2=FZ0+((nx/FW)|0),y1=groundAt(x1,z1),y2=groundAt(x2,z2),L=Math.hypot(x2-x1,z2-z1)
+if(!used[c]){used[c]=1;ROADR[c]=ROADR[c]||2;alleyLen+=L
+let farm=GF[Math.round((z1-GZ0)/GS)*GNX+Math.round((x1-GX0)/GS)]>8
+B((x1+x2)/2,(y1+y2)/2+.03,(z1+z2)/2,L+.36,.05,farm?.62:.72,farm?0xb7a985:0x9c9a92,-Math.atan2(z2-z1,x2-x1),Math.atan2(y2-y1,L))}
+if(used[nx]&&k+1<chain.length)break}}
+NETSTAT.places=dests.length;NETSTAT.reached=ok;NETSTAT.nearRoad=near;NETSTAT.alley=Math.round(alleyLen);NETSTAT.miss=miss.length;NETSTAT.missAt=miss.slice(0,12)
+// 道や路地にかかる森の木はよける
+{const tmp=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0);let hid=0
+for(let [o] of FOREST){let a=o.instanceMatrix.array,ch=false;for(let i=0;i<o.count;i++){let x=a[i*16+12],z=a[i*16+14];let hit=false
+for(let dx=-1;dx<=1&&!hit;dx++)for(let dz=-1;dz<=1&&!hit;dz++){let q=fIdx(x+dx*1.1,z+dz*1.1);if(q>=0&&ROADR[q])hit=true}
+if(hit){o.setMatrixAt(i,zero);ch=true;hid++}}if(ch)o.instanceMatrix.needsUpdate=true}NETSTAT.treesMoved=hid}
+// ===== バス：駅と駅を道路でむすぶ。バス停で止まる =====
+const roadOnly=new Uint8Array(FN);for(let q=0;q<FN;q++)roadOnly[q]=ROADR[q]===1
+const depth=new Uint8Array(FN);{let fr=[];for(let q=0;q<FN;q++)if(roadOnly[q]){let i=q%FW,j=(q/FW)|0;if(!roadOnly[q-1]||!roadOnly[q+1]||!roadOnly[q-FW]||!roadOnly[q+FW]){depth[q]=1;fr.push(q)}}
+for(let lv=2;lv<6&&fr.length;lv++){let nx=[];for(let q of fr)for(let e of [q-1,q+1,q-FW,q+FW])if(roadOnly[e]&&!depth[e]){depth[e]=lv;nx.push(e)}fr=nx}}
+const ry=q=>{let v=ROADH[q];return isNaN(v)?Math.max(.08,groundAt(FX0+q%FW,FZ0+((q/FW)|0))+.07):v+.05}
+const nearestRoad=(x,z)=>{let b=-1,bd=INF;for(let r=0;r<30&&b<0;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;let q=fIdx(x+di,z+dj);if(q>=0&&roadOnly[q]&&seedOK(q)){let d=Math.hypot(di,dj);if(d<bd){bd=d;b=q}}}return b}
+const roadPath=(a,b)=>{let d=new Map([[a,0]]),pr=new Map(),h=heap();h.push(0,a)
+while(h.size){let dq=h.key(),q=h.pop();if(dq>d.get(q))continue;if(q===b)break;let i=q%FW,j=(q/FW)|0
+for(let [di,dj,dd] of NB8){let n=(j+dj)*FW+i+di;if(!roadOnly[n])continue;{let dy=Math.abs(ry(n)-ry(q));if(dy>1.5||HW[n]!==HW[q]&&dy>.3)continue}let nd=dq+dd*(1+3/(depth[n]||1));if(nd<(d.get(n)??INF)){d.set(n,nd);pr.set(n,q);h.push(nd,n)}}}
+if(!pr.has(b))return null;let out=[];for(let c=b;c!==undefined;c=pr.get(c))out.push(c);return out.reverse()}
+const simplify=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,mi=0,md=0
+for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L+Math.abs(P[k][2]-(a[2]+(b[2]-a[2])*k/(P.length-1)))*3;if(d>md){md=d;mi=k}}
+if(md<eps)return [a,b];return [...simplify(P.slice(0,mi+1),eps).slice(0,-1),...simplify(P.slice(mi),eps)]}
+const STN={}
+{setup(0);STN['中央ビル駅']=track(A);setup(12);let nm=['海浜駅','青海岬駅','汐見島駅','東浜駅','みなと町駅','新中央駅','白樺高原駅'];window.railStops.forEach((s,i)=>STN[nm[i]]=track(s))}
+NETSTAT.stn=Object.fromEntries(Object.entries(STN).map(([k,p])=>{let q=nearestRoad(p.x,p.z);return [k,q<0?'none':Math.round(Math.hypot(FX0+q%FW-p.x,FZ0+((q/FW)|0)-p.z))]}))
+const LINES=[['島めぐりバス',['新中央駅','中央ビル駅','海浜駅','青海岬駅','汐見島駅','東浜駅','みなと町駅'],0x2f8f6f,4],['高原バス',['新中央駅','白樺高原駅'],0xe6a52e,2]]
+NETSTAT.bus=[]
+for(let [name,stops,col,nbus] of LINES){let cells=[stops.map(s=>nearestRoad(STN[s].x,STN[s].z))][0];if(cells.some(c=>c<0)){NETSTAT.bus.push(name+':駅の近くに道なし');continue}
+let path=[],stopIdx=[0],okL=true;for(let k=0;k<cells.length-1;k++){let p=roadPath(cells[k],cells[k+1]);if(!p){okL=false;NETSTAT.bus.push(name+':'+stops[k]+'→'+stops[k+1]+' 道がつながらない');break}path.push(...(k?p.slice(1):p));stopIdx.push(path.length-1)}
+if(!okL)continue
+let P=path.map(q=>[FX0+q%FW,FZ0+((q/FW)|0),ry(q)])
+// 行きと帰り。バス停の位置（行き）を印にして単純化
+let segs=[];for(let k=0;k<stopIdx.length-1;k++)segs.push(simplify(P.slice(stopIdx[k],stopIdx[k+1]+1),.45))
+let fwd=[segs[0][0]];for(let s of segs)fwd.push(...s.slice(1))
+let all=[...fwd,...fwd.slice(0,-1).reverse()]
+let r=route(all,.48,3.6),stopS=[];{let acc=0,si=0;let marks=[0];for(let s of segs){acc+=s.length-1;marks.push(acc)}
+for(let m of marks)stopS.push(r.S[m]);for(let m of marks.slice(0,-1).reverse())stopS.push(r.S[fwd.length-1+(fwd.length-1-m)])}
+r.stops=[...new Set(stopS.map(v=>Math.round(v*10)/10))]
+for(let k=0;k<nbus;k++)vehicles.push({r,s:r.L*k/nbus+1,v:0,len:2.6,hgt:.68,wid:.58,col,bus:true,truck:false,wait:0,hold:0,lastStop:-1})
+for(let k=0;k<(nbus>2?6:3);k++)vehicles.push({r,s:r.L*(k+.5)/(nbus>2?6:3),v:0,len:1.05,hgt:.36,wid:.44,col:pick(CAR_COLS),bus:false,truck:false,wait:0})
+// バス停：のりば両側に標識とベンチ、大きな駅には屋根
+for(let m of r.stops){let p=routeAt(r,m),q=routeAt(r,m+.6),dx=q[0]-p[0],dz=q[2]-p[2],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ryy=-Math.atan2(dz,dx)
+let sx=p[0]+nx*1.55,sz=p[2]+nz*1.55,gy=Math.max(p[1]-.05,groundAt(sx,sz))
+B(sx,gy+.6,sz,.05,1.2,.05,0x5f6669);B(sx,gy+1.2,sz,.32,.32,.04,col,ryy+pi/2,0,pi/2,disk);B(sx,gy+1.2,sz,.2,.2,.05,0xffffff,ryy+pi/2,0,pi/2,disk)
+let bx=sx+dx/l*.9,bz=sz+dz/l*.9;B(bx,gy+.18,bz,.9,.06,.3,0x8a6a48,ryy);B(bx,gy+.09,bz,.8,.12,.06,0x5f6669,ryy)
+B(bx+nx*.25,gy+.62,bz+nz*.25,1.3,.05,.7,0x9fb8c4,ryy);for(let s of [-1,1])B(bx+dx/l*.6*s+nx*.5,gy+.32,bz+dz/l*.6*s+nz*.5,.05,.62,.05,0x5f6669)}
+NETSTAT.stopsAt=(NETSTAT.stopsAt||[]).concat(r.stops.map(m=>{let p=routeAt(r,m);return [Math.round(p[0]),Math.round(p[2])]}));NETSTAT.bus.push(name+':'+stops.length+'停留所/'+Math.round(r.L)+'/'+r.stops.length+'のりば')}
+NETSTAT.xs=XS.map(o=>[Math.round(o.x),Math.round(o.z)]);NETSTAT.ms=Math.round(performance.now()-t0)}
+window.__net=NETSTAT
+initVehicles()
 const terrain=[]
 for(let {geo,m,parent,items,layer} of batches.values()){
 let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(([matrix,col,b],i)=>{if(b){b.parts.push([o,i,matrix]);o.userData.masks[i]=b};o.setMatrixAt(i,matrix);if(col)o.setColorAt(i,col)});o.castShadow=o.receiveShadow=true;parent.add(o)
@@ -1497,10 +1733,19 @@ batches.clear()
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
-let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
-canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
-canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+// さんぽ（自由に移動）：1本指でドラッグ＝移動、2本指＝回す・つまんで拡大縮小・上下でかたむき
+const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null
+let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===7&&mode!==7){let c=camera.position,f=new V();camera.getWorldDirection(f);let k=c.y>2?Math.min(60,(c.y-1)/Math.max(.2,-f.y)):8;FREE.x=c.x+f.x*k;FREE.z=c.z+f.z*k;FREE.a=Math.atan2(-f.x,-f.z);FREE.d=Math.min(60,Math.max(14,k))}
+mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28,.62][i];for(let a of views.children)a.classList.toggle('active',a===b);el('guide').innerHTML=i===7?'さんぽ：1本指でドラッグすると町の中を移動します。2本指で回す・広げる/つまむで拡大縮小・上下にずらすとかたむきが変わります。<br>':el('guide').innerHTML})
+const pinchOf=()=>{let [p,q]=[...PT.values()];return {d:Math.hypot(p[0]-q[0],p[1]-q[1]),a:Math.atan2(q[1]-p[1],q[0]-p[0]),y:(p[1]+q[1])/2}}
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];PT.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);if(PT.size===2)pinch=pinchOf()}
+canvas.onpointermove=e=>{if(!drag)return;if(PT.has(e.pointerId))PT.set(e.pointerId,[e.clientX,e.clientY])
+if(mode===7){if(PT.size>=2){let n=pinchOf();if(pinch){FREE.d=Math.min(160,Math.max(5,FREE.d*pinch.d/Math.max(20,n.d)));FREE.a-=n.a-pinch.a;tilt=Math.min(1.45,Math.max(.12,tilt+(n.y-pinch.y)*.006))}pinch=n}
+else{let k=FREE.d/Math.max(200,canvas.clientHeight)*1.6,dx=e.clientX-drag[0],dy=e.clientY-drag[1],c=Math.cos(FREE.a),sn=Math.sin(FREE.a);FREE.x-=(dx*c+dy*sn)*k;FREE.z-=(-dx*sn+dy*c)*k;FREE.x=Math.max(-320,Math.min(460,FREE.x));FREE.z=Math.max(-320,Math.min(210,FREE.z))}
+drag=[e.clientX,e.clientY];return}
+angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
+canvas.onpointerup=canvas.onpointercancel=e=>{PT.delete(e.pointerId);pinch=PT.size===2?pinchOf():null;drag=PT.size?[...PT.values()][0].slice():null}
+canvas.addEventListener('wheel',e=>{if(mode!==7)return;e.preventDefault();FREE.d=Math.min(160,Math.max(5,FREE.d*Math.exp(e.deltaY*.0012)))},{passive:false})
 const gateState={f:0,prev:performance.now()}
 const lines={0:'本線',1:'灯台まわり',2:'森林まわり',3:'大周回',12:'大環状線'};setup(12)
 function selection(){
@@ -1625,15 +1870,16 @@ if(mode===2){target.set(0,2.46,-24);a=pi+.37+angle;dist=zoom?10:21}
 if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
 if(mode===4){target.set(12,.82,13);a=-.52+angle;dist=zoom?8:16}
 if(mode===6){target.set(38,2,0);a=1.05+angle;dist=zoom?12:26}
+if(mode===7){target.set(FREE.x,Math.max(SEA,groundAt(FREE.x,FREE.z))+.6,FREE.z);a=FREE.a;dist=FREE.d*(zoom?.5:1)}
 let cab=mode===5
 if(cab){
 camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
 target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
 EDGE.value=stage.classList.contains('diorama')?1:0;scene.fog.density=mode===1?0:stage.classList.contains('diorama')&&mode!==5?.0042:.0068
-if(mode===0&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
+if((mode===0||mode===7)&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
 camera.lookAt(target);clearSight(cab?5:mode)
-if(!SOFT)window.treeSight(camera.position,target,mode===0&&!cab)
+if(!SOFT)window.treeSight(camera.position,target,(mode===0||mode===7)&&!cab)
 let overview=mode===1
 for(let [mesh,mask,b] of terrain){
 let enabled=mask===1?!(active&4):mask===2?!(active&8):!mask||!!(mask&active)
