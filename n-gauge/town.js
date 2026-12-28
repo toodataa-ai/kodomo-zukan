@@ -1,7 +1,7 @@
 import * as T from './three.js'
 import {soft} from './soft.js'
 import {makeFac} from './fac.js'
-const el=id=>document.getElementById(id), stage=el('stage'), renderer=document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
+const el=id=>document.getElementById(id), stage=el('stage'), renderer=!/[?&]soft\b/.test(location.search)&&document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const sky=new T.HemisphereLight(0xfffaff,0xc5b598,1.65),sun=new T.DirectionalLight(0xffecd0,2.15)
@@ -11,6 +11,13 @@ scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
 // ジオラマ風：箱の角に細い線を入れて、模型の部品のような仕上がりに（球や円すいには入れない）
 const EDGE={value:1},matPlain=mat.clone()
+// 焼きこんだ陰と土地の使いみち（LU：r=足もとの陰 g=道 b=線路 a=家のまわり）と、地面の高さ（HT）。地面・道・建物の足もとで使う
+const LUU={value:null},HTU={value:null},LUB={value:new T.Vector4(-330,-330,800,545)},HTB={value:new T.Vector4(0,0,1,1)}
+// 建物の壁の、地面に近いところを少し暗く（接地の陰）
+function baseAO(m,tag){let f=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(f)f.call(m,sh,r);Object.assign(sh.uniforms,{uHT:HTU,uHTB:HTB,uLU:LUU,uLUB:LUB})
+sh.vertexShader='varying vec3 vBW,vBN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 bw=vec4(transformed,1.);vec3 bn=objectNormal;\n#ifdef USE_INSTANCING\nbw=instanceMatrix*bw;bn=mat3(instanceMatrix)*bn;\n#endif\nvBW=(modelMatrix*bw).xyz;vBN=normalize(mat3(modelMatrix)*bn);}')
+sh.fragmentShader='uniform sampler2D uHT,uLU;uniform vec4 uHTB,uLUB;varying vec3 vBW,vBN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float gh=texture2D(uHT,(vBW.xz-uHTB.xy)/uHTB.zw).r,hb=vBW.y-gh,sd=1.-abs(vBN.y),ao=texture2D(uLU,(vBW.xz-uLUB.xy)/uLUB.zw).r;\nif(hb>-.3)diffuseColor.rgb*=1.-sd*(1.-smoothstep(0.,.6,hb))*(.3+.3*ao);}')}
+m.customProgramCacheKey=()=>'bao-'+tag}
 // 船体：上から見て船首がとがり、底がすぼまった形
 const HULL=(()=>{const sh=new T.Shape();sh.moveTo(-1,-.5);sh.lineTo(.35,-.5);sh.quadraticCurveTo(.85,-.42,1.15,0);sh.quadraticCurveTo(.85,.42,.35,.5);sh.lineTo(-1,.5);sh.lineTo(-1,-.5)
 let g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,0,0)
@@ -25,14 +32,17 @@ q=P(.55,0);B(q[0],y0+.62*k,q[1],.04*k,.5*k,.04*k,0x9aa0a3)
 for(let t of [-.7,-.85])for(let b of [-.22,.22]){q=P(t,b);B(q[0],y0+.6*k,q[1],.1*k,.1*k,.1*k,0xf08a24,0,0,0,ball)}
 q=P(-1.05,0);B(q[0],SEA+.01,q[1],.9*k,.01,.5*k,0xf4f8f6,ry,0,0,disk)}
 // 木：ジオラマのスポンジのような、ごつごつした葉のかたまりと、すそが垂れた針葉樹
-const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.55+Math.sin(x*29+z*23+y*17)*.45,k=1+n*.11;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}g.computeVertexNormals();return g},lump=mkLump(2),lump1=mkLump(1)
+const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.5+Math.sin(x*29+z*23+y*17)*.3+Math.sin(x*47-z*41+y*53)*.2,k=1+n*.17;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}g.computeVertexNormals();return g},lump=mkLump(2),lump1=mkLump(1)
 const coneJ=(()=>{let g=new T.CylinderGeometry(0,.5,1,10,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;let a=Math.atan2(z,x),sg=Math.round(a/(Math.PI/5)),tip=(sg&1)?1.16:.9,f=(.5-y);let k=1+(tip-1)*f;p.setXYZ(i,x*k,y-(y<-.4&&(sg&1)?.07:0)+Math.sin(a*3)*.02,z*k)}g.computeVertexNormals();return g})()
 const fMat=matPlain.clone();fMat.onBeforeCompile=sh=>{
-sh.vertexShader='varying vec3 vLP,vLN,vTW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLP=position;vLN=normal;\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\n#else\nvTW=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;\n#endif')
-sh.fragmentShader='varying vec3 vLP,vLN,vTW;\nfloat fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+sh.vertexShader='varying vec3 vLP,vLN,vTW,vFN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLP=position;vLN=normal;\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vFN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);\n#else\nvTW=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vFN=normalize(mat3(modelMatrix)*normal);\n#endif')
+sh.fragmentShader='varying vec3 vLP,vLN,vTW,vFN;\nfloat fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat fn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+1.),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {float ao=.58+.42*smoothstep(-.55,.7,vLN.y),top=smoothstep(-.3,.5,vLP.y);vec3 q=floor(vLP*18.+vTW*3.);float sp=fh(q),sp2=fh(floor(vLP*7.+vTW));
 vec3 c=diffuseColor.rgb*ao*(.86+.22*sp)*(.95+.12*top);c=mix(c,c*vec3(1.12,1.07,.78),smoothstep(.55,1.,sp2)*top*.6);
-float tw=fh(floor(vTW*.37));c=mix(c,c*vec3(1.06,1.02,.88),tw*.35);diffuseColor.rgb=c;}`)}
+float tw=fh(floor(vTW*.37));c=mix(c,c*vec3(1.06,1.02,.88),tw*.35);
+// 葉のかたまり：すき間は暗く、葉先は明るく。日なたは黄みの緑、日かげは青みの緑
+float cl=fn3(vLP*6.5+vTW*2.)*.65+fn3(vLP*15.+vTW)*.35;c*=.74+.42*smoothstep(.28,.72,cl);
+float sd=dot(vFN,vec3(-.54,.75,.39));c=mix(c*vec3(.86,.96,1.06),c*vec3(1.1,1.07,.84),smoothstep(-.35,.85,sd));diffuseColor.rgb=c;}`)}
 mat.defines={USE_UV:''}
 mat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
 sh.fragmentShader='uniform float uEdge;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec2 w=max(fwidth(vUv),vec2(1e-4));vec2 e=min(vUv,1.-vUv)/w;float k=smoothstep(.7,2.,min(e.x,e.y));diffuseColor.rgb*=mix(1.,mix(.66,1.,k)*(1.+.05*smoothstep(2.,5.,min(e.x,e.y))),uEdge);}')}
@@ -72,6 +82,18 @@ const NIGHTM=[],nm=(c,e,d,n,o={})=>{let m=new T.MeshStandardMaterial({color:c,em
 const WM={gA:nm(0x2b4654,0,0,0),gB:nm(0x415e6a,0,0,0),cur:nm(0xd9d0bc,0xffd49a,0,.5,{r:.85,m:0}),cur2:nm(0xc8d8e0,0xfff0d8,0,.45,{r:.85,m:0}),warm:nm(0x2b4654,0xffcf8a,0,1.05),warm2:nm(0x3a4a50,0xffb46a,0,.9),cool:nm(0x2b4654,0xeaf2ff,0,.9),shop:nm(0x7fa6b2,0xfff4dc,.08,1.35,{r:.1,m:.2})}
 const FACM={GLASSM:nm(0x24323b,0,0,0,{r:.12,m:.5}),LAMP:nm(0xf4f0e0,0xfff0c8,.15,1.8,{r:.5,m:0}),RED:nm(0xd02020,0xff2010,.45,2.2,{r:.4,m:0}),HEAD:nm(0xf4f4f0,0xfffbe8,.05,2,{r:.3,m:0}),TAIL:nm(0xa01818,0xff2010,.15,1.6,{r:.3,m:0}),VEND:nm(0xeef2f4,0xffffff,.05,.55,{r:.4,m:0}),SIGN:nm(0xf4f4f2,0xffffff,.25,1.2,{r:.4,m:0}),PRICE:nm(0x1d1f22,0xff8a2a,.6,1.8,{r:.4,m:0}),SOLAR:nm(0x1e2c4a,0x000000,0,0,{r:.18,m:.55})}
 // 壁と屋根の模様（サイディングの横線・タイルの目地・レンガ・瓦の段・打ち放しの型枠）を部品を増やさずに描く。遠くでは線を消す
+// 線路の素材：バラスト（粒の濃淡・レールの間のさびと油のしみ・肩は明るく）、レール（上面は金属の光、側面はさび色）
+const BALM=(()=>{let m=new T.MeshStandardMaterial({roughness:.97});m.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vGL,vGW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvGW=(modelMatrix*w).xyz;vGL=position;}')
+sh.fragmentShader='varying vec3 vGL,vGW;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 p=vGW.xz+vGW.y;float k=1.-smoothstep(.5,1.5,length(fwidth(p*48.))),k2=1.-smoothstep(.5,1.5,length(fwidth(p*16.)));float g=gh(floor(p*48.)),g2=gh(floor(p*16.+.5));
+vec3 c=diffuseColor.rgb*mix(1.,.7+.55*g,k)*mix(1.,.9+.2*g2,k2);
+float tp=step(.45,vGL.y);c=mix(c,c*vec3(.7,.6,.5),(1.-smoothstep(.1,.28,abs(vGL.z)))*.5*tp);c=mix(c,c*vec3(1.08,1.04,.96),smoothstep(.36,.5,abs(vGL.z))*.3);
+diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast';return m})()
+const RAILM=(()=>{let m=new T.MeshStandardMaterial({roughness:.4,metalness:.5});m.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vRN;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvRN=objectNormal;')
+sh.fragmentShader='varying vec3 vRN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rtop=step(.5,vRN.y);diffuseColor.rgb=mix(vec3(.34,.22,.15),vec3(.86,.87,.88),rtop);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.9,.28,rtop);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(.05,.7,rtop);')}
+m.customProgramCacheKey=()=>'rail';return m})()
 const patMat=kind=>{let m=new T.MeshStandardMaterial({roughness:kind==='kawara'?.6:.88,metalness:kind==='kawara'?.1:0});m.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vPW;varying vec3 vPN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 pw=vec4(transformed,1.);vec3 nn=objectNormal;\n#ifdef USE_INSTANCING\npw=instanceMatrix*pw;nn=mat3(instanceMatrix)*nn;\n#endif\npw=modelMatrix*pw;vPW=pw.xyz;vPN=normalize(mat3(modelMatrix)*nn);}')
 sh.fragmentShader='varying vec3 vPW;varying vec3 vPN;\nfloat pline(float c,float w){float fw=max(fwidth(c),1e-4),f=fract(c),d=min(f,1.-f);return mix(1.,smoothstep(0.,w+fw,d),clamp(1.5-fw*4.,0.,1.));}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -430,7 +452,8 @@ geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('color'
 const gMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97})
 gMat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
 sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;')
-sh.fragmentShader='uniform float uEdge;varying vec3 vWP;\nfloat h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+Object.assign(sh.uniforms,{uLU:LUU,uLUB:LUB})
+sh.fragmentShader='uniform float uEdge;uniform sampler2D uLU;uniform vec4 uLUB;varying vec3 vWP;\nfloat h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 c=diffuseColor.rgb;float gr=smoothstep(0.,.04,c.g-max(c.r,c.b)*.92);vec2 p=vWP.xz;
 float fw=length(fwidth(p*6.)),k=1.-smoothstep(.5,1.6,fw),k2=1.-smoothstep(.6,2.,length(fwidth(p*2.4)));
 float g1=vn(p*6.)*.65+vn(p*13.)*.35,g2=vn(p*2.4+7.3),cl=vn(p*.22)*.55+vn(p*.8)*.45,hu=vn(p*.05+3.1);
@@ -441,15 +464,23 @@ float lu=dot(o,vec3(.3,.59,.11));o=mix(o,vec3(lu),.16);
 o=mix(o,o*vec3(.7,.84,.66),smoothstep(.5,.75,cl)*.6);
 o=mix(o,o*vec3(1.12,1.1,.8),smoothstep(.48,.2,cl)*.5);
 o*=mix(vec3(1.08,1.04,.82),vec3(.9,1.,1.04),hu);
-diffuseColor.rgb=mix(c,o,uEdge*gr);}`)}
+diffuseColor.rgb=mix(c,o,uEdge*gr);}
+// 土地の使いみちで地面の素材をかえる：家のまわりは刈った芝と踏み固めた土、道ばたは土と枯れ草、線路わきは砂利。建物の足もとに陰
+{vec4 lu=texture2D(uLU,(vWP.xz-uLUB.xy)/uLUB.zw);vec3 c=diffuseColor.rgb;float gr=smoothstep(0.,.04,c.g-max(c.r,c.b)*.92);vec2 p=vWP.xz;
+float n1=vn(p*3.1),n2=vn(p*9.7),n3=vn(p*.6+11.),n4=vn(p*1.7+5.);
+c*=mix(1.,.9+.2*n4,gr);c=mix(c,c*vec3(1.1,1.02,.72),smoothstep(.7,.85,n3*.7+n2*.3)*.45*gr);
+float st=lu.a;c=mix(c,c*vec3(1.03,1.08,.9),st*.25*gr);c=mix(c,vec3(.47,.42,.33),st*smoothstep(.7,.84,n1*.6+n3*.4)*.35*gr);
+float rd=smoothstep(.05,.25,lu.g)*(1.-smoothstep(.42,.62,lu.g));c=mix(c,mix(vec3(.46,.42,.33),vec3(.55,.53,.44),n2),rd*.45*gr);c=mix(c,c*vec3(1.12,1.04,.7),rd*smoothstep(.5,.7,n1)*.35*gr);
+float rl=smoothstep(.04,.3,lu.b);c=mix(c,mix(vec3(.46,.43,.39),vec3(.6,.56,.5),n2),rl*.8*gr);
+c*=1.-.6*lu.r;diffuseColor.rgb=c;}`)}
 GROUND_GEO=geo
 const ground=new T.InstancedMesh(geo,gMat,1)
 ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
 // 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
 if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
-else{const dd=new Uint8Array(GNX*GNZ);for(let q=0;q<GNX*GNZ;q++)dd[q]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)))
-const dt=new T.DataTexture(dd,GNX,GNZ,T.RedFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
+else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<20&&z<17.5&&z>-70?255:0}
+const dt=new T.DataTexture(dd,GNX,GNZ,T.RGFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
 const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
 sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt}
 sh.vertexShader='varying vec3 vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xyz;')
@@ -457,11 +488,14 @@ sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloa
 .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
 vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));
+// 川：海より緑がかった濃い色。流れにそった筋
+float rv=texture2D(uD,uv).g;vec3 rc=mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp));rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
 float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
 float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
-c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85);diffuseColor.rgb=c;}`)
+c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85*(1.-rv*.7));diffuseColor.rgb=c;}`)
 .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`)}
+{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`).replace('#include <opaque_fragment>',`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
+#include <opaque_fragment>`)}
 const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
 const cone=new T.CylinderGeometry(0,.5,1,9),blob=new T.IcosahedronGeometry(.5,1)
@@ -536,17 +570,21 @@ let off=p.clone().addScaledVector(n,1.46)
 let nextP=track(s+step),aa=yaw(s+step),offB=nextP.clone().addScaledVector(new V(Math.sin(aa),0,Math.cos(aa)),1.46)
 let sep=offB.distanceTo(off)+.034
 let r=off.clone().lerp(offB,.5)
-B(r.x,r.y-.22,r.z,sep,.18,1.18,0x898378,a,gr)
-B(off.x,h+.145,off.z,.115,.09,.89,0x594b40,a,gr)
+B(r.x,r.y-.22,r.z,sep,.18,1.18,[BALM,0x898378],a,gr)
+B(off.x,h+.145,off.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,7)*3)],a,gr)
 for(let k of [-.22,.22]){
 let q=r.clone().addScaledVector(n,k)
-B(q.x,q.y-.046,q.z,sep+.021,.074,.045,0xbac0bf,a,gr)}
+B(q.x,q.y-.046,q.z,sep+.021,.074,.045,[RAILM,0xbac0bf],a,gr)}
 if(h>.005||p.z>20)B(r.x,r.y-.46,r.z,sep+.05,.41,1.64,0x91918c,a,gr)
 if(i%25===0&&!tunnel&&!city&&!under)B(off.x,h+2.53,off.z,.06,.07,1.56,0x43494c,a)
 let fork=Math.min(...[0,...starts.slice(1)].map(q=>Math.abs(signed(s-q))))<6
-B(p.x,h+.04,p.z,step+.026,.18,1.14,pick([0x817d74,0x948e85,0x807b71]),a,gr)
-B(p.x,h+.145,p.z,.115,.09,.89,0x594b40,a,gr)
-for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,0xb6b6ae,a,gr)}
+B(p.x,h+.04,p.z,step+.026,.18,1.14,[BALM,pick([0x817d74,0x948e85,0x807b71])],a,gr)
+B(p.x,h+.145,p.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,3)*3)],a,gr)
+for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
+// 地平の線路わき（近くで見るときだけ）：ケーブルのトラフ、線路わきの草、キロポスト
+if(!(h>.005||p.z>20)&&!cross&&!fork&&!city&&!tunnel){DETL=true;let q=p.clone().addScaledVector(n,-.92);B(q.x,h+.03,q.z,step+.02,.09,.16,0xa9a59a,a,gr);B(q.x,h+.08,q.z,step+.02,.012,.17,0x8f8b80,a,gr)
+let hw=hash2(i,11);if(hw<.45){let sd=hw<.22?1:-1,w=p.clone().addScaledVector(n,sd*(.7+hash2(i,13)*.25));B(w.x,h+.02,w.z,.18+hash2(i,17)*.2,.1,.14,[0x5a7a3a,0x6f8a42,0x8a8a4a][Math.floor(hash2(i,19)*3)],a,0,0,lump1)}
+if(i%40===5){let k2=p.clone().addScaledVector(n,1.05);B(k2.x,h+.12,k2.z,.06,.24,.06,0xf2f0ea,a);B(k2.x,h+.25,k2.z,.065,.03,.065,0x2b2f31,a)}DETL=false}
 if(h>.005||p.z>20){
 B(p.x,h-.19,p.z,step+.054,.42,1.77,0x91918c,a,gr)
 if(!fork)for(let k of [-.83,.83]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.11,q.z,step+.046,.26,.093,0xb2b3ac,a,gr)}
@@ -2362,6 +2400,26 @@ for(let g=0;g<GNX*GNZ;g++)if(low[g]<P[g*3+1]){P[g*3+1]=low[g];n++}
 GROUND_GEO.attributes.position.needsUpdate=true;GROUND_GEO.computeVertexNormals();NETSTAT.groundLowered=n}
 // 取りこわした建物の看板も外す
 for(let [a,b] of SIGNB)if(b.gone&&a.parent)a.parent.remove(a)
+// 焼きこみ：建物などの足もと・道ばた・線路わき・家のまわりを地図にして、地面と道と建物の色づけに使う
+if(!SOFT){const RS=2,W=FW*RS,H=FH*RS,occ=new Float32Array(W*H),rdm=new Float32Array(W*H),rlm=new Float32Array(W*H)
+for(let {geo,parent,items} of batches.values()){if(parent!==scene||geo!==box&&geo!==disk)continue
+for(let it of items){if(it[2]&&it[2].gone)continue;let e=it[0].elements,hx=Math.hypot(e[0],e[1],e[2])/2,hz=Math.hypot(e[8],e[9],e[10])/2,hy=Math.hypot(e[4],e[5],e[6])/2
+if(hx*hz<.012||hy<.17)continue;let x=e[12],y=e[13],z=e[14],g=groundAt(x,z);if(y-hy-g>.3||y+hy-g<.32)continue
+let ux=e[0]/(2*hx),uz=e[2]/(2*hx),vx=e[8]/(2*hz),vz=e[10]/(2*hz),R=Math.hypot(hx,hz)
+for(let i=Math.max(0,Math.floor((x-R-FX0)*RS));i<=Math.min(W-1,Math.ceil((x+R-FX0)*RS));i++)for(let j=Math.max(0,Math.floor((z-R-FZ0)*RS));j<=Math.min(H-1,Math.ceil((z+R-FZ0)*RS));j++){let px=FX0+(i+.5)/RS-x,pz=FZ0+(j+.5)/RS-z;if(Math.abs(px*ux+pz*uz)<=hx&&Math.abs(px*vx+pz*vz)<=hz)occ[j*W+i]=1}}}
+// 木の根もと：樹冠の下を少し暗く
+for(let [o] of FOREST){if(o.geometry!==box)continue;let a=o.instanceMatrix.array;for(let k=0;k<o.count;k++){let x=a[k*16+12],z=a[k*16+14],r=Math.max(.6,Math.hypot(a[k*16],a[k*16+2])*4.5),ci=Math.round((x-FX0)*RS),cj=Math.round((z-FZ0)*RS),R=Math.ceil(r*RS)
+for(let ii=-R;ii<=R;ii++)for(let jj=-R;jj<=R;jj++){let i=ci+ii,j=cj+jj;if(i<0||j<0||i>=W||j>=H)continue;let d=Math.hypot(ii,jj)/RS/r;if(d<1){let v=.55*(1-d*d);if(occ[j*W+i]<v)occ[j*W+i]=v}}}}
+for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(ROADR[(j>>1)*FW+(i>>1)])rdm[j*W+i]=1
+for(let sec of [beach,east,north,west,coast,hills,ocean,alpineB])for(let t=0;t<sec.N;t+=.25){let q=sec.pos(t);if(Math.abs(.26+sec.height(t)-groundAt(q.x,q.z))>.9)continue;let ci=Math.round((q.x-FX0)*RS),cj=Math.round((q.z-FZ0)*RS);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){let i=ci+a,j=cj+b;if(i>=0&&j>=0&&i<W&&j<H&&a*a+b*b<=5)rlm[j*W+i]=1}}
+const blur=(src,r,n=2)=>{let a=Float32Array.from(src),b=new Float32Array(W*H);for(let k=0;k<n;k++){for(let j=0;j<H;j++){let o=j*W,s=0;for(let i=-r;i<=r;i++)s+=a[o+Math.min(W-1,Math.max(0,i))];for(let i=0;i<W;i++){b[o+i]=s/(2*r+1);s+=a[o+Math.min(W-1,i+r+1)]-a[o+Math.max(0,i-r)]}}
+for(let i=0;i<W;i++){let s=0;for(let j=-r;j<=r;j++)s+=b[Math.min(H-1,Math.max(0,j))*W+i];for(let j=0;j<H;j++){a[j*W+i]=s/(2*r+1);s+=b[Math.min(H-1,j+r+1)*W+i]-b[Math.max(0,j-r)*W+i]}}}return a}
+const ao=blur(occ,2),st=blur(occ,7),rd=blur(rdm,1),rl=blur(rlm,2),D=new Uint8Array(W*H*4)
+for(let q=0;q<W*H;q++){D[q*4]=Math.min(255,ao[q]*1.9*255);D[q*4+1]=rd[q]*255;D[q*4+2]=rl[q]*255;D[q*4+3]=Math.min(255,st[q]*3.2*255)}
+const t=new T.DataTexture(D,W,H,T.RGBAFormat,T.UnsignedByteType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;LUU.value=t
+const P=GROUND_GEO.attributes.position.array,hd=new Uint16Array(GNX*GNZ);for(let q=0;q<GNX*GNZ;q++)hd[q]=T.DataUtils.toHalfFloat(P[q*3+1])
+const h=new T.DataTexture(hd,GNX,GNZ,T.RedFormat,T.HalfFloatType);h.magFilter=h.minFilter=T.LinearFilter;h.needsUpdate=true;HTU.value=h;HTB.value.set(GX0-GS/2,GZ0-GS/2,GNX*GS,GNZ*GS)
+baseAO(mat,'m');baseAO(matPlain,'p');baseAO(fMat,'f');for(let k in PAT)baseAO(PAT[k],'pat'+k)}
 const terrain=[]
 for(let {geo,m,parent,items,layer,det} of batches.values()){
 items=items.filter(it=>!(it[2]&&it[2].gone));if(!items.length)continue
@@ -2370,11 +2428,36 @@ if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSph
 }
 batches.clear()
 {const sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide})
+// 道：アスファルトの粒と色むら・補修のあと。建物の足もとの陰
+if(!SOFT)sm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uLU:LUU,uLUB:LUB})
+sh.vertexShader='varying vec3 vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xyz;')
+sh.fragmentShader='uniform sampler2D uLU;uniform vec4 uLUB;varying vec3 vSW;\nfloat sh21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat svn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh21(i),sh21(i+vec2(1,0)),f.x),mix(sh21(i+vec2(0,1)),sh21(i+1.),f.x),f.y);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec3 c=diffuseColor.rgb;vec2 p=vSW.xz;float lu=dot(c,vec3(.3,.59,.11)),gray=1.-smoothstep(.02,.08,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
+float asp=gray*(1.-smoothstep(.2,.42,lu)),k=1.-smoothstep(.4,1.4,length(fwidth(p*30.)));
+c*=mix(1.,.9+.18*sh21(floor(p*40.))*k+.08*svn(p*2.3),asp);
+float pt=smoothstep(.72,.76,svn(p*.45+3.));c=mix(c,c*vec3(.84,.85,.88),pt*asp*.8);c=mix(c,c*1.12,smoothstep(.8,.83,svn(p*.31+9.))*asp*.6);
+c*=1.-.4*texture2D(uLU,(vSW.xz-uLUB.xy)/uLUB.zw).r;diffuseColor.rgb=c;}`)};sm.customProgramCacheKey=()=>'road'
 for(let {layer:ly,P,C} of STRIPS.values()){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere()
 let o=new T.Mesh(g,sm);o.receiveShadow=true;o.userData.masks=[];scene.add(o);terrain.push([o,ly,g.boundingSphere.clone()])}
 STRIPS.clear()}
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
+// ジオラマ風：模型を写真にとったように、ピント（見ている所）から前後に離れるほど奥行きでぼかす。色は控えめに整え、明るい所はやわらかく
+const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
+const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()}},depthTest:false,depthWrite:false,
+vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR;uniform vec2 uPx;varying vec2 vU;
+float lin(float d){float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
+float coc(vec2 uv){float z=lin(texture2D(tD,uv).r);return clamp(abs(1.-uFocus/z)*.85-.1,0.,1.);}
+void main(){float c0=coc(vU),R=uR*c0;vec3 acc=texture2D(tC,vU).rgb;float ws=1.;
+for(int i=0;i<14;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/14.)*R;vec2 uv=vU+vec2(cos(a),sin(a))*r*uPx;float cs=coc(uv)*uR;float w=clamp(cs-r*.7+.6,0.,1.);acc+=texture2D(tC,uv).rgb*w;ws+=w;}
+vec3 c=acc/ws;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=clamp(c/(1.+c*.12)*1.1,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
+vec2 d=vU-.5;c*=1.-.22*pow(clamp(length(d*vec2(1.,1.2))*1.25,0.,1.),2.6);
+gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+}`})
+const q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;const ps=new T.Scene();ps.add(q);stage.classList.add('gl')
+return {rt,q,ps,oc:new T.OrthographicCamera(-1,1,1,-1,0,1),sz:new T.Vector2()}})()
 let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
 // さんぽ（自由に移動）：1本指でドラッグ＝移動、2本指＝回す・つまんで拡大縮小・上下でかたむき
 const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null
@@ -2532,7 +2615,10 @@ mesh.visible=enabled&&(rg?b.center.distanceToSquared(camera.position)<(b.radius+
 sun.position.set(target.x-33,46,target.z+24);sun.target.position.set(target.x,0,target.z);sun.target.updateMatrixWorld()
 sun.castShadow=!overview
 updateTrip(mid,dir)
-renderer.render(scene,camera)
+if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
+const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio()
+renderer.setRenderTarget(POST.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(POST.ps,POST.oc)}
+else renderer.render(scene,camera)
 }
 function resize(){let w=stage.clientWidth,h=canvas.clientHeight||420;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 stage.appendChild(canvas);resize()

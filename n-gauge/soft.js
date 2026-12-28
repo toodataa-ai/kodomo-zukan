@@ -13,14 +13,24 @@ let a=(l-ax)*t-(y-ay)*s,b=(y-ay)*u-(l-ax)*v,q=d+dx*(l-ax)+dy*(y-ay)
 for(let x=l,i=y*w+l;x<=r;x++,i++,a+=t,b-=v,q+=dx)if(a<=.001&&b<=.001&&a+b>=det-.001&&q>z[i]){pixels[i]=color;z[i]=q}
 }}
 function prepare(scene){
+// 描画するもの：InstancedMesh と、道路などの頂点色つきのふつうの Mesh
 scene.traverse(o=>{
-if(!o.isInstancedMesh)return
-groups.push({o,list:null})
+if(o.isInstancedMesh||o.isMesh&&o.geometry?.attributes?.position&&o.userData.masks)groups.push({o,list:null})
 })
 }
 function unpack(o,wide=false){
 let list=[],c=new T.Color(),v=new T.Vector3(),g=o.geometry,geo=g.type==='IcosahedronGeometry'?new T.IcosahedronGeometry(.5,0):g.type==='CylinderGeometry'?new T.CylinderGeometry(g.parameters.radiusTop,g.parameters.radiusBottom,1,6):g
-let pos=geo.attributes.position,idx=geo.index?.array||Array.from({length:pos.count},(_,i)=>i)
+let pos=geo.attributes.position,idx=geo.index?.array||Array.from({length:pos.count},(_,i)=>i),vc=!o.isInstancedMesh&&geo.attributes.color
+// ふつうの Mesh（道路・路地）：大きな面は小さな区画に分けて、区画ごとに見える・見えないを決める
+if(!o.isInstancedMesh){let cells=new Map(),P=pos.array,C=vc?.array,cc=new T.Color()
+for(let j=0;j<idx.length;j+=3){let a=idx[j],b=idx[j+1],e=idx[j+2],cx=(P[a*3]+P[b*3]+P[e*3])/3,cz=(P[a*3+2]+P[b*3+2]+P[e*3+2])/3,k=Math.floor(cx/24)+','+Math.floor(cz/24)
+if(!cells.has(k))cells.set(k,{vm:new Map(),verts:[],faces:[]});let cl=cells.get(k),ids=[a,b,e].map(q=>{if(!cl.vm.has(q)){cl.vm.set(q,cl.verts.length);cl.verts.push([P[q*3],P[q*3+1],P[q*3+2]])}return cl.vm.get(q)})
+let col=null;if(C){cc.setRGB((C[a*3]+C[b*3]+C[e*3])/3,(C[a*3+1]+C[b*3+1]+C[e*3+1])/3,(C[a*3+2]+C[b*3+2]+C[e*3+2])/3).convertLinearToSRGB();col=cc.clone()}
+let ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],wx=P[e*3]-P[a*3],wy=P[e*3+1]-P[a*3+1],wz=P[e*3+2]-P[a*3+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,nl=Math.hypot(nx,ny,nz)||1
+if(ny<0){nx=-nx;ny=-ny;nz=-nz;let t=ids[1];ids[1]=ids[2];ids[2]=t}
+cl.faces.push([ids[0],ids[1],ids[2],.64+.34*Math.max(0,(-.52*nx+.79*ny+.34*nz)/nl)+.065*ny/nl,col])}
+for(let cl of cells.values())list.push(bound({mask:null,verts:cl.verts,faces:cl.faces,col:null}))
+return list}
 for(let i=0;i<o.count;i++){
 let mask=o.userData.masks[i];if(mask?.hidden)M.copy(mask.parts.find(q=>q[0]===o&&q[1]===i)[2]);else o.getMatrixAt(i,M);let m=M.elements,verts=[],faces=[]
 if(wide&&Math.hypot(...m.slice(0,11))<1.22)continue
@@ -32,11 +42,14 @@ for(let j=0;j<idx.length;j+=3){
 v.fromBufferAttribute(geo.attributes.normal,idx[j]).applyMatrix3(N).normalize()
 faces.push([idx[j],idx[j+1],idx[j+2],.64+.34*Math.max(0,-.52*v.x+.79*v.y+.34*v.z)+.065*v.y])
 }
-list.push({mask:o.userData.masks[i],verts,faces,col,x:m[12],y:m[13],z:m[14],r:Math.hypot(...m.slice(0,11))*.55})
+list.push(bound({mask:o.userData.masks[i],verts,faces,col}))
 }
 return list
 }
-const projected=Array.from({length:20000},()=>[0,0,0])
+// 見える・見えないの判定に使う球：実際の頂点から中心と半径を求める（大きな地面が原点だけで判定されて消えないように）
+function bound(it){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let [X,Y,Z] of it.verts){if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;if(Z<z0)z0=Z;if(Z>z1)z1=Z}
+it.x=(x0+x1)/2;it.y=(y0+y1)/2;it.z=(z0+z1)/2;it.r=Math.hypot(x1-x0,y1-y0,z1-z0)/2+.01;it.big=it.r>30;return it}
+let projected=Array.from({length:20000},()=>[0,0,0])
 const N=1536,shadow=new Float32Array(N*N),scale=N/80
 function bake(){
 let save=[w,h,z,pixels];w=h=N;z=shadow;pixels=new Uint32Array(N*N)
@@ -85,8 +98,9 @@ let list=group.list||(group.list=unpack(o,wide))
 let a=M.multiplyMatrices(p,o.matrixWorld).elements,base=o.material.color.clone().convertLinearToSRGB()
 for(let item of list){
 if(item.mask?.hidden)continue
+if(item.verts.length>projected.length)for(let k=projected.length;k<item.verts.length;k++)projected.push([0,0,0])
 let {x,y,z:Z,r,verts,faces,col}=item,d=a[3]*x+a[7]*y+a[11]*Z+a[15]
-if(scene.fog.density&&d-r>188||d+r<.12||Math.abs(a[0]*x+a[4]*y+a[8]*Z+a[12])>d+5*r||Math.abs(a[1]*x+a[5]*y+a[9]*Z+a[13])>d+4*r||r*h<d*.7)continue
+if(scene.fog.density&&d-r>188&&!item.big||d+r<.12||Math.abs(a[0]*x+a[4]*y+a[8]*Z+a[12])>d+5*r||Math.abs(a[1]*x+a[5]*y+a[9]*Z+a[13])>d+4*r||r*h<d*.7)continue
 for(let j=0;j<verts.length;j++){
 let b=verts[j],X=b[0],Y=b[1],D=b[2],q=projected[j],depth=a[3]*X+a[7]*Y+a[11]*D+a[15],k=1/Math.max(.12,depth)
 q[3]=depth;q[4]=a[0]*X+a[4]*Y+a[8]*D+a[12];q[5]=a[1]*X+a[5]*Y+a[9]*D+a[13]
@@ -94,7 +108,7 @@ q[0]=w*.5*(1+(a[0]*X+a[4]*Y+a[8]*D+a[12])*k);q[1]=h*.5*(1-(a[1]*X+a[5]*Y+a[9]*D+
 }
 let pigment=col||base,fog=scene.fog.density&&r>23&&y<0&&pigment.b>pigment.r+.2?.16:scene.fog.density?Math.min(.48,Math.max(0,(d-49)*.0045)):0,f=255*light*(1-fog)
 for(let j=0;j<faces.length;j++){
-let face=faces[j],l=f*face[3],color=0xff000000|(Math.min(255,pigment.r*l+fog*189*light))|(Math.min(255,pigment.g*l+fog*216*light)<<8)|(Math.min(255,pigment.b*l+fog*218*light)<<16)
+let face=faces[j],l=f*face[3],pg=face[4]||pigment,color=0xff000000|(Math.min(255,pg.r*l+fog*189*light))|(Math.min(255,pg.g*l+fog*216*light)<<8)|(Math.min(255,pg.b*l+fog*218*light)<<16)
 let A=projected[face[0]],B=projected[face[1]],C=projected[face[2]]
 if(Math.min(A[3],B[3],C[3])>=.12)tri(A,B,C,color)
 else if(Math.max(A[3],B[3],C[3])>.12){
