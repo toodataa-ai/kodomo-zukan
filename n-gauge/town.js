@@ -299,6 +299,7 @@ for(let i=Math.round((xw-GX0)/GS);i<GNX;i++)for(let j=j0-12;j<=j0+12;j++){let z=
 return xw})()
 function groundAt(x,z){let fi=(x-GX0)/GS,fj=(z-GZ0)/GS,i=Math.max(0,Math.min(GNX-2,Math.floor(fi))),j=Math.max(0,Math.min(GNZ-2,Math.floor(fj))),u=Math.min(1,Math.max(0,fi-i)),v=Math.min(1,Math.max(0,fj-j)),q=j*GNX+i
 return GH[q]*(1-u)*(1-v)+GH[q+1]*u*(1-v)+GH[q+GNX]*(1-u)*v+GH[q+GNX+1]*u*v}
+let GROUND_GEO=null
 function slopeAt(x,z){return Math.hypot(groundAt(x+1.5,z)-groundAt(x-1.5,z),groundAt(x,z+1.5)-groundAt(x,z-1.5))/3}
 {
 const geo=new T.BufferGeometry(),P=new Float32Array(GNX*GNZ*3),Cl=new Float32Array(GNX*GNZ*3),c=new T.Color(),idx=new Uint32Array((GNX-1)*(GNZ-1)*6)
@@ -337,6 +338,7 @@ o=mix(o,o*vec3(.7,.84,.66),smoothstep(.5,.75,cl)*.6);
 o=mix(o,o*vec3(1.12,1.1,.8),smoothstep(.48,.2,cl)*.5);
 o*=mix(vec3(1.08,1.04,.82),vec3(.9,1.,1.04),hu);
 diffuseColor.rgb=mix(c,o,uEdge*gr);}`)}
+GROUND_GEO=geo
 const ground=new T.InstancedMesh(geo,gMat,1)
 ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
@@ -1439,10 +1441,13 @@ tree(X,Z,.8+rand()*.6,'c')
 for(let j=0;j<4;j++)for(let i=0;i<4;i++)plot(-215+i*7,-100+j*8,6.54,7.58,j%2?'rice':'veg',i%2)
 for(let i=0;i<7;i++){let X=-218,Z=-94+i*4.75;shed(X,Z,1.1);tree(X-2,Z-1,1.22)}
 street(-221,-80,1.96,48)
-for(let i=0;i<35;i++){let X=-171+i*2.3;B(X,.028,-43+Math.sin(i*.23)*6,3.43,.13,6.22,0x589ca9)}
+{let P=[];for(let i=0;i<=70;i++){let X=-171+i*1.15,Z=-43+Math.sin(i*.115)*6;P.push([X,Z,groundAt(X,Z)+.05])}
+const n=P.length,N=P.map((p,i)=>{let a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L]}),off=(i,o,dy)=>[P[i][0]+N[i][0]*o,P[i][2]+dy,P[i][1]+N[i][1]*o]
+for(let i=0;i<n-1;i++){stripQuad(off(i,1.6,0),off(i,-1.6,0),off(i+1,1.6,0),off(i+1,-1.6,0),0x589ca9);for(let k of [-1,1])stripQuad(off(i,k*2.1,-.02),off(i,k*1.6,-.01),off(i+1,k*2.1,-.02),off(i+1,k*1.6,-.01),0x7e9a5a)
+for(let o of [-2,-1,0,1,2])markBld(P[i][0]+N[i][0]*o,P[i][1]+N[i][1]*o,.7)}}
 for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i,Z,.96);tree(X+4*i,Z+3,1.3)}}
-window.__towns=Object.assign(window.__towns||{},{inaho:bigTown(-130,-92,-54,-38,{p:.6,maxH:10,bx:8,bz:8,ex:[[-147,-96,-39,-21]]}),shirakaba:bigTown(-216,-190,-70,-44,{shops:6,office:0,inn:6,hotel:1})})
+window.__towns=Object.assign(window.__towns||{},{inaho:bigTown(-128,-104,-76,-56,{p:.65,maxH:10,bx:8,bz:8}),shirakaba:bigTown(-216,-190,-70,-44,{shops:6,office:0,inn:6,hotel:1})})
 autoLift=false
 // 深緑峡：谷底の川の白波・岩、高原から落ちる滝、上路アーチ橋
 for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*4.4,y=groundAt(x,z)
@@ -1618,21 +1623,22 @@ const railKind=q=>{if(RY[q]<-90)return 0;let gap=RY[q]-.26-GH[q];if(gap<-1.3||ga
 const LV=new Uint8Array(FN),lab=new Int32Array(FN),fg=(i,j)=>groundAt(FX0+i,FZ0+j),seedOK=q=>{if(LV[q])return true;if(HW[q])return false;let i=q%FW,j=(q/FW)|0;return isNaN(ROADH[q])||ROADH[q]-fg(i,j)<.6}
 let roadLen=0,bridgeLen=0;NETSTAT.rounds=[]
 for(let round=0;round<4;round++){lab.fill(-1)
-let nc=0,sizes=[];const FARC=new Set()
+let nc=0,sizes=[];const FARC=new Set(),MINC=150
 for(let q=0;q<FN;q++){if(ROADR[q]!==1||lab[q]>=0||!seedOK(q))continue;let st=[q];lab[q]=nc;let n=0
 while(st.length){let c=st.pop();n++;let i=c%FW,j=(c/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let a=i+di,b=j+dj;if(a<0||b<0||a>=FW||b>=FH)continue;let e=b*FW+a;if(ROADR[e]===1&&lab[e]<0&&seedOK(e)){lab[e]=nc;st.push(e)}}}
 sizes.push(n);nc++}
 const nc0=nc
 // 道から遠い家や物置は、そのまわりを行き先として道路網に入れる（農道ができる）
+const STFAR=[];{for(let id of [0,3,12]){setup(id);for(let s0 of window.railStops){let p=track(s0),a=yaw(s0);for(let k of [-1,1]){let x=p.x+Math.sin(a)*4.6*k,z=p.z+Math.cos(a)*4.6*k,f=true;for(let di=-9;di<=9&&f;di++)for(let dj=-9;dj<=9&&f;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&ROADR[q]===1&&seedOK(q))f=false}if(f&&groundAt(x,z)>SEA+.3)STFAR.push([x,z,.6])}}}setup(12)}
 const farP=[];for(let [x,z,r] of PLACES){let f=true;for(let di=-9;di<=9&&f;di++)for(let dj=-9;dj<=9&&f;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&ROADR[q]===1&&seedOK(q))f=false}if(f)farP.push([x,z,r])}
-for(let [x,z,r] of round?[]:farP){let q=-1;for(let a=0;a<16&&q<0;a++){let an=a/16*2*pi,c=fIdx(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2));if(c>=0&&!BLD[c]&&groundAt(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2))>SEA+.3)q=c}if(q<0)continue
+for(let [x,z,r] of round?[]:STFAR){let q=-1;for(let a=0;a<16&&q<0;a++){let an=a/16*2*pi,c=fIdx(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2));if(c>=0&&!BLD[c]&&groundAt(x+Math.cos(an)*(r+1.2),z+Math.sin(an)*(r+1.2))>SEA+.3)q=c}if(q<0)continue
 let near=-1;for(let di=-1;di<=1&&near<0;di++)for(let dj=-1;dj<=1&&near<0;dj++){let e=fIdx(FX0+q%FW+di*GS,FZ0+((q/FW)|0)+dj*GS);if(e>=0&&lab[e]>=nc0)near=lab[e]}
 if(near>=0)continue;lab[q]=nc;sizes.push(99);FARC.add(nc);nc++}
 NETSTAT.farPlaces=farP.length
 // 粗い格子に写す
 const cl=new Int32Array(NG).fill(-1),cb=new Uint8Array(NG)
 for(let q=0;q<FN;q++){let i=q%FW,j=(q/FW)|0,ci=Math.round((FX0+i-GX0)/GS),cj=Math.round((FZ0+j-GZ0)/GS);if(ci<0||cj<0||ci>=GNX||cj>=GNZ)continue;let c=cj*GNX+ci
-if(lab[q]>=0&&sizes[lab[q]]>=6&&cl[c]<0)cl[c]=lab[q];if(BLD[q]||HW[q])cb[c]=1}
+if(lab[q]>=0&&(sizes[lab[q]]>=MINC||FARC.has(lab[q]))&&cl[c]<0)cl[c]=lab[q];if(BLD[q]||HW[q])cb[c]=1}
 // 町どうしをつなぐ：すべての道から同時に広げて、出会ったところを候補にする
 const dist=new Float64Array(NG).fill(INF),src=new Int32Array(NG).fill(-1),par=new Int32Array(NG).fill(-1),H=heap()
 for(let q=0;q<NG;q++)if(cl[q]>=0){dist[q]=0;src[q]=cl[q];H.push(0,q)}
@@ -1653,7 +1659,7 @@ if(src[n]>=0&&src[n]!==src[q]){let c=cost(q,n,d);if(c<INF){let A=Math.min(src[q]
 let c=cost(q,n,d);if(c>=INF)continue;let nd=dq+c;if(nd<dist[n]){dist[n]=nd;src[n]=src[q];par[n]=q;H.push(nd,n)}}}
 const uf=[...Array(nc).keys()],find=a=>{while(uf[a]!==a)a=uf[a]=uf[uf[a]];return a}
 const links=[];for(let e of [...cand.values()].sort((a,b)=>a[0]-b[0])){let a=find(e[3]),b=find(e[4]);if(a===b)continue;uf[a]=b;links.push(e)}
-NETSTAT.rounds.push(sizes.filter(s=>s>=6).length+'塊/'+links.length+'本');{let roots=new Map();for(let k=0;k<nc;k++){if(sizes[k]<6)continue;let r=find(k);roots.set(r,(roots.get(r)||0)+1)}NETSTAT.groups=[...roots.values()];{let big=[...roots.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0],o=[];for(let q=0;q<FN&&o.length<6;q+=97)if(lab[q]>=0&&sizes[lab[q]]>=6&&find(lab[q])!==big)o.push([FX0+q%FW,FZ0+((q/FW)|0)]);NETSTAT.lone=o}}
+NETSTAT.rounds.push(sizes.filter(s=>s>=6).length+'塊/'+links.length+'本');{let roots=new Map();for(let k=0;k<nc;k++){if(sizes[k]<MINC&&!FARC.has(k))continue;let r=find(k);roots.set(r,(roots.get(r)||0)+1)}NETSTAT.groups=[...roots.values()];{let big=[...roots.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0],o=[];for(let q=0;q<FN&&o.length<6;q+=97)if(lab[q]>=0&&sizes[lab[q]]>=6&&find(lab[q])!==big)o.push([FX0+q%FW,FZ0+((q/FW)|0)]);NETSTAT.lone=o}}
 // 道を描く：曲がりをなめらかにして、地面に沿わせ、水の上は橋
 const drawLink=cells=>{if(cells.length<2)return
 let pts=cells.map(c=>[GX0+(c%GNX)*GS,GZ0+((c/GNX)|0)*GS])
@@ -1670,6 +1676,12 @@ let out=[pts[0],pts[1]],i=1;while(i<n-2){let j=i+1;for(let k=i+2;k<=n-2&&k<=i+60
 out.push(pts.at(-1));pts=out}}
 for(let it=0;it<4;it++){let o=[pts[0]];for(let k=0;k<pts.length-1;k++){let [a,b]=[pts[k],pts[k+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts.at(-1));pts=o}
 let D=[pts[0]];for(let k=1;k<pts.length;k++){let a=D.at(-1),b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.9&&k<pts.length-1)continue;let n2=Math.ceil(L/1.2);for(let t=1;t<=n2;t++)D.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}
+// 折れ線をなめらかなカーブにならす（水・線路・急な坂には入れない、両はしは動かさない）
+if(D.length>6){const cellOf2=(x,z)=>Math.round((z-GZ0)/GS)*GNX+Math.round((x-GX0)/GS),wet=D.map(([x,z])=>GW[cellOf2(x,z)]?1:0)
+for(let it=0;it<140;it++)for(let k=2;k<D.length-2;k++){let tx=0,tz=0;for(let o=-2;o<=2;o++){tx+=D[k+o][0];tz+=D[k+o][1]}tx/=5;tz/=5
+let nx=D[k][0]+(tx-D[k][0])*.6,nz=D[k][1]+(tz-D[k][1])*.6,c=cellOf2(nx,nz);if((GW[c]?1:0)!==wet[k])continue;let rk=railKind(c);if(rk===2)continue
+if(rk===1&&railKind(cellOf2(D[k][0],D[k][1]))!==1)continue;if(Math.abs(groundAt(nx,nz)-groundAt(D[k][0],D[k][1]))>.5)continue;D[k]=[nx,nz]}
+let E=[D[0]];for(let k=1;k<D.length;k++){let a=E.at(-1),b=D[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.6&&k<D.length-1)continue;let n2=Math.ceil(L/1.2);for(let t=1;t<=n2;t++)E.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}D=E}
 let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),Y=D.map((p,k)=>W[k]?.48:G[k]+.08)
 for(let it=0;it<6;it++)for(let k=1;k<D.length-1;k++){let m=(Y[k-1]+Y[k]*2+Y[k+1])/4;Y[k]=Math.max(G[k]+.06,W[k]?Math.max(m,.42):m)}
 // 道路の両端は、つながる道の高さにそろえる
@@ -1709,8 +1721,9 @@ break}}
 {const cc=new Int32Array(FN).fill(-1);let n=0,sz=[]
 for(let q=0;q<FN;q++){if(ROADR[q]!==1||cc[q]>=0)continue;let st=[q];cc[q]=n;let c=0;while(st.length){let e=st.pop();c++;let i=e%FW,j=(e/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let f=(j+dj)*FW+i+di;if(f>=0&&f<FN&&ROADR[f]===1&&cc[f]<0){cc[f]=n;st.push(f)}}}sz.push(c);n++}
 let main=sz.indexOf(Math.max(...sz)),fixed=0
-for(let k=0;k<n;k++){if(k===main||sz[k]<6)continue;let best=null
-for(let q=0;q<FN;q++){if(cc[q]!==k)continue;let i=q%FW,j=(q/FW)|0;for(let dj=-10;dj<=10;dj++)for(let di=-10;di<=10;di++){let f=(j+dj)*FW+i+di;if(f<0||f>=FN||cc[f]!==main)continue;let d=Math.hypot(di,dj)+4*Math.abs((isNaN(ROADH[f])?0:ROADH[f])-(isNaN(ROADH[q])?0:ROADH[q]));if(!best||d<best[0])best=[d,q,f]}}
+const segOK=(q,f)=>{let ax=FX0+q%FW,az=FZ0+((q/FW)|0),bx=FX0+f%FW,bz=FZ0+((f/FW)|0),L=Math.hypot(bx-ax,bz-az),m=Math.ceil(L/.7),pg=groundAt(ax,az);for(let t=1;t<m;t++){let x=ax+(bx-ax)*t/m,z=az+(bz-az)*t/m,c=Math.round((z-GZ0)/GS)*GNX+Math.round((x-GX0)/GS);if(GW[c]||railKind(c)===2)return false;let e=fIdx(x,z);if(BLD[e])return false;let g=groundAt(x,z);if(Math.abs(g-pg)>.35)return false;pg=g}return true}
+for(let k=0;k<n;k++){if(k===main||sz[k]<20)continue;let best=null
+for(let q=0;q<FN;q++){if(cc[q]!==k)continue;let i=q%FW,j=(q/FW)|0;for(let dj=-26;dj<=26;dj+=2)for(let di=-26;di<=26;di+=2){let f=(j+dj)*FW+i+di;if(f<0||f>=FN||cc[f]!==main)continue;let d=Math.hypot(di,dj)+4*Math.abs((isNaN(ROADH[f])?0:ROADH[f])-(isNaN(ROADH[q])?0:ROADH[q]));if((!best||d<best[0])&&segOK(q,f))best=[d,q,f]}}
 if(!best)continue;{let hq=isNaN(ROADH[best[1]])?groundAt(FX0+best[1]%FW,FZ0+((best[1]/FW)|0)):ROADH[best[1]],hf=isNaN(ROADH[best[2]])?groundAt(FX0+best[2]%FW,FZ0+((best[2]/FW)|0)):ROADH[best[2]];if(Math.abs(hq-hf)>best[0]*.3+.5)continue}let [d,q,f]=best,a=[FX0+q%FW,FZ0+((q/FW)|0)],b=[FX0+f%FW,FZ0+((f/FW)|0)],ya=ROADH[q],yb=ROADH[f]
 ya=isNaN(ya)?Math.max(.08,groundAt(...a)+.08):ya;yb=isNaN(yb)?Math.max(.08,groundAt(...b)+.08):yb
 ribbon([[...a,ya],[...b,yb]],1.85,false);markSeg(a,b,1.85,[ya,yb]);for(let t=0;t<=8;t++){let e=fIdx(a[0]+(b[0]-a[0])*t/8,a[1]+(b[1]-a[1])*t/8);if(e>=0){cc[e]=main;LV[e]=1}}
@@ -1727,14 +1740,18 @@ for(let k=blockers.length-1;k>=0;k--)if(blockers[k].gone)blockers.splice(k,1)
 NETSTAT.demolished=n}
 // すべての家・店・駅から道へ：道から広げて、いちばん近い道へ路地（あぜ道）をつなぐ
 const fd=new Float64Array(FN).fill(INF),fp=new Int32Array(FN).fill(-1),FHp=heap()
-for(let q=0;q<FN;q++)if(ROADR[q]===1&&seedOK(q)){fd[q]=0;FHp.push(0,q)}
+// 路地は、大きな道路網（いちばん大きなつながり）からだけのばす。短い道の切れはしは道路網につながない
+const MAINR=new Uint8Array(FN);{const cc=new Int32Array(FN).fill(-1);let best=-1,bs=0,n=0
+for(let q=0;q<FN;q++){if(ROADR[q]!==1||cc[q]>=0)continue;let st=[q],c=0;cc[q]=n;while(st.length){let e=st.pop();c++;let i=e%FW,j=(e/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let f=(j+dj)*FW+i+di;if(f>=0&&f<FN&&ROADR[f]===1&&cc[f]<0){cc[f]=n;st.push(f)}}}if(c>bs){bs=c;best=n}n++}
+for(let q=0;q<FN;q++)if(cc[q]===best)MAINR[q]=1}
+for(let q=0;q<FN;q++)if(MAINR[q]&&seedOK(q)){fd[q]=0;FHp.push(0,q)}
 const fcost=(q,n,d)=>{if(ROADR[n]===1&&seedOK(n))return d*.3;if(BLD[n])return INF
 let i=n%FW,j=(n/FW)|0,x=FX0+i,z=FZ0+j,g=groundAt(x,z);if(g<SEA+.2)return INF
 let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),k=railKind(cj*GNX+ci);if(k===2)return INF
 let gq=groundAt(FX0+q%FW,FZ0+((q/FW)|0)),sl=Math.abs(g-gq)/d;if(sl>.7)return INF
 return d*(1+2.5*sl)+(k===1?30:0)+(ROADR[n]===2?-.3*d:0)}
 const NB8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]]
-while(FHp.size){let dq=FHp.key(),q=FHp.pop();if(dq>fd[q])continue;if(dq>60)break;let i=q%FW,j=(q/FW)|0
+while(FHp.size){let dq=FHp.key(),q=FHp.pop();if(dq>fd[q])continue;if(dq>150)break;let i=q%FW,j=(q/FW)|0
 for(let [di,dj,d] of NB8){let a=i+di,b=j+dj;if(a<1||b<1||a>=FW-1||b>=FH-1)continue;let n=b*FW+a,c=fcost(q,n,d);if(c>=INF)continue;let nd=dq+c;if(nd<fd[n]){fd[n]=nd;fp[n]=q;FHp.push(nd,n)}}}
 const used=new Uint8Array(FN);let alleyLen=0,ok=0,near=0,miss=[]
 const dests=PLACES.slice()
@@ -1744,14 +1761,23 @@ for(let [x,z,r,st] of dests){let best=-1,bd=INF
 for(let a=0;a<24;a++){let an=a/24*2*pi,rr=r+.9;let q=fIdx(x+Math.cos(an)*rr,z+Math.sin(an)*rr);if(q>=0&&fd[q]<bd){bd=fd[q];best=q}}
 if(best<0||bd>=INF){if(!st)miss.push([Math.round(x),Math.round(z)]);continue}
 if(bd<1.2){near++;ok++;continue}
-let chain=[];for(let c=best;c>=0&&!(ROADR[c]===1&&seedOK(c));c=fp[c]){chain.push(c);if(used[c])break}
-ok++;let k0=0
+let chain=[];for(let c=best;c>=0&&!(MAINR[c]&&seedOK(c));c=fp[c]){chain.push(c);if(used[c])break}
+ok++
+// 路地は1マスずつの箱でなく、なめらかな細い帯にする
+let pts=[],farm=false
 for(let k=0;k<chain.length;k++){let c=chain[k],nx=k+1<chain.length?chain[k+1]:fp[c];if(nx<0)break
-let x1=FX0+c%FW,z1=FZ0+((c/FW)|0),x2=FX0+nx%FW,z2=FZ0+((nx/FW)|0),y1=groundAt(x1,z1),y2=groundAt(x2,z2),L=Math.hypot(x2-x1,z2-z1)
-if(!used[c]){used[c]=1;ROADR[c]=ROADR[c]||2;alleyLen+=L
-let farm=GF[Math.round((z1-GZ0)/GS)*GNX+Math.round((x1-GX0)/GS)]>8
-B((x1+x2)/2,(y1+y2)/2+.03,(z1+z2)/2,L+.36,.05,farm?.62:.72,farm?0xb7a985:0x9c9a92,-Math.atan2(z2-z1,x2-x1),Math.atan2(y2-y1,L))}
-if(used[nx]&&k+1<chain.length)break}}
+let x1=FX0+c%FW,z1=FZ0+((c/FW)|0),x2=FX0+nx%FW,z2=FZ0+((nx/FW)|0)
+if(!pts.length){pts.push([x1,z1]);farm=GF[Math.round((z1-GZ0)/GS)*GNX+Math.round((x1-GX0)/GS)]>8}
+if(!used[c]){used[c]=1;ROADR[c]=ROADR[c]||2;alleyLen+=Math.hypot(x2-x1,z2-z1)}
+pts.push([x2,z2]);if(used[nx]&&k+1<chain.length)break}
+if(pts.length>=2){
+const rdp=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,mi=0,md=0;for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L;if(d>md){md=d;mi=k}}return md<eps?[a,b]:[...rdp(P.slice(0,mi+1),eps).slice(0,-1),...rdp(P.slice(mi),eps)]}
+pts=rdp(pts,.8)
+for(let it=0;it<3;it++){let o=[pts[0]];for(let k=0;k<pts.length-1;k++){let [a,b]=[pts[k],pts[k+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts.at(-1));pts=o}
+let D=[pts[0]];for(let k=1;k<pts.length;k++){let a=D.at(-1),b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.3&&k<pts.length-1)continue;let n2=Math.ceil(L/.8);for(let t=1;t<=n2;t++)D.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}
+const n=D.length,Y=D.map(([x,z])=>groundAt(x,z)+.06),N=D.map((p,i)=>{let a=D[Math.max(0,i-1)],b=D[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L]}),w=(farm?.62:.72)/2,col=farm?0xb7a985:0x9c9a92
+const off=(i,o)=>[D[i][0]+N[i][0]*o,Y[i],D[i][1]+N[i][1]*o]
+for(let i=0;i<n-1;i++)stripQuad(off(i,w),off(i,-w),off(i+1,w),off(i+1,-w),col)}}
 NETSTAT.places=dests.length;NETSTAT.reached=ok;NETSTAT.nearRoad=near;NETSTAT.alley=Math.round(alleyLen);NETSTAT.miss=miss.length;NETSTAT.missAt=miss.slice(0,12)
 // 道や路地にかかる森の木はよける
 {const tmp=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0);let hid=0
@@ -1808,6 +1834,13 @@ let k=.5+rand()*.6,c=pick(GC);B(x,g+k*.22,z,k,k*.55,k*(.8+rand()*.4),c,rand()*3,
 if(rand()<.35)B(x+(rand()-.5)*.9,g+k*.15,z+(rand()-.5)*.9,k*.6,k*.4,k*.6,pick(GC),0,0,0,blob);n++}
 layer=L0;NETSTAT.tufts=n}
 initVehicles()
+// 道の下の地面を道より少し低くする（地面の三角形が道の上に突き出してギザギザに見えるのを防ぐ）
+{const P=GROUND_GEO.attributes.position.array,low=new Float32Array(GNX*GNZ).fill(1e9);let n=0
+for(let q=0;q<FW*FH;q++){if(!ROADR[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),y=isNaN(ROADH[q])?groundAt(x,z)+.0:ROADH[q]-.02,lv=y-.09
+let i0=Math.floor((x-1.6-GX0)/GS),i1=Math.ceil((x+1.6-GX0)/GS),j0=Math.floor((z-1.6-GZ0)/GS),j1=Math.ceil((z+1.6-GZ0)/GS)
+for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(i<0||j<0||i>=GNX||j>=GNZ)continue;let gx=GX0+i*GS,gz=GZ0+j*GS,d=Math.hypot(gx-x,gz-z);if(d>2.3)continue;let v=lv+Math.max(0,d-1.2)*.5;let g=j*GNX+i;if(v<low[g])low[g]=v}}
+for(let g=0;g<GNX*GNZ;g++)if(low[g]<P[g*3+1]){P[g*3+1]=low[g];n++}
+GROUND_GEO.attributes.position.needsUpdate=true;GROUND_GEO.computeVertexNormals();NETSTAT.groundLowered=n}
 const terrain=[]
 for(let {geo,m,parent,items,layer} of batches.values()){
 items=items.filter(it=>!(it[2]&&it[2].gone));if(!items.length)continue
