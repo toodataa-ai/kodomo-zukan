@@ -10,6 +10,19 @@ scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
 // ジオラマ風：箱の角に細い線を入れて、模型の部品のような仕上がりに（球や円すいには入れない）
 const EDGE={value:1},matPlain=mat.clone()
+// 船体：上から見て船首がとがり、底がすぼまった形
+const HULL=(()=>{const sh=new T.Shape();sh.moveTo(-1,-.5);sh.lineTo(.35,-.5);sh.quadraticCurveTo(.85,-.42,1.15,0);sh.quadraticCurveTo(.85,.42,.35,.5);sh.lineTo(-1,.5);sh.lineTo(-1,-.5)
+let g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,0,0)
+let p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<.5){p.setXYZ(i,x*.92+(x>0?.05:0),y,z*.55)}else if(x>.6)p.setY(i,y+(x-.6)*.25)}g.computeVertexNormals();return g})()
+function boat(x,z,ry,k=1,hc=0xf3f1ea,ac=0x2f6aa5){
+const c=Math.cos(-ry),s=Math.sin(-ry),P=(a,b)=>[x+a*c*k-b*s*k,z+a*s*k+b*c*k],y0=SEA-.18*k
+let q=P(0,0);B(q[0],y0,q[1],1.3*k,.55*k,1*k,hc,ry,0,0,HULL);B(q[0],y0+.12*k,q[1],1.32*k,.12*k,1.02*k,0xb63a2e,ry,0,0,HULL)
+B(q[0],y0+.5*k,q[1],1.3*k,.05*k,.62*k,0xd9cdb5,ry,0,0,HULL)
+q=P(-.35,0);B(q[0],y0+.82*k,q[1],.55*k,.55*k,.5*k,0xf7f7f2,ry);B(q[0],y0+.92*k,q[1],.57*k,.16*k,.52*k,0x2b4250,ry);B(q[0],y0+1.12*k,q[1],.62*k,.06*k,.56*k,ac,ry)
+q=P(-.2,0);B(q[0],y0+1.55*k,q[1],.04*k,.9*k,.04*k,0x9aa0a3);B(q[0],y0+1.75*k,q[1],.04*k,.04*k,.36*k,0x9aa0a3,ry)
+q=P(.55,0);B(q[0],y0+.62*k,q[1],.04*k,.5*k,.04*k,0x9aa0a3)
+for(let t of [-.7,-.85])for(let b of [-.22,.22]){q=P(t,b);B(q[0],y0+.6*k,q[1],.1*k,.1*k,.1*k,0xf08a24,0,0,0,ball)}
+q=P(-1.05,0);B(q[0],SEA+.01,q[1],.9*k,.01,.5*k,0xf4f8f6,ry,0,0,disk)}
 // 木：ジオラマのスポンジのような、ごつごつした葉のかたまりと、すそが垂れた針葉樹
 const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.55+Math.sin(x*29+z*23+y*17)*.45,k=1+n*.11;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}g.computeVertexNormals();return g},lump=mkLump(2),lump1=mkLump(1)
 const coneJ=(()=>{let g=new T.CylinderGeometry(0,.5,1,10,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;let a=Math.atan2(z,x),sg=Math.round(a/(Math.PI/5)),tip=(sg&1)?1.16:.9,f=(.5-y);let k=1+(tip-1)*f;p.setXYZ(i,x*k,y-(y<-.4&&(sg&1)?.07:0)+Math.sin(a*3)*.02,z*k)}g.computeVertexNormals();return g})()
@@ -351,7 +364,23 @@ GROUND_GEO=geo
 const ground=new T.InstancedMesh(geo,gMat,1)
 ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
-B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
+// 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
+if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
+else{const dd=new Uint8Array(GNX*GNZ);for(let q=0;q<GNX*GNZ;q++)dd[q]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)))
+const dt=new T.DataTexture(dd,GNX,GNZ,T.RedFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
+const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
+sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt}
+sh.vertexShader='varying vec3 vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xyz;')
+sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+1.),f.x),f.y);}\n'+sh.fragmentShader
+.replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
+vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));
+float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
+float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
+c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85);diffuseColor.rgb=c;}`)
+.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`)}
+const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
 const cone=new T.CylinderGeometry(0,.5,1,9),blob=new T.IcosahedronGeometry(.5,1)
 const forestSets=new Map()
@@ -1148,13 +1177,24 @@ sign('杉の森隧道',-57,y+2.75,z+(z===zn?-.3:.3),1.3,.34,'#253f3f','#fff',sce
 layer=L0}}
 // Island, promenade, harbour light
 const LHX=54.5,LHZ=31
-for(let i=0;i<8;i++)B(LHX, .36+i*.67,LHZ,1.8-i*.082,.69,1.8-i*.082,i===4||i===5?0xbb422c:0xf4edda,0,0,0,disk)
-B(LHX,5.51,LHZ,1.95,.21,1.95,0x243a46,0,0,0,disk)
-B(LHX,6.04,LHZ,1.03,1.03,1.03,glow,0,0,0,disk)
-for(let j=0;j<8;j++)B(LHX+.56*Math.sin(j*pi/4),6.04,LHZ+.56*Math.cos(j*pi/4),.046,1.04,.047,0x2c4548)
-B(LHX,6.61,LHZ,1.49,.21,1.49,0xb0402c,0,0,0,disk)
-B(LHX,6.75,LHZ,1.24,.64,1.24,0xa33527,0,0,0,ball)
-for(let i=0;i<4;i++){let X=31+3.7*i;B(X,.3,38,.17,2,.17,0x51565a);B(X,.02,39,1.31,.7,3.09,pick([0xd2dad5,0xb76344,0x38718c]),0,0,0,ball);B(X,1.11,39,.052,3.5,.052,0x313c40);beam(new V(X,2.8,39),new V(X,.42,40.18),.037,white)}
+{const g0=groundAt(LHX,LHZ),tap=new T.CylinderGeometry(.36,.5,1,24),dome=new T.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),H=5.2
+for(let i=0;i<9;i++){let a=i/9*6.28+.3,r=1.7+rand()*.8;B(LHX+Math.cos(a)*r,g0+.1,LHZ+Math.sin(a)*r,.7+rand()*.6,.45+rand()*.3,.6+rand()*.5,pick([0x8a857a,0x9b958a,0x77736a]),rand()*3,rand()*.3,0,lump1)}
+B(LHX,g0+.08,LHZ,3.2,.16,3.2,0xd2cdc0,0,0,0,disk)
+B(LHX,g0+H/2,LHZ,1.9,H,1.9,0xf6f4ee,0,0,0,tap)
+for(let i=0;i<3;i++){let a=i*2.1+.4,y=g0+1.3+i*1.2,r=.86-i*.08;B(LHX+Math.cos(a)*r,y,LHZ+Math.sin(a)*r,.16,.28,.16,0x2e3b40,-a)}
+B(LHX,g0+.5,LHZ+.93,.42,.8,.08,0x5d4a3a)
+B(LHX,g0+H+.06,LHZ,1.9,.12,1.9,0x2e3b40,0,0,0,disk)
+for(let i=0;i<16;i++){let a=i/16*6.283;B(LHX+Math.cos(a)*.9,g0+H+.3,LHZ+Math.sin(a)*.9,.03,.36,.03,0x2e3b40)}
+B(LHX,g0+H+.47,LHZ,1.84,.03,1.84,0x2e3b40,0,0,0,disk)
+B(LHX,g0+H+.25,LHZ,1.15,.3,1.15,0xf6f4ee,0,0,0,disk)
+B(LHX,g0+H+.75,LHZ,.95,.7,.95,glow,0,0,0,disk)
+for(let i=0;i<8;i++){let a=i/8*6.283;B(LHX+Math.cos(a)*.48,g0+H+.75,LHZ+Math.sin(a)*.48,.04,.72,.04,0x2e3b40)}
+B(LHX,g0+H+1.12,LHZ,1.05,.06,1.05,0x2e3b40,0,0,0,disk)
+B(LHX,g0+H+1.15,LHZ,1.0,.55,1.0,0xb3352a,0,0,0,dome)
+B(LHX,g0+H+1.75,LHZ,.04,.5,.04,0x2e3b40);B(LHX,g0+H+1.98,LHZ,.12,.12,.12,0x2e3b40,0,0,0,ball)
+B(LHX-2.1,g0+.5,LHZ+.4,1.6,1,1.3,0xf6f4ee);B(LHX-2.1,g0+1.06,LHZ+.4,1.75,.12,1.45,0x6d7b80);B(LHX-2.1,g0+.45,LHZ+1.06,.36,.7,.04,0x5d4a3a)
+markBld(LHX,LHZ,2.2);markBld(LHX-2.1,LHZ+.4,1.2)}
+for(let i=0;i<4;i++){let X=31+3.7*i;B(X,.3,38,.17,2,.17,0x51565a);boat(X,39.3,Math.PI/2+(rand()-.5)*.2,1.05,pick([0xf3f1ea,0xe7ecef,0x2f5f8a]),pick([0xb6382c,0x2f6aa5,0xe8a83a]))}
 for(let i=0;i<16;i++){let X=-60+rand()*10,Z=-38+rand()*44;if(Math.abs(X+55)>4&&Z>-29&&Z<2)tree(X,Z,1+rand())}
 for(let row=0;row<3;row++)for(let i=0;i<5;i++){
 let X=31+i*5.2,Z=-16-row*4.1
@@ -1508,11 +1548,7 @@ R[2]=Math.max(R[2],-322);if(R[3]-R[2]<8||R[1]-R[0]<8)continue;ring.push([nm+(k+1
 r0=r1+1})
 for(let [nm,[a,b,c,d],o] of ring)T[nm]=bigTown(a,b,c,d,{...o,ex})
 T.kitayama=bigTown(246,280,-140,-120,{p:.6,maxH:5,inn:5,hotel:1});window.__towns=Object.assign(window.__towns||{},{suburbs:T})}
-for(let i=0;i<1240;i++)B(rand()*410,SEA+.012,rand()*180,.55+rand()*2,.022,.092,0x7ec3ca)
-for(let [X,Z] of [[20,62],[143,163],[210,99],[122,55],[61,43],[189,118]]){
-B(X,-.28,Z,4.9,1.36,1.6,0xe8dfc8,0,0,0,ball);B(X,.47,Z,1.9,.8,1.28,0xeff5ef);B(X,.64,Z,1.98,.27,1.32,glass)
-B(X,1.09,Z,.68,.72,.62,0xd24c2d)
-}
+for(let [X,Z,r] of [[20,62,.4],[143,163,2.1],[210,99,-.6],[122,55,1.2],[70,56,2.8],[189,118,.2]])boat(X,Z,r,1.5,pick([0xf3f1ea,0xe9eef2,0xf2ede0]),pick([0x2f6aa5,0xb6382c,0x2f7d5b]))
 street(169,144,46,1.7)
 for(let i=0;i<10;i++){let X=147+4.65*i;home(X,140.86,2);if(i%2)tree(X,146,.68)}
 for(let j=0;j<3;j++){
@@ -1676,20 +1712,30 @@ for(let n=0;n<9;n++){
 let train=[],paint=[0xf38921,0x25abe3,0xcb3737,0xf5c72d,0x8267ac,0x1dac9f,0xc64d85,0x204b82,0xe89129][n]
 for(let j=0;j<CARS;j++){
 let car=new T.Group();car.scale.set(CAR_L,CAR_H,CAR_W);train.push(car);scene.add(car)
-let part=(x,y,z,w,h,d,c)=>B(x,y,z,w,h,d,c,0,0,0,box,car)
-part(0,.36,0,4.5,.24,.58,0x363c40)
-part(0,.94,0,4.81,.89,.78,n%3===2?paint:0xe2e5df)
-part(0,1.43,0,4.71,.115,.71,0xbcc4c2)
+let part=(x,y,z,w,h,d,c,rx=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,rx,geo,car)
+const body=n%3===2?paint:0xe2e5df,band=n%3===2?white:paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?1:j===CARS-1?-1:0
+// 車体・屋根（角をまるめた雨どい）
+part(0,.94,0,4.81,.89,.78,body);part(0,1.42,0,4.75,.1,.7,0xc9cfcf);for(let k of [-1,1])part(0,1.38,k*.37,4.77,.07,.07,0xaab3b4,k*.6)
+// 床下の機器と台車・車輪
+part(0,.4,0,4.6,.12,.66,0x2f3539);for(let x of [-.9,-.2,.55])part(x,.3,0,.5,.16,.5,0x3a4044)
+for(let k of [-1,1]){part(k*1.62,.24,0,.92,.12,.62,0x2a2f33);for(let w of [-.27,.27])for(let sd of [-1,1])part(k*1.62+w,.16,sd*.3,.21,.06,.21,0x4c5256,pi/2,disk)
+for(let sd of [-1,1])part(k*1.62,.24,sd*.33,.7,.07,.04,0x555c60)}
+// 側面：4つのドア、窓、帯
+for(let sd of [-1,1]){let z=sd*.395
+part(0,.795,z*1.01,4.79,.15,.03,band);part(0,1.3,z*1.01,4.79,.05,.03,band)
+for(let X of [-1.83,-.61,.61,1.83]){part(X,.9,z*1.02,.4,.74,.02,steel);for(let u of [-.09,.09])part(X+u,1.07,z*1.04,.15,.3,.012,glass);part(X,.9,z*1.03,.012,.72,.012,0x555c60)}
+for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*1.035,.66,.3,.012,glass);part(X,1.08,z*1.045,.014,.32,.012,0x9aa3a5)}
+for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
+// 屋根：クーラー、パンタグラフ（2両目と5両目）
+for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
+if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1]){B(.4+a*.18,1.72,0,.04,.42,.04,0x30363a,0,0,a*.7,box,car);B(.4-a*.18,1.92,0,.04,.42,.04,0x30363a,0,0,-a*.7,box,car)}part(.4,2.1,0,.08,.03,.62,0x30363a)}
+// 連結部（ほろ）と運転台
 for(let k of [-1,1]){
-part(k*1.6,.18,0,.88,.33,.68,0x272d31)
-part(k*.9,1.555,0,1.05,.15,.48,0x8f9d9f)
-part(0,.795,k*.402,4.79,.158,.03,n%3===2?white:paint)
-part(0,1.297,k*.402,4.79,.054,.03,n%3===2?white:paint)
-for(let i=-6;i<=6;i++)part(i*.353,1.086,k*.403,i%3===0?.182:.32,.295,.035,glass)
-part(2.414*k,1,0,.043,.72,.73,0x213845)
-part(2.44*k,.763,0,.035,.14,.69,paint)
-for(let t of [-1,1])part(2.47*k,.93,t*.262,.028,.063,.107,k>0?lit:0xe03826)
-}}
+if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
+for(let t of [-1,1]){part(2.48*k,.68,t*.27,.03,.07,.13,lit);part(2.48*k,.68,t*.16,.03,.06,.07,0xe03826)}
+B(2.5*k,.36,0,.12,.22,.74,0x3b4246,0,0,0,box,car);part(2.55*k,.42,0,.08,.06,.1,0x30363a)}
+else{part(2.43*k,1,0,.043,.72,.73,0x213845);part(2.47*k,.95,0,.05,.66,.5,0x2b2f31)}}
+}
 fleet.push(train)
 }
 
