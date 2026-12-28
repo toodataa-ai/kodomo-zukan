@@ -151,7 +151,7 @@ let ok=true;for(let j=0;j<ocean.N&&ok;j+=2){let p=ocean.pos(j);if((p.x-x)**2+(p.
 if(ok)ISLETS.push([x,z,r,r*(.8+hash2(k,3)*.5),4+hash2(k,17)*11])}
 // 線路の中心線（全ルート）
 const TS=[]
-{const tun=(sec,a,b)=>t=>t>a-2.5&&t<b+2.5
+{const tun=(sec,a,b)=>t=>t>a-1&&t<b+1
 for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills],[ocean],[alpine,tun(alpine,alpine.marks[28],alpine.marks[29]),t=>Math.abs(t-gorge)<17]]){
 for(let t=0;t<=sec.N;t+=.8){let p=sec.pos(t);TS.push([p.x,p.z,.26+sec.height(t),tunnel&&tunnel(t)?1:gz&&gz(t)?2:0])}}}
 const GS=SOFT?6:2,GX0=-330,GZ0=-330,GNX=Math.ceil(790/GS)+1,GNZ=Math.ceil(540/GS)+1,GH=new Float32Array(GNX*GNZ),GW=new Uint8Array(GNX*GNZ),GF=new Float32Array(GNX*GNZ),GD=new Float32Array(GNX*GNZ).fill(1e9),FOREST=[]
@@ -182,12 +182,21 @@ if(isLand){
 let a=6+52*ss(-166,-210,z)*ss(-20,-60,x)+46*ss(-234,-270,x)+34*ss(-48,-110,z)*ss(-70,-40,x)+24*ss(-46,-95,z)*ss(60,90,x)+10*ss(0,20,z)*ss(-64,-90,x)
 let inner=Math.hypot((x+145)/72,(z+78)/70);if(inner<1)a*=.25+.75*inner*inner
 let mx=x+40*(fbm(x/110,z/110+9)-.5),mz=z+40*(fbm(x/110+9,z/110)-.5),m=a*Math.pow(.62*ridged(mx/96,mz/96)+.38*fbm(mx/38,mz/38),1.5)*1.25
-H=-.03+plateau(x,z)+hill+m*ss(3,34,dT)*ss(1,26,dFlat)}
+if(x<-20&&dCore>0){
+// 山あいの谷：線路は谷底を縫って上り、両側に山の壁。深緑峡の手前で谷が開ける
+let open=ss(12,40,Math.hypot(x+126,z+162)),Tv=Math.max(0,tr[2]-.32)*(1-ss(35,90,dT))
+let wall=(6+2*fbm(x/17,z/17))*ss(3.5,13,dT)*(1-.45*ss(30,70,dT))*(.25+.75*open)
+H=-.03+Math.max(plateau(x,z),Tv)+hill+(wall+m*ss(5,22,dT)*(.4+.6*open))*ss(1,26,dFlat)}
+else H=-.03+plateau(x,z)+hill+m*ss(3,34,dT)*ss(1,26,dFlat)}
 // 平らな場所にそろえる
 for(let R of FLATS){let d=rectSD(x,z,R);if(d<6){let w=1-ss(0,6,d);H=H+(R[4]-H)*w}}
 if(dCore<0||dIsl<0){H=-.03}
 // 杉山トンネルの山
-{let dx=x+35.7,dz=(z+11)/10.5,e=(dx/(dx>0?6.6:8.8))**2+dz*dz;if(e<1)H=Math.max(H,1.3+8*(1-e)*(.85+.3*fbm(x/7,z/7)))}
+// 杉山：西の山から町の手前まで続く尾根。本線はトンネルでくぐり、森林まわりは西の低い峠を越える
+if(x>-80&&x<-24&&z>-22&&z<1){
+let zc=-11+1.4*Math.sin((x+40)/9),dz=Math.abs(z-zc),wv=7.6+1.4*fbm(x/11,3)
+let along=21*ss(-80,-70,x)*(1-ss(-31,-26.5,x))*(1-.8*Math.exp(-(((x+57)/4.5)**2)))*(.82+.35*fbm(x/9,z/9))
+if(dz<wv){let r=1-dz/wv;H=Math.max(H,1.2+along*r*r*(3-2*r)*(.85+.3*ridged(x/8,z/8)))}}
 // 線路ぞい：切り通し・築堤（市街地は高架のまま、海の上は橋）
 let fl=tr[3],T=tr[2]-.32,k=.85
 if(fl!==1){
@@ -814,7 +823,7 @@ for(let j=0;j<=16;j++){let a=j*pi/16;B(-35.73+Math.cos(a)*2.02,y+1.69+Math.sin(a
 B(-35.73,y+3.39,z,7.21,.76,.57,0x938f84)
 sign('杉山隧道',-35,y+3.38,z+(z<-10?-.3:.3),1.28,.38,'#253f3f','#fff',scene,z<-10?pi:0)
 }
-for(let i=0;i<70;i++){let X=-44+rand()*16,Z=-20+rand()*18;if(groundAt(X,Z)>2.2&&Math.abs(X+35.7)>3.4)tree(X,Z,.75+rand()*.5,'c')}
+for(let i=0;i<520;i++){let X=-80+rand()*55,Z=-21+rand()*21;if(groundAt(X,Z)>2.2&&(Math.abs(X+35.7)>3.4||Math.abs(Z+11)<4))tree(X,Z,.75+rand()*.5,rand()<.8?'c':'b')}
 // Island, promenade, harbour light
 B(42,-.54,30,32,1,13,0xafb97e)
 B(42,-.49,36.48,32,1,.36,0x8b867e)
@@ -841,8 +850,9 @@ for(let i=0;i<28;i++){
 let X=-60+rand()*3,Z=-25+rand()*28
 tree(X,Z,1.12+rand()*.68)
 }
-function halt(X,Z,rot,y,name,color){
-let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g)
+const HALTS=[]
+function halt(X,Z,rot,y,name,color,mask=0){
+let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g);if(mask)HALTS.push([g,mask])
 let b=(x,h,z,w,H,d,c)=>B(x,h,z,w,H,d,c,0,0,0,box,g)
 b(0,.23,-1.86,16.6,.83,1.91,0x959892);b(0,.67,-1.86,16.6,.07,1.93,0xe3d8c3);b(0,.718,-1.112,16.5,.026,.149,amber)
 for(let k of [-1,1]){b(7.33*k,1.03,2.25,.08,1.99,.08,inkColor);b(7.33*k,2,2.25,.35,.35,.081,amber)}
@@ -855,8 +865,8 @@ for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
 }
 const inkColor=0x262d33
-halt(44,27,0,0,'灯 台 前',0x157c86)
-halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c)
+halt(44,27,0,0,'灯 台 前',0x157c86,1)
+halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c,2)
 
 // Irrigated plots, levees and farm access lanes
 const rice=[0x99b345,0xb4bf55,0xc6bd63,0x86a04c,0xb7b446]
@@ -919,17 +929,17 @@ for(let [x,z,w,d,kind,flip] of [
 [-19.05,-12.55,3.2,5.91,'rice'],[-23.85,-23.57,4.77,4.12,'water'],[-18.58,-22.6,5.1,2.6,'veg',1],
 [-26.3,-31.25,3.1,2.13,'rice'],[-22.1,-36.8,3.55,3.95,'water'],[-13.48,-35.57,4.64,6.55,'rice',1],
 [-44,-31,5.83,8.91,'rice'],[-37.71,-31.36,6.18,8.45,'water'],[-49.42,-26.75,4.27,6.43,'veg'],
-[-48.15,-16.7,6.35,6.51,'rice'],[-48.04,-9.4,6.58,7.33,'water'],[-47.4,-2.15,5.9,6.61,'rice',1],
+
 [-40,4.45,6.5,3.97,'veg'],[-32,16.9,5.3,4,'rice'],[-38,16.81,6,5.44,'water']
 ])if(x<-30||x>36)plot(x,z,w,d,kind,flip)
 lane(-21,8.98,16,.87);lane(-25.15,-1.94,6,.71);lane(23.03,3.14,13,.78)
 stream(-8.9,5.61,.45,5.24);stream(16.45,6.55,.42,5.67)
-stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15);lane(-51.85,-10,.97,24)
+stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15)
 lane(-21.8,-39.5,19,.91);lane(-12.78,-30,9.6,.99)
 shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
 greenhouse(-41.35,-24.32,2);greenhouse(-18.83,-36.2,2)
 greenhouse(51.8,-8.91,2);shed(55.2,-8.6,.74)
-poles(-12.77,8.7,4,5.5,0);poles(-52.43,-21,5,0,5.64);poles(17,2.66,4,5.51,0)
+poles(-12.77,8.7,4,5.5,0);poles(17,2.66,4,5.51,0)
 for(let i=0;i<12;i++)tree(-30+rand()*3,-12+rand()*9,.58+rand()*.54)
 for(let x of [-45,-43])for(let z of [-24.6,-22.6])tree(x,z,.77+rand()*.3)
 for(let i=0;i<10;i++)tree(18+i*.85,8.96,.42+rand()*.36)
@@ -1178,8 +1188,8 @@ B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4db
 q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
 }
 layer=0;setup(12)
-halt(171,150,0,0,'青 海 岬',0x207a9b)
-halt(-227,-83,-pi/2,track(starts[3]+pineM).y-.26,'白 樺 高 原',0x8a3b29)
+halt(171,150,0,0,'青 海 岬',0x207a9b,4)
+halt(-227,-83,-pi/2,track(starts[3]+pineM).y-.26,'白 樺 高 原',0x8a3b29,8)
 for(let [m,mask] of [[starts[1]+bayM,4],[starts[3]+pineM,8]]){
 layer=mask
 for(let k of [-1,1])for(let i=8.55;i<31;i+=.5){
@@ -1196,7 +1206,7 @@ B(q.x,p.y+2.63,q.z,.64,.096,.16,white,a)
 }}
 // 図鑑版：青海岬と中央ビルのあいだが長いので、島の町に駅を2つ足す
 layer=4
-for(let [o,name,col] of [[ISLE[0],'汐 見 島',0x2f7f6a],[ISLE[1],'み な と 町',0x9a5a2a]]){let m=starts[1]+bayM+o,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,name,col)
+for(let [o,name,col] of [[ISLE[0],'汐 見 島',0x2f7f6a],[ISLE[1],'み な と 町',0x9a5a2a]]){let m=starts[1]+bayM+o,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,name,col,4)
 for(let k of [-1,1])for(let i=8.55;i<15.3;i+=.5){
 let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
 B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
@@ -1269,6 +1279,7 @@ if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSph
 }
 batches.clear()
 terrain.push(...FOREST)
+for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 let mode=0,angle=0,tilt=.56,drag=null,lastNight=null
 let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.56,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
