@@ -8,6 +8,8 @@ sun.position.set(-33,46,24);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.00014
 scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp2(0xd5e6e3,.016)
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
+// 図鑑版の調整：編成は6両、車体は実車に近い比率（幅を広く・背を低く）
+const CARS=6,CAR_L=.92,CAR_W=.92,CAR_H=.65,SP=4.7,BEACH_SHIFT=-7.1,CX=-23.5,CZ=13.28
 const blockers=[]
 let block=null
 function startBlock(x,z,r,h){block={x,z,r,h,parts:[],hidden:false};blockers.push(block)}
@@ -102,7 +104,7 @@ const wrap=s=>(s%L+L)%L,signed=s=>wrap(s+L/2)-L/2
 const at=i=>i<=4?beach.marks[i]:i<9?starts[1]+east.marks[i-4]:i<=16?starts[2]+north.marks[i-9]:starts[3]+west.marks[i-16]
 function setup(id){
 active=id;parts=[beach,id&4?ocean:id&1?coast:east,north,id&8?alpine:id&2?hills:west];L=0;starts=parts.map(p=>{let t=L;L+=p.N;return t})
-C=at(1);H=at(2);A=at(14);P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[8]-2:(east.marks[3]+east.marks[4])/2)
+C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14);P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[8]-2:(east.marks[3]+east.marks[4])/2)
 let sea=starts[1]+coast.marks[3],hill=starts[3]+hills.marks[6]
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']]
 window.railStops=[H,A]
@@ -274,7 +276,7 @@ B(12+k*4,-.53,i, .18,1.03,.976,0x8d8779)
 }
 let cars=[]
 for(let i=0;i<12;i++){
-let g=new T.Group();cars.push(g);scene.add(g)
+let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
 const b=(x,y,z,w,h,d,c,rx=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,rx,geo,g)
 b(0,.45,0,4.96,.14,.67,0x384049);b(0,.93,0,4.88,.86,.79,0xd3d8d6);b(0,1.39,0,4.85,.1,.74,0xb3bdc2);b(0,1.455,0,4.8,.055,.59,0xc2c9c9)
 for(let j of [-1,1]){
@@ -386,22 +388,22 @@ B(x,-.48,z,.68,.87,.75,pick([0x78746a,0x777e73,0x626b65]),rand()*3,0,0,ball)
 // Sea road crossing
 const gates=[],red=[new T.MeshBasicMaterial(),new T.MeshBasicMaterial()]
 const asphalt=0x515960,white=0xeee4c8,amber=0xffba16,black=0x191c1d
-B(-14,.105,9.1,3.1,.24,18.2,asphalt)
-B(-14,.219,13.73,3.2,.025,2.97,0x5c5146)
+B(CX,.105,9.1,3.1,.24,18.2,asphalt)
+B(CX,.219,CZ,3.4,.025,3.3,0x5c5146,-.23)
 B(-21,.10,17.36,17,.27,1.78,asphalt)
 for(let i=0;i<8;i++)B(-15-1.82*i,.245,17.36,1,.016,.042,white)
 for(let k of [-1,1]){
 B(-21,.29,17.36+k*.91,16.1,.18,.08,0xc8c9bb)
 for(let j=0;j<12;j++)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
 }
-for(let j=0;j<6;j++){let X=-18.7-j*1.84;B(X,.08,15.05,1.68,.23,2.71,asphalt);B(X+.79,.206,15.05,.038,.025,2.47,white)
+for(let j=0;j<6;j++){let X=-18.7-j*1.84;if(j===2||j===3)continue;B(X,.08,15.05,1.68,.23,2.71,asphalt);B(X+.79,.206,15.05,.038,.025,2.47,white)
 if(j%2){B(X,.53,15,.84,.49,1.43,pick([0xf4f4e9,0x205075,0x9e5348]));B(X,.87,15,.75,.29,.92,glass)}}
 B(-29,.08,15.7,2.64,.22,5.1,asphalt)
-for(let i=0;i<10;i++)B(-14,.23,i*1.73,.044,.012,.84,white)
+for(let i=0;i<10;i++)if(Math.abs(i*1.73-CZ)>2)B(CX,.23,i*1.73,.044,.012,.84,white)
 for(let k of [-1,1]){
-B(-14+1.38*k,.236,9,.053,.019,18,white)
-let xx=-14-1.57*k,zz=13.73+k*2.02
-B(-14,.24,zz+k*.55,2.74,.02,.11,white)
+for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,18]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
+let xx=CX-1.57*k,zz=CZ+k*2.02
+B(CX,.24,zz+k*.55,2.74,.02,.11,white)
 for(let j=0;j<11;j++)B(xx,.33+j*.162,zz,.107,.166,.107,j%2?black:amber)
 for(let t of [-1,1]){
 for(let i=-3;i<=3;i++)B(xx+i*.091,2.21+t*i*.091,zz,.135,.089,.105,i%2?black:amber,0,t*.785)
@@ -454,6 +456,7 @@ B(i,4.26,-22.11,.19,.67,.24,pick([0x394957,0xb95b3b,0x2e8188]))
 B(i,4.68,-22.11,.2,.22,.21,0xe1b499,0,0,0,ball)
 }
 for(let i of [-8,8])B(i,4.63,-26.18,.28,3.19,.32,0x929b98)
+const upper=new T.Group();concourse.add(upper);building=upper
 B(0,4.61,-21.13,16.8,2.42,.15,0x58757b)
 B(0,6.2,-23.35,17.5,.43,6.1,0xc6bda9)
 B(0,6.37,-26.42,17.45,.19,.1,0x18778b)
@@ -474,6 +477,7 @@ B(X,6.55+n*1.033,-22.76,w-1,.15,4.33,0xbbb6a7)
 B(X+1,6.88+n*1.033,-22.76,1.65,.68,1.57,0x536469)
 }
 for(let j=-16;j<=16;j++)B(j*.505,6.48,-26.29,.167,.42,.46,0x98663f)
+building=concourse
 for(let k of [-1,1]){
 B(7.32*k,4.03,-26.23,.073,1.77,.08,0x50534e)
 B(7.32*k,4.93,-26.23,.46,.46,.09,amber,0,pi/4)
@@ -628,7 +632,7 @@ lane(-21,8.98,16,.87);lane(-25.15,-1.94,6,.71);lane(23.03,3.14,13,.78)
 stream(-8.9,5.61,.45,5.24);stream(16.45,6.55,.42,5.67)
 stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15);lane(-51.85,-10,.97,24)
 lane(-21.8,-39.5,19,.91);lane(-12.78,-30,9.6,.99)
-shed(-24.94,5.68,.87);shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
+shed(-14.6,5.68,.87);shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
 greenhouse(-41.35,-24.32,2);greenhouse(-18.83,-36.2,2)
 greenhouse(51.8,-8.91,2);shed(55.2,-8.6,.74)
 poles(-12.77,8.7,4,5.5,0);poles(-52.43,-21,5,0,5.64);poles(17,2.66,4,5.51,0)
@@ -909,6 +913,20 @@ prev=archPt
 }}
 
 layer=0
+for(let [m,from,to,top,lift] of [[at(2)+BEACH_SHIFT,-14.5,.2,.36,0],[A,-16.3,-8.4,.37,1],[A,8.4,16.3,.37,1]])for(let i=from;i<to;i+=.5){
+let s=m+i,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.95)
+if(lift){B(q.x,p.y+top-.12,q.z,.55,.2,2.04,0x949490,a);if(Math.abs(i%3)<.5)B(q.x,(p.y+top)/2-.2,q.z,.5,p.y+top,.5,0x91918c,a)}
+else B(q.x,(p.y+top-.3)/2,q.z,.55,p.y+top+.04,2.18,0x81817b,a)
+B(q.x,p.y+top-.04,q.z,.55,.1,lift?2.04:2.22,lift?0xaca99d:0xbdb9ac,a)
+q.addScaledVector(n,1.04);B(q.x,p.y+top+.02,q.z,.55,.03,.17,0xf2c332,a)
+}
+setup(3)
+for(let [m,lay] of [[starts[1]+coast.marks[3],1],[starts[3]+hills.marks[6],2]])for(let k of [-1,1])for(let i=8.3;i<16.3;i+=.5){
+layer=lay;let t=m+i*k,p=track(t),a=yaw(t),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
+B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
+q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
+}
+layer=0;setup(12)
 halt(171,150,0,0,'青 海 岬',0x207a9b)
 halt(-227,-83,-pi/2,3.62,'白 樺 高 原',0x8a3b29)
 for(let i=-7;i<8;i+=3)B(-225.15,1.66,-83+i,1.62,3.65,.58,0x89857d)
@@ -931,8 +949,8 @@ layer=0
 const fleet=[]
 for(let n=0;n<9;n++){
 let train=[],paint=[0xf38921,0x25abe3,0xcb3737,0xf5c72d,0x8267ac,0x1dac9f,0xc64d85,0x204b82,0xe89129][n]
-for(let j=0;j<[12,10,8,10,10,8,10,8,12][n];j++){
-let car=new T.Group();train.push(car);scene.add(car)
+for(let j=0;j<CARS;j++){
+let car=new T.Group();car.scale.set(CAR_L,CAR_H,CAR_W);train.push(car);scene.add(car)
 let part=(x,y,z,w,h,d,c)=>B(x,y,z,w,h,d,c,0,0,0,box,car)
 part(0,.36,0,4.5,.24,.58,0x363c40)
 part(0,.94,0,4.81,.89,.78,n%3===2?paint:0xe2e5df)
@@ -956,8 +974,8 @@ let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(
 if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSphere.clone()]);o.frustumCulled=false}
 }
 batches.clear()
-let mode=0,angle=0,tilt=.59,drag=null,lastNight=null
-let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.59,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
+let mode=0,angle=0,tilt=.56,drag=null,lastNight=null
+let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.56,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
@@ -1022,7 +1040,7 @@ if(i<count&&approach>-34&&approach<46)warning=true
 train.forEach((car,j)=>{
 car.visible=i<count
 if(!car.visible)return
-let s=outerPosition(d+(j-(train.length-1)/2)*5.08),a=second(s+1.65),b=second(s-1.65)
+let s=outerPosition(d+(j-(train.length-1)/2)*(SP-.02)),a=second(s+1.65*CAR_L),b=second(s-1.65*CAR_L)
 car.position.lerpVectors(a,b,.5);car.rotation.set(0,-Math.atan2(b.z-a.z,b.x-a.x),-pitch(s),'YXZ')
 })
 })
@@ -1048,7 +1066,7 @@ return -Math.atan2(v.z,v.x)
 }
 function render(value,dir,zoom,col,night){
 if(desired!==active){changeLine(desired);value=x}
-let n=[11,12,10,10,8,10][el('train').selectedIndex]||11,half=n*2.55
+let n=CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
@@ -1061,24 +1079,24 @@ let next=locs.map(([s0,name])=>[wrap((s0-mid)*dir),name]).sort((a,b)=>a[0]-b[0])
 el('mode').textContent=warn&&Math.abs(delta)<half+22?'踏切警報・'+(g.f>=1?'遮断中':'下降中'):here?here[1]:'次は '+next[1]
 stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
-let u=mid+(n-1)*2.55-(i===11?n-1:i)*5.1,b1=track(u-1.67),b2=track(u+1.67);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
+let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8)}
-let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*1.91,t=tilt
+let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*1.55,t=tilt
 if(mode===0&&!zoom){
 let back=new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),right=new V(Math.cos(a),0,-Math.sin(a)),up=new V().crossVectors(back,right)
-for(let u=-half;u<=half+.01;u+=2.55){
+for(let u=-half;u<=half+.01;u+=SP/2){
 let rel=track(mid+u).sub(target),z=rel.dot(back),y=rel.dot(up)
-dist=Math.max(dist,z+(Math.abs(rel.dot(right))+1.4)/(.324*camera.aspect),z+(y>0?y+2:1-y)/(y>0?.31:.258))
+dist=Math.max(dist,z+(Math.abs(rel.dot(right))-2)/(.5*camera.aspect))
 }}
-if(mode===1){target.set(0,1,2);a=angle;dist=Math.max(138,Math.hypot(182*Math.cos(a)/camera.aspect,130*Math.sin(a)/camera.aspect)+9,180*Math.abs(Math.sin(a)))*(zoom?.62:1)}
-if(mode===1&&(active&12)){target.set(76,1,0);dist=Math.max(650,1080/camera.aspect)*(zoom?.55:1)}
+if(mode===1){target.copy(track(mid)).setY(1);a=angle;dist=Math.max(90,140/camera.aspect)*(zoom?.5:1)}
 if(mode===2){target.set(0,2.46,-24);a=pi+.37+angle;dist=zoom?10:21}
-if(mode===3){target.set(-14,1,13);a=-.5+angle;dist=zoom?7:13}
+if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
 if(mode===4){target.set(12,.82,13);a=-.52+angle;dist=zoom?8:16}
 if(mode===6){target.set(38,2,0);a=1.05+angle;dist=zoom?12:26}
+upper.visible=!(mode===0&&Math.abs(signed(mid-A))<half+25)
 let cab=mode===5
 if(cab){
-camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11,0))
+camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
 target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
 scene.fog.density=mode===1?0:.0068
