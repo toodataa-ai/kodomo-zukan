@@ -746,10 +746,13 @@ let s=0;return p.map((q,i)=>{if(i)s+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);r
 const STRIPS=new Map()
 function stripQuad(a,b,c,d,col){let key=layer+':'+Math.floor(a[0]/48)+':'+Math.floor(a[2]/48);if(!STRIPS.has(key))STRIPS.set(key,{layer,P:[],C:[]});let S=STRIPS.get(key),cc=new T.Color(col)
 for(let v of [a,c,b,b,c,d]){S.P.push(v[0],v[1],v[2]);S.C.push(cc.r,cc.g,cc.b)}}
+const DASH=[],KEEP=new Uint8Array(FW*FH),stripHigh=(a,b)=>Math.max(a[2]-groundAt(a[0],a[1]),b[2]-groundAt(b[0],b[1]))>.45
+function markKeep(x,z,w,d){for(let i=Math.floor(x-w/2);i<=Math.ceil(x+w/2);i++)for(let j=Math.floor(z-d/2);j<=Math.ceil(z+d/2);j++){let q=fIdx(i,j);if(q>=0)KEEP[q]=1}}
 function roadStrip(pts,w){const n=pts.length,N=pts.map((p,i)=>{let a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L]})
 const off=(i,o,dy)=>[pts[i][0]+N[i][0]*o,pts[i][2]+dy,pts[i][1]+N[i][1]*o]
 let acc=0
 for(let i=0;i<n-1;i++){let j=i+1
+if(!stripHigh(pts[i],pts[j])&&!(i>0&&stripHigh(pts[i-1],pts[i]))&&!(j<n-1&&stripHigh(pts[j],pts[j+1]))&&!(i>1&&stripHigh(pts[i-2],pts[i-1]))&&!(j<n-2&&stripHigh(pts[j+1],pts[j+2]))){let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)DASH.push([pts[i][0],pts[i][1],pts[j][0],pts[j][1]]);acc+=L;continue}
 stripQuad(off(i,w/2,.04),off(i,-w/2,.04),off(j,w/2,.04),off(j,-w/2,.04),ROAD_C)
 for(let k of [-1,1]){stripQuad(off(i,k*w/2,.04),off(i,k*w/2,-.14),off(j,k*w/2,.04),off(j,k*w/2,-.14),ROAD_C)
 let e=k*(w/2-.12);stripQuad(off(i,e+.0225,.05),off(i,e-.0225,.05),off(j,e+.0225,.05),off(j,e-.0225,.05),white)}
@@ -1079,10 +1082,6 @@ B(-57,y+2.75,z,4.9,.6,.57,0x938f84)
 sign('杉の森隧道',-57,y+2.75,z+(z===zn?-.3:.3),1.3,.34,'#253f3f','#fff',scene,z===zn?pi:0)}
 layer=L0}}
 // Island, promenade, harbour light
-B(42,-.54,30,32,1,13,0xafb97e)
-B(42,-.49,36.48,32,1,.36,0x8b867e)
-B(41,.028,32.7,29,.12,1.6,0xbba285)
-for(let i=0;i<8;i++){let X=30+3.2*i;B(X,.21,33.7,.077,.57,.077,0x484641);B(X+1.6,.46,33.7,3.2,.043,.042,0xf4f1de)}
 const LHX=54.5,LHZ=31
 for(let i=0;i<8;i++)B(LHX, .36+i*.67,LHZ,1.8-i*.082,.69,1.8-i*.082,i===4||i===5?0xbb422c:0xf4edda,0,0,0,disk)
 B(LHX,5.51,LHZ,1.95,.21,1.95,0x243a46,0,0,0,disk)
@@ -1202,8 +1201,8 @@ for(let i=0;i<10;i++)tree(18+i*.85,8.96,.42+rand()*.36)
 function street(x,z,w,d){
 if(!bsc)markRect(x,z,w,d,autoLift?null:.09)
 if(!bsc&&Math.max(w,d)>5){let L=Math.max(w,d),n=Math.max(1,Math.round((L-1.2)/6.5)),side=hash2(x*3,z*7)<.5?-1:1,P=[];for(let i=0;i<=n;i++){let t=-L/2+.6+i*(L-1.2)/n;P.push(w>d?[x+t,z+side*(d/2+.5)]:[x+side*(w/2+.5),z+t])}POLES.push(P)}
-if(autoLift&&!bsc){let L=Math.max(w,d),P=[],lo=1e9,hi=-1e9;for(let t=-L/2;t<=L/2+1e-6;t+=Math.min(1,L/2)){let px=w>d?x+t:x,pz=w>d?z:z+t,g=groundAt(px,pz);lo=Math.min(lo,g);hi=Math.max(hi,g);P.push([px,pz,g+.09])}
-if(hi-lo>.12){roadStrip(P,Math.min(w,d));return}}
+if(autoLift&&!bsc){if(w>d)for(let i=-w/2+1;i<w/2-.35;i+=1.85)DASH.push([x+i-.41,z,x+i+.41,z]);else for(let i=-d/2+1;i<d/2-.4;i+=1.85)DASH.push([x,z+i-.41,x,z+i+.41]);return}
+if(!bsc)markKeep(x,z,w,d)
 B(x,.013,z,w,.148,d,0x626969)
 if(w>d){for(let i=-w/2+1;i<w/2-.35;i+=1.85)B(x+i,.094,z,.82,.014,.043,white)}
 else for(let i=-d/2+1;i<d/2-.4;i+=1.85)B(x,.094,z+i,.045,.014,.82,white)
@@ -1891,6 +1890,61 @@ let k=.45+rand()*.55,c=pick(GC);B(x,g+k*.26,z,k,k*.7,k*(.8+rand()*.4),c,rand()*3
 if(rand()<.45)B(x+(rand()-.5)*.9,g+k*.18,z+(rand()-.5)*.9,k*.6,k*.5,k*.6,pick(GC),rand()*3,0,0,lump1);n++}
 layer=L0;NETSTAT.tufts=n}
 initVehicles()
+// 道路面：車が走る道のデータからひと続きの面を作る（継ぎ目・重なり・すき間が出ない。交差点は角が丸くつながる）
+{const FN2=FW*FH,occ=new Float32Array(FN2),hy=new Float32Array(FN2),O=new Float32Array(FN2),HY=new Float32Array(FN2),tmp=new Float32Array(FN2),tw=new Float32Array(FN2),KW=[.02,.22,.52,.22,.02]
+for(let q=0;q<FN2;q++){if(ROADR[q]!==1||HW[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),g=groundAt(x,z),h=ROADH[q];if(!isNaN(h)&&h-g>.45)continue;occ[q]=1;hy[q]=isNaN(h)?g+.085:h+.03}
+const blur=(src,dst)=>{tmp.fill(0);for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){let s=0;for(let k=-2;k<=2;k++){let ii=i+k;if(ii>=0&&ii<FW)s+=src[j*FW+ii]*KW[k+2]}tmp[j*FW+i]=s}
+for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){let s=0;for(let k=-2;k<=2;k++){let jj=j+k;if(jj>=0&&jj<FH)s+=tmp[jj*FW+i]*KW[k+2]}dst[j*FW+i]=s}}
+blur(occ,O);for(let q=0;q<FN2;q++)tw[q]=occ[q]*hy[q];blur(tw,HY);for(let q=0;q<FN2;q++)HY[q]=O[q]>1e-4?HY[q]/O[q]:groundAt(FX0+q%FW,FZ0+((q/FW)|0))+.085
+const TH=.6,SC=2,W2=FW*SC+1,H2=FH*SC+1,bil=(A,u,v)=>{let i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;if(i<0||j<0||i>=FW-1||j>=FH-1)return 0;let q=j*FW+i;return (A[q]*(1-fu)+A[q+1]*fu)*(1-fv)+(A[q+FW]*(1-fu)+A[q+FW+1]*fu)*fv}
+// 中心線（骨格）を取り出す → 短い切れ端を取る → 中心線をなめらかに → 標準の幅で道の面を作り直す
+const Bm=new Uint8Array(FN2);for(let q=0;q<FN2;q++)Bm[q]=occ[q]?1:0
+const DT=new Float32Array(FN2);{for(let q=0;q<FN2;q++)DT[q]=Bm[q]?1e9:0;const pass=(q,n,w)=>{if(DT[n]+w<DT[q])DT[q]=DT[n]+w}
+for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){let q=j*FW+i;if(!Bm[q])continue;pass(q,q-1,1);pass(q,q-FW,1);pass(q,q-FW-1,1.414);pass(q,q-FW+1,1.414)}
+for(let j=FH-2;j>0;j--)for(let i=FW-2;i>0;i--){let q=j*FW+i;if(!Bm[q])continue;pass(q,q+1,1);pass(q,q+FW,1);pass(q,q+FW+1,1.414);pass(q,q+FW-1,1.414)}}
+const SK=Bm.slice(),NB=[-FW,-FW+1,1,FW+1,FW,FW-1,-1,-FW-1]
+for(let ch=1,it=0;ch&&it<40;it++){ch=0;for(let st=0;st<2;st++){let del=[];for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){let q=j*FW+i;if(!SK[q])continue;let p=NB.map(o=>SK[q+o]),b=p.reduce((a,c)=>a+c,0);if(b<2||b>6)continue;let a=0;for(let k=0;k<8;k++)if(!p[k]&&p[(k+1)%8])a++;if(a!==1)continue
+if(st===0?(p[0]*p[2]*p[4]===0&&p[2]*p[4]*p[6]===0):(p[0]*p[2]*p[6]===0&&p[0]*p[4]*p[6]===0))del.push(q)}for(let q of del)SK[q]=0;ch+=del.length}}
+const nbc=q=>NB.reduce((a,o)=>a+(SK[q+o]?1:0),0)
+const anchor=new Uint8Array(FN2);for(let q=0;q<FN2;q++)if(ROADR[q]===1&&!occ[q]||KEEP[q]){let i=q%FW,j=(q/FW)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){let n=(j+dj)*FW+i+di;if(n>=0&&n<FN2)anchor[n]=1}}
+let pruned=0;for(let r=0;r<3;r++)for(let j=1;j<FH-1;j++)for(let i=1;i<FW-1;i++){let q=j*FW+i;if(!SK[q]||nbc(q)!==1||anchor[q])continue
+let path=[q],prev=-1,cur=q,end=false;while(path.length<9){let nx=-1,c=0;for(let o of NB){let n=cur+o;if(SK[n]&&n!==prev&&!path.includes(n)){c++;nx=n}}if(c!==1)break;if(nbc(nx)>=3){end=true;break}prev=cur;cur=nx;path.push(nx)}
+if(path.length<9&&(end||path.length<9)){for(let n of path)SK[n]=0;pruned+=path.length}}
+// 中心線の点をとなりの点の平均でならす
+const SP=new Map();for(let q=0;q<FN2;q++)if(SK[q])SP.set(q,[q%FW,(q/FW)|0])
+for(let it=0;it<4;it++){let nw=new Map();for(let [q,[x,z]] of SP){if(nbc(q)>=3){nw.set(q,[x,z]);continue}let sx=x*2,sz=z*2,c=2;for(let o of NB){let n=q+o,v=SP.get(n);if(v){sx+=v[0];sz+=v[1];c++}}nw.set(q,[sx/c,sz/c])}for(let [q,v] of nw)SP.set(q,v)}
+const F=new Float32Array(W2*H2).fill(-9),D=F
+const rad=q=>Math.min(.95,Math.max(.68,DT[q]-.75))
+const cap=(a,b,ra,rb)=>{let x0=Math.min(a[0],b[0])-1.4,x1=Math.max(a[0],b[0])+1.4,z0=Math.min(a[1],b[1])-1.4,z1=Math.max(a[1],b[1])+1.4,dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1e-9
+for(let v=Math.max(0,Math.floor(z0*SC));v<=Math.min(H2-1,Math.ceil(z1*SC));v++)for(let u=Math.max(0,Math.floor(x0*SC));u<=Math.min(W2-1,Math.ceil(x1*SC));u++){let px=u/SC,pz=v/SC,t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/L2)),d=Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t),val=ra+(rb-ra)*t-d,k=v*W2+u;if(val>F[k])F[k]=val}}
+for(let [q,a] of SP){cap(a,a,rad(q),rad(q));for(let o of [1,FW-1,FW,FW+1]){let b=SP.get(q+o);if(b)cap(a,b,rad(q),rad(q+o))}}
+// 交差点の角を少し丸める
+{let G=F.slice();for(let v=1;v<H2-1;v++)for(let u=1;u<W2-1;u++){let k=v*W2+u;if(G[k]<-1.2)continue;let m=0;for(let dv=-1;dv<=1;dv++)for(let du=-1;du<=1;du++)m+=G[k+dv*W2+du];m/=9;if(m>F[k])F[k]=m}}
+const J=new Uint8Array(FN2);for(let [q] of SP)if(nbc(q)>=3){let i=q%FW,j=(q/FW)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){let n=(j+dj)*FW+i+di;if(n>=0&&n<FN2)J[n]=1}}
+NETSTAT.roadSkel=SP.size;NETSTAT.pruned=pruned
+const pos=[],ed=[],V3=(u,v,d)=>{pos.push(FX0+u,bil(HY,u,v),FZ0+v);ed.push(d)}
+let tris=0
+for(let b=0;b<H2-1;b++){let a=0;while(a<W2-1){let k=b*W2+a,cq=fIdx(FX0+Math.round(a/SC),FZ0+Math.round(b/SC))
+const c=[[a,b],[a+1,b],[a+1,b+1],[a,b+1]].map(([x,y])=>[x,y,F[y*W2+x],D[y*W2+x]])
+if(c.every(e=>e[2]<0)||cq>=0&&KEEP[cq]){a++;continue}
+if(c.every(e=>e[3]>.45)){let a1=a+1;while(a1<W2-1&&a1-a<4){let k2=b*W2+a1+1;if(D[k2]>.45&&D[k2+W2]>.45){let q2=fIdx(FX0+Math.round((a1)/SC),FZ0+Math.round(b/SC));if(q2>=0&&KEEP[q2])break;a1++}else break}
+let u0=a/SC,u1=a1/SC,v0=b/SC,v1=(b+1)/SC;V3(u0,v0,1);V3(u0,v1,1);V3(u1,v0,1);V3(u1,v0,1);V3(u0,v1,1);V3(u1,v1,1);tris+=2;a=a1;continue}
+let P=[];for(let e=0;e<4;e++){let p=c[e],n=c[(e+1)%4];if(p[2]>=0)P.push([p[0],p[1],p[3]]);if((p[2]>=0)!==(n[2]>=0)){let t=p[2]/(p[2]-n[2]);P.push([p[0]+(n[0]-p[0])*t,p[1]+(n[1]-p[1])*t,0])}}
+for(let e=1;e+1<P.length;e++){for(let w of [P[0],P[e+1],P[e]])V3(w[0]/SC,w[1]/SC,Math.max(0,w[2]));tris++}a++}}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('ed',new T.Float32BufferAttribute(ed,1));const nm=new Float32Array(pos.length);for(let i=1;i<nm.length;i+=3)nm[i]=1;g.setAttribute('normal',new T.BufferAttribute(nm,3))
+const rm=new T.MeshStandardMaterial({color:ROAD_C,roughness:.92,metalness:0})
+rm.onBeforeCompile=sh=>{sh.vertexShader='attribute float ed;varying float vEd;varying vec3 vRW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvEd=ed;vRW=(modelMatrix*vec4(transformed,1.)).xyz;')
+sh.fragmentShader='varying float vEd;varying vec3 vRW;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{float ln=smoothstep(.07,.1,vEd)*(1.-smoothstep(.17,.2,vEd));float curb=1.-smoothstep(0.,.05,vEd);float gr=rh(floor(vRW.xz*9.));
+vec3 c=diffuseColor.rgb*(.94+.1*gr);c=mix(c,c*.78,curb);diffuseColor.rgb=mix(c,vec3(.93,.93,.9),ln*.92);}`)}
+const rmesh=new T.Mesh(g,rm);rmesh.receiveShadow=true;rmesh.userData.masks=[];scene.add(rmesh);NETSTAT.roadTris=tris
+// センターライン：交差点の中、道でない所、線路の近くには引かない
+const J0=new Uint8Array(FN2);for(let j=3;j<FH-3;j++)for(let i=3;i<FW-3;i++){let q=j*FW+i;if(O[q]<TH)continue;let tr=0,prev=null,first=null;for(let k=0;k<20;k++){let an=k/20*6.2832,v=bil(O,i+Math.cos(an)*2.8,j+Math.sin(an)*2.8)>TH;if(prev!==null&&v!==prev)tr++;if(first===null)first=v;prev=v}if(prev!==first)tr++;if(tr>=6)J0[q]=1}
+const near=(x,z,r)=>{for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&J[q])return true}return false}
+let nd=0;for(let [x0,z0,x1,z1] of DASH){let mx=(x0+x1)/2,mz=(z0+z1)/2,u=mx-FX0,v=mz-FZ0;if(F[Math.round(v*SC)*W2+Math.round(u*SC)]<.35||near(Math.round(mx),Math.round(mz),2))continue
+let fi=Math.round((mx-GX0)/GS),fj=Math.round((mz-GZ0)/GS);if(GD[fj*GNX+fi]<1.6)continue
+let L=Math.hypot(x1-x0,z1-z0)||1,nx=-(z1-z0)/L*.03,nz=(x1-x0)/L*.03,y0=bil(HY,x0-FX0,z0-FZ0)+.012,y1=bil(HY,x1-FX0,z1-FZ0)+.012
+stripQuad([x0+nx,y0,z0+nz],[x0-nx,y0,z0-nz],[x1+nx,y1,z1+nz],[x1-nx,y1,z1-nz],white);nd++}NETSTAT.dashes=nd}
 // 道の下の地面を道より少し低くする（地面の三角形が道の上に突き出してギザギザに見えるのを防ぐ）
 {const P=GROUND_GEO.attributes.position.array,low=new Float32Array(GNX*GNZ).fill(1e9);let n=0
 for(let q=0;q<FW*FH;q++){if(!ROADR[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),y=isNaN(ROADH[q])?groundAt(x,z)+.0:ROADH[q]-.02,lv=y-.09
