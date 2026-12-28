@@ -7,6 +7,8 @@ function writeFileSync(path, body) {
   if (!String(path).endsWith('.html') || /http-equiv="refresh"/.test(body)) return writeRaw(path, body);
   const v = createHash('sha1').update(body).digest('hex').slice(0, 7);
   const tag = `<span class="ver" style="display:block;margin-top:6px;font-size:11px;color:#8a958e">ばん ${v}</span>`;
+  // 出す場所を <!--ver--> で きめてあるページ（路線図は 地図のすぐ下）
+  if (body.includes('<!--ver-->')) return writeRaw(path, body.replace('<!--ver-->', `<span class="ver">ばん ${v}</span>`));
   const i = body.lastIndexOf('</footer>');
   const j = body.lastIndexOf('</body>');
   const out = i >= 0 ? body.slice(0, i) + tag + body.slice(i) : j >= 0 ? body.slice(0, j) + `<p style="text-align:center">${tag}</p>` + body.slice(j) : body;
@@ -410,7 +412,8 @@ h2{font-size:22px;margin:22px 0 8px}
 
 .rzm{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:8px 10px;box-sizing:border-box}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
-.rzm #panel{flex:0 0 auto;height:20vh;height:20dvh;min-height:96px;overflow-y:auto;margin:8px 0 0;box-sizing:border-box;padding:6px 10px;border-width:2px;border-radius:10px;font-size:12px}
+.rzm .ver{flex:0 0 auto;margin:2px 6px 0;text-align:right;font-size:10px;line-height:12px;color:#8a958e}
+.rzm #panel{flex:0 0 auto;height:20vh;height:20dvh;min-height:96px;overflow-y:auto;margin:2px 0 0;box-sizing:border-box;padding:6px 10px;border-width:2px;border-radius:10px;font-size:12px}
 
 .mapw{position:relative;height:72vh;min-height:420px;background:#eceeec;border:3px solid #21382a;border-radius:14px;overflow:hidden;touch-action:none}
 #rz{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;will-change:transform;transform-origin:0 0}
@@ -488,7 +491,8 @@ h2{font-size:22px;margin:22px 0 8px}
 .rzv .top .btn{white-space:nowrap;min-height:30px;padding:2px 10px;font-size:14px}
 .rzv .top h1{font-size:17px;white-space:nowrap}
 .rzv .top p{width:auto;margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rzm{flex-direction:row;gap:8px;max-width:none;padding:6px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.rzm .ver{position:absolute;right:20px;bottom:10px;margin:0;z-index:1;pointer-events:none}
+.rzm{position:relative;flex-direction:row;gap:8px;max-width:none;padding:6px 8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 .rzm .mapw{flex:1 1 auto;height:auto;min-height:0}
 .rzm #panel{flex:0 0 25%;height:auto;min-height:0;margin:0;padding:6px 8px;border-width:2px;border-radius:10px;font-size:12px}
 }
@@ -504,6 +508,7 @@ ${GOATCOUNTER}</head>
 <div class="tnote" id="tn">🚃 でんしゃは イメージ（ほんものの いちでは ないよ）</div>
 <div class="hint">ゆび 2ほんで おおきく できるよ</div>
 </div>
+<!--ver-->
 <div id="panel"><p>えきの ○ を タッチしてね。</p></div>
 </div>
 </div>
