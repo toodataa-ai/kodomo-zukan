@@ -100,7 +100,7 @@ east.height=s=>.81*grade(s,0,east.N)
 north.height=s=>.81+.54*grade(s,0,north.marks[5]-21)-.09*grade(s,north.marks[5]+14,north.N)
 west.height=s=>1.26*(1-grade(s,0,west.N))
 coast.height=s=>.81*grade(s,coast.marks[5]+4,coast.N)
-hills.height=s=>1.26-.62*grade(s,0,hills.marks[6]-9)-.64*grade(s,hills.marks[6]+9,hills.N)
+hills.height=s=>1.26-.62*grade(s,0,hills.marks[7]-2-9)-.64*grade(s,hills.marks[7]-2+9,hills.N)
 // Long trips share the town section and the two junctions.
 const ocean=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
 const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
@@ -113,7 +113,7 @@ const at=i=>i<=4?beach.marks[i]:i<9?starts[1]+east.marks[i-4]:i<=16?starts[2]+no
 function setup(id){
 active=id;parts=[beach,id&4?ocean:id&1?coast:east,north,id&8?alpine:id&2?hills:west];L=0;starts=parts.map(p=>{let t=L;L+=p.N;return t})
 C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14)-3;P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[9]-2:(east.marks[3]+east.marks[4])/2)
-let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[6]
+let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[7]-2
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']]
 window.railStops=[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+bayM+ISLE[1])}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
@@ -154,7 +154,7 @@ if(ok)ISLETS.push([x,z,r,r*(.8+hash2(k,3)*.5),4+hash2(k,17)*11])}
 // 線路の中心線（全ルート）
 const TS=[]
 {const tun=(sec,a,b)=>t=>t>a-1&&t<b+1
-for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills],[ocean],[alpine,tun(alpine,alpine.marks[28],alpine.marks[29]),t=>Math.abs(t-gorge)<17]]){
+for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills,t=>{let p=hills.pos(t);return Math.abs(p.x+57)<2&&p.z>-28.5&&p.z<-15.5}],[ocean],[alpine,tun(alpine,alpine.marks[28],alpine.marks[29]),t=>Math.abs(t-gorge)<17]]){
 for(let t=0;t<=sec.N;t+=.8){let p=sec.pos(t);TS.push([p.x,p.z,.26+sec.height(t),tunnel&&tunnel(t)?1:gz&&gz(t)?2:0])}}}
 const GS=SOFT?6:2,GX0=-330,GZ0=-330,GNX=Math.ceil(790/GS)+1,GNZ=Math.ceil(540/GS)+1,GH=new Float32Array(GNX*GNZ),GW=new Uint8Array(GNX*GNZ),GF=new Float32Array(GNX*GNZ),GD=new Float32Array(GNX*GNZ).fill(1e9),FOREST=[]
 {
@@ -194,11 +194,11 @@ else H=-.03+plateau(x,z)+hill+m*ss(3,34,dT)*ss(1,26,dFlat)}
 for(let R of FLATS){let d=rectSD(x,z,R);if(d<6){let w=1-ss(0,6,d);H=H+(R[4]-H)*w}}
 if(dCore<0||dIsl<0||dCity<0){H=-.03}
 // 杉山トンネルの山
-// 杉山：西の山から町の手前まで続く尾根。本線はトンネルでくぐり、森林まわりは西の低い峠を越える
-if(x>-80&&x<-24&&z>-22&&z<1){
-let zc=-11+1.4*Math.sin((x+40)/9),dz=Math.abs(z-zc),wv=7.6+1.4*fbm(x/11,3)
-let along=21*ss(-80,-70,x)*(1-ss(-31,-26.5,x))*(1-.8*Math.exp(-(((x+57)/4.5)**2)))*(.82+.35*fbm(x/9,z/9))
-if(dz<wv){let r=1-dz/wv;H=Math.max(H,1.2+along*r*r*(3-2*r)*(.85+.3*ridged(x/8,z/8)))}}
+// 杉山：西の山から町の手前まで切れ目なく続く山並み。本線も森林まわりもトンネルでくぐる
+if(x>-96&&x<-22&&z>-30&&z<1){
+let gs=Math.exp(-(((x+57)/9)**2)),zc=-11+1.4*Math.sin((x+40)/9)-10*gs,dz=Math.abs(z-zc),wv=(7.6+1.4*fbm(x/11,3))*(1-.18*gs)
+let along=16*ss(-94,-82,x)*(1-ss(-25.5,-22.6,x))*(.84+.3*fbm(x/13,z/13))
+if(dz<wv*1.5){let S=r=>r<=0?0:r*r*(3-2*r),r1=1-dz/wv,r2=1-dz/(wv*1.5);H=Math.max(H,1.2+along*(.62*S(r1)+.38*S(r2))*(.9+.2*ridged(x/14,z/14)))}}
 // 線路ぞい：切り通し・築堤（市街地は高架のまま、海の上は橋）
 let fl=tr[3],T=tr[2]-.32,k=.85
 if(fl!==1){
@@ -213,9 +213,12 @@ if(z<24&&z>-100&&dx<3.8){H=Math.min(H,-1.25)}
 if(z<=-98){let F=-.85+Math.max(0,-102-z)*.022,V=F+Math.max(0,dx-3.4)*1.05;if(V<H){H=V;if(dx<3.6)w=1}}}
 // 深緑峡：高原の水が南の山あいへ流れ落ちる谷
 if(z<-112&&x>-190&&x<-70){
-let cx=-126+(z<-178?10*Math.sin((z+178)/32):0),dx=Math.abs(x-cx),F=z>-150?1+8.6*ss(-150,-120,z):1-Math.max(0,-150-z)*.004
-let V=F+Math.max(0,dx-4)*1.25+Math.max(0,dx-13)*.9
-if(V<H){H=V;if(dx<4.3)w=2}}
+let cx=-126+(z<-178?10*Math.sin((z+178)/32):0),dx=Math.abs(x-cx),F=z>-160?1+3*ss(-160,-124,z):1-Math.max(0,-150-z)*.004
+let V=F+Math.max(0,dx-2.6)*1.5+Math.max(0,dx-6)*1.6+Math.max(0,z+124)*3
+if(V<H){H=V;if(dx<2.8&&z<-124.8)w=2}}
+// 高原の池と、そこから峡谷の崖まで流れる小川
+if(x>-140&&x<-112&&z>-123&&z<-90){let cx=-126+1.2*Math.sin((z+110)/5),dx=Math.abs(x-cx),e=Math.hypot((x+126)/6.5,(z+98)/5),bed=13.3
+if(e<1||z<-101&&dx<1.2){if(bed<H){H=bed;w=2}}else{let bank=bed+.15+Math.min(z<-101?dx-1.2:99,(e-1)*6)*.55;if(bank<H)H=bank}}
 GH[q]=H;GW[q]=w;GF[q]=dFlat
 }
 }
@@ -237,12 +240,12 @@ return GH[q]*(1-u)*(1-v)+GH[q+1]*u*(1-v)+GH[q+GNX]*(1-u)*v+GH[q+GNX+1]*u*v}
 function slopeAt(x,z){return Math.hypot(groundAt(x+1.5,z)-groundAt(x-1.5,z),groundAt(x,z+1.5)-groundAt(x,z-1.5))/3}
 {
 const geo=new T.BufferGeometry(),P=new Float32Array(GNX*GNZ*3),Cl=new Float32Array(GNX*GNZ*3),c=new T.Color(),idx=new Uint32Array((GNX-1)*(GNZ-1)*6)
-const grass=new T.Color(0x93a86a),meadow=new T.Color(0x8fae62),forest=new T.Color(0x3d6a3e),deep=new T.Color(0x2f5636),rock=new T.Color(0x8b8574),rock2=new T.Color(0x6f6b60),sand=new T.Color(0xd8cc9c),water=new T.Color(0x4f9aa8),bed=new T.Color(0x6e8d7f),high=new T.Color(0x7d9466)
+const river=new T.Color(0x3f8580),grass=new T.Color(0x93a86a),meadow=new T.Color(0x8fae62),forest=new T.Color(0x3d6a3e),deep=new T.Color(0x2f5636),rock=new T.Color(0x8b8574),rock2=new T.Color(0x6f6b60),sand=new T.Color(0xd8cc9c),water=new T.Color(0x4f9aa8),bed=new T.Color(0x6e8d7f),high=new T.Color(0x7d9466)
 for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){
 let q=j*GNX+i,x=GX0+i*GS,z=GZ0+j*GS,H=GH[q]
 P.set([x,H,z],q*3)
 let sl=Math.hypot(GH[q+(i<GNX-1?1:0)]-GH[q-(i?1:0)],GH[q+(j<GNZ-1?GNX:0)]-GH[q-(j?GNX:0)])/(2*GS)
-if(GW[q])c.copy(water)
+if(GW[q])c.copy(GW[q]===2?river:water)
 else if(H<SEA-.05)c.copy(bed)
 else if(H<SEA+.5)c.copy(sand)
 else{
@@ -250,6 +253,7 @@ let f=fbm(x/26,z/26),flat=1-ss(0,8,GF[q])
 c.copy(meadow).lerp(grass,flat)
 c.lerp(f>.5?deep:forest,ss(.3,1,(1-flat)*(.35+ss(1.5,9,H-plateau(x,z))*.75+f*.4)))
 if(H>34)c.lerp(high,ss(34,55,H)*.6)
+if(sl>1)c.lerp(fbm(x/7,z/7)>.5?rock:rock2,ss(1,1.7,sl)*.8)
 c.lerp(hash2(i,j)<.5?rock:rock2,ss(1.05,1.9,sl)*.8)}
 let n=.94+.12*vnoise(x*.7,z*.7);c.multiplyScalar(n)
 Cl.set([c.r,c.g,c.b],q*3)}
@@ -294,6 +298,20 @@ for(let {kind,items} of forestSets.values()){
 let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,mat,items.length),cc=new T.Color();o.userData.masks=[]
 items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
+// 追尾カメラと電車のあいだの木は一時的に消す（低い目線でも電車が見えるように）
+{const e=new T.Matrix4().elements,cells=new Map()
+for(let [o] of FOREST){let a=o.instanceMatrix.array;for(let i=0;i<o.count;i++){let x=a[i*16+12],y=a[i*16+13],z=a[i*16+14],k=Math.floor(x/6)+','+Math.floor(z/6);if(!cells.has(k))cells.set(k,[]);cells.get(k).push([o,i,x,y,z])}}
+let hidden=[],zero=new T.Matrix4().makeScale(0,0,0),tmp=new T.Matrix4(),saved=new Map()
+const touch=o=>{o.instanceMatrix.needsUpdate=true}
+window.treeSight=(C,Tg,on)=>{
+let next=new Set(),touched=new Set()
+if(on){let d=Tg.clone().sub(C),L=d.length();d.normalize()
+for(let u=0;u<L-2;u+=2){let px=C.x+d.x*u,py=C.y+d.y*u,pz=C.z+d.z*u,cx=Math.floor(px/6),cz=Math.floor(pz/6)
+for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){let l=cells.get(i+','+j);if(l)for(let it of l){let dx=it[2]-px,dz=it[4]-pz;if(dx*dx+dz*dz<6.2&&it[3]>py-4)next.add(it)}}}}
+const mark=it=>{let a=it[0].instanceMatrix;if(a.addUpdateRange)a.addUpdateRange(it[1]*16,16);touched.add(it[0])}
+for(let it of hidden)if(!next.has(it)){it[0].setMatrixAt(it[1],saved.get(it));saved.delete(it);mark(it)}
+for(let it of next)if(!saved.has(it)){it[0].getMatrixAt(it[1],tmp);saved.set(it,tmp.clone());it[0].setMatrixAt(it[1],zero);mark(it)}
+hidden=[...next];for(let o of touched)touch(o)}}
 
 // Shoreline and river
 for(let [x,w] of [[-28,72],[42,52]])B(x,-.55,18.6,w,.95,.32,0xb8b4a2)
@@ -329,7 +347,7 @@ for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,s
 if(h>.005||p.z>20){
 B(p.x,h-.19,p.z,step+.054,.42,1.77,0x91918c,a,gr)
 if(!fork)for(let k of [-.83,.83]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.11,q.z,step+.046,.26,.093,0xb2b3ac,a,gr)}
-if(i%12===0&&!city&&!under&&!(id===12&&Math.abs(s-starts[3]-gorge)<17)){B(p.x+.73*n.x,(h-.44)/2-.45,p.z+.73*n.z,.62,Math.max(.15,h+.48),.85,0x918d81,a);B(p.x+.73*n.x,h-.52,p.z+.73*n.z,.7,.29,2.98,0x98958a,a)}
+if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){B(p.x+.73*n.x,(h-.44)/2-.45,p.z+.73*n.z,.62,Math.max(.15,h+.48),.85,0x918d81,a);B(p.x+.73*n.x,h-.52,p.z+.73*n.z,.7,.29,2.98,0x98958a,a)}
 }
 if(!fork&&i%25===0&&!cross&&!under&&!city&&!tunnel){let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
 beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
@@ -934,7 +952,22 @@ for(let j=0;j<=16;j++){let a=j*pi/16;B(-35.73+Math.cos(a)*2.02,y+1.69+Math.sin(a
 B(-35.73,y+3.39,z,7.21,.76,.57,0x938f84)
 sign('杉山隧道',-35,y+3.38,z+(z<-10?-.3:.3),1.28,.38,'#253f3f','#fff',scene,z<-10?pi:0)
 }
-for(let i=0;i<520;i++){let X=-80+rand()*55,Z=-21+rand()*21;if(groundAt(X,Z)>2.2&&(Math.abs(X+35.7)>3.4||Math.abs(Z+11)<4))tree(X,Z,.75+rand()*.5,rand()<.8?'c':'b')}
+for(let i=0;i<680;i++){let X=-94+rand()*71,Z=-21+rand()*21;if(groundAt(X,Z)>2.2&&(Math.abs(X+35.7)>3.4||Math.abs(Z+11)<4)&&(Math.abs(X+57)>3.4||Math.abs(Z+22)<4))tree(X,Z,.75+rand()*.5,rand()<.8?'c':'b')}
+// 森林まわりの杉の森トンネル（同じ山並みを西でくぐる）
+{const hy=[];for(let t=0;t<=hills.N;t+=.2){let p=hills.pos(t);if(Math.abs(p.x+57)<.8&&p.z>-32&&p.z<-8)hy.push([p.z,.26+hills.height(t)])}
+const Y=z=>{let b=hy[0];for(let h of hy)if(Math.abs(h[0]-z)<Math.abs(b[0]-z))b=h;return b[1]}
+if(hy.length){let L0=layer,zn=-14,zs=-26;layer=2
+for(let z=-31;z<=-11;z+=.25)if(groundAt(-57,z)>Y(z)+2.3){zn=Math.min(zn,z);zs=Math.max(zs,z)}
+zn-=.3;zs+=.3
+for(let z=zn+.5;z<=zs-.5;z++){let base=Y(z)
+for(let k of [-1,1]){B(-57+1.5*k,base+1,z,.4,3,1.05,0x444343);B(-57+k*1.15,base+2.15,z,.8,.24,1.04,0x635e56,0,-k*.76)}
+B(-57,base+2.5,z,3.6,.36,1.1,0x4c4946)}
+for(let z of [zn,zs]){let y=Y(z)
+for(let k of [-1,1])B(-57+k*2.1,(y+1.6)/2,z,1.3,y+1.8,.49,0x918d81)
+for(let j=0;j<=14;j++){let a=j*pi/14;B(-57+Math.cos(a)*1.4,y+1.3+Math.sin(a)*1.1,z,.34,.38,.61,0xb1ab98,0,a)}
+B(-57,y+2.75,z,4.9,.6,.57,0x938f84)
+sign('杉の森隧道',-57,y+2.75,z+(z===zn?-.3:.3),1.3,.34,'#253f3f','#fff',scene,z===zn?pi:0)}
+layer=L0}}
 // Island, promenade, harbour light
 B(42,-.54,30,32,1,13,0xafb97e)
 B(42,-.49,36.48,32,1,.36,0x8b867e)
@@ -1264,15 +1297,23 @@ for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i,Z,.96);tree(X+4*i,Z+3,1.3)}}
 autoLift=false
 // 深緑峡：谷底の川の白波・岩、高原から落ちる滝、上路アーチ橋
-for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*6.4,y=groundAt(x,z)
-if(y>11)continue
-if(rand()<.7)B(x,y+.04,z,.08,.03,.5+rand()*2.2,0xd9f0ee)
+for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*4.4,y=groundAt(x,z)
+if(y>6||z>-123)continue
+if(rand()<.45)B(x,y+.04,z,.07,.03,.4+rand()*1.4,0xd9f0ee)
 else B(x,y+.2,z,.6+rand()*1.4,.5+rand()*.8,.6+rand()*1.4,pick([0x8a8678,0x76746a,0x9b968a]),rand()*3,rand(),0,ball)}
-for(let z=-149;z<-121;z+=.45){let y=groundAt(-126,z),st=groundAt(-126,z+1.5)-groundAt(-126,z-1.5);if(st<.9&&rand()<.6)continue;for(let k=-4;k<=4;k++)if(rand()<.6)B(-126+k*.8+(rand()-.5)*.5,y+.06,z,.22+rand()*.3,.05,.35+rand()*.5,rand()<.5?0xeaf7f5:0xbfe2e4)}
+// 滝：池からの小川が峡谷の奥の崖を落ちる
+{let zl=-121,top=13.35,bot=groundAt(-126,-124.5)+.05
+{let h=top-bot,L=Math.hypot(h,3.1),ang=Math.atan2(3.1,h),zc=-122.45-.35
+B(-126,(top+bot)/2,zc,2.1,L,.22,0xe3f2f1,0,0,-ang)
+for(let k=-4;k<=4;k++)B(-126+k*.24,(top+bot)/2,zc-.14,.06,L,.05,k%2?0xffffff:0xbcdfe1,0,0,-ang)
+B(-126,bot+.15,zc-1.9,3.2,.3,1.6,0xf3fbfb,0,0,0,ball)}
+B(-126,top+.02,zl+.4,1.9,.04,1.4,0xe6f4f3)
+for(let i=0;i<14;i++)B(-126+(rand()-.5)*3,bot+.1,zl-3.2+(rand()-.5)*2,.8+rand()*.8,.25,.8+rand()*.8,0xf3fbfb,0,0,0,ball)
+for(let i=0;i<10;i++)B(-126+(rand()-.5)*4.5,bot+.15,zl-2.5-rand()*3,.5+rand()*.8,.4,.5+rand()*.8,pick([0x8a8678,0x76746a]),rand()*3,0,0,ball)}
 {let pine=0
 const G=starts[3]+gorge,deck=i=>track(G+i).y-.47
 for(let side of [-1,1]){
-let z=-162.73+side*1.61,foot=Math.max(groundAt(-126-7.5,z),groundAt(-126+7.5,z))+.2,crown=deck(0)-1.25,prev=null
+let z=-162.73+side*1.61,foot=Math.min(Math.max(groundAt(-126-7.5,z),groundAt(-126+7.5,z))+.2,deck(0)-8),crown=deck(0)-1.25,prev=null
 for(let i=-15;i<=15;i+=1.5){
 let x=-126-i,top=new V(x,deck(i),z),g=groundAt(x,z)
 if(Math.abs(i)<=7.5){let ap=new V(x,crown-(crown-foot)*(i/7.5)**2,z)
@@ -1293,7 +1334,7 @@ B(q.x,p.y+top-.04,q.z,.55,.1,lift?2.04:2.22,lift?0xaca99d:0xbdb9ac,a)
 q.addScaledVector(n,1.04);B(q.x,p.y+top+.02,q.z,.55,.03,.17,0xf2c332,a)
 }
 setup(3)
-for(let [m,lay] of [[starts[1]+coast.marks[4],1],[starts[3]+hills.marks[6],2]])for(let k of [-1,1])for(let i=8.3;i<16.3;i+=.5){
+for(let [m,lay] of [[starts[1]+coast.marks[4],1],[starts[3]+hills.marks[7]-2,2]])for(let k of [-1,1])for(let i=8.3;i<16.3;i+=.5){
 layer=lay;let t=m+i*k,p=track(t),a=yaw(t),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
 B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
 q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
@@ -1403,8 +1444,8 @@ if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSph
 batches.clear()
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
-let mode=0,angle=0,tilt=.56,drag=null,lastNight=null
-let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.56,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
+let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
+let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
@@ -1536,7 +1577,9 @@ camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
 target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
 scene.fog.density=mode===1?0:.0068
+if(mode===0&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
 camera.lookAt(target);clearSight(cab?5:mode)
+if(!SOFT)window.treeSight(camera.position,target,mode===0&&!cab)
 let overview=mode===1
 for(let [mesh,mask,b] of terrain){
 let enabled=mask===1?!(active&4):mask===2?!(active&8):!mask||!!(mask&active)
