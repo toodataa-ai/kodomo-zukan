@@ -166,7 +166,7 @@ let wx=x+26*(fbm(x/60+5,z/60)-.5),wz=z+26*(fbm(x/60,z/60+5)-.5)
 for(let [cx,cz,rx,rz,hh] of ISLETS){let e=Math.hypot((wx-cx)/rx,(wz-cz)/rz);dLet=Math.min(dLet,(e-1)*Math.min(rx,rz));if(e<1)hill=Math.max(hill,hh*(1-e*e)*(.55+.45*fbm(x/19,z/19)))}
 let c1=fbm(x/34,z/34),c2=fbm(x/9,z/9),vx=x+16*(fbm(x/26+2,z/26)-.5),vz=z+16*(fbm(x/26,z/26+2)-.5)
 let dIslW=Math.min(...ISLANDS.map(R=>rectSD(vx,vz,R))),mw=70*(fbm(x/85+11,z/85)-.5),mv=70*(fbm(x/85,z/85+11)-.5),dMainW=Math.min(rectSD(x+mw,z+mv,[-1e4,-64,-1e4,22]),rectSD(x+mw,z+mv,[-64,1e4,-1e4,-44]))
-let land=Math.min(dCore-1-7*c1-1.5*c2,dIsl-1,dIslW-1.5-3.5*c1-2*c2,Math.max(dMainW+2-6*c1-3*c2,dMain-30),dLet-2*c2)
+let land=Math.min(dCore-1-7*c1-1.5*c2,dIsl-1,dIslW-1.5-3.5*c1-2*c2,Math.max(dMainW+2-6*c1-3*c2,dMain-30),rectSD(x,z,[-64,62,-52,-38])-1.5-3*c2,dLet-2*c2)
 let H=land<0?-.03:land<4?-.03+(SEA-.6+.03)*ss(0,4,land):SEA-.6-Math.min(3,(land-4)*.25)
 let isLand=land<0
 // 平らな場所
@@ -201,6 +201,25 @@ if(V<H){H=V;if(dx<4.3)w=2}}
 GH[q]=H;GW[q]=w;GF[q]=dFlat
 }
 }
+// 町から山をまわる道（切り通し・盛り土。川は橋でわたる）
+const RD=new Float32Array(GNX*GNZ).fill(1e9)
+const OUTROAD=(()=>{const c=[[63,-28.6],[64,-44],[62,-62],[54,-79],[40,-92],[23,-99],[12,-100.5],[1,-96],[-6,-83],[-7.5,-65],[-4,-50],[-.8,-41],[-.8,-37.3]],pts=[]
+for(let k=0;k<c.length-1;k++){let a=c[Math.max(0,k-1)],b=c[k],d=c[k+1],e=c[Math.min(c.length-1,k+2)],n=Math.ceil(Math.hypot(d[0]-b[0],d[1]-b[1]))
+for(let t=0;t<n;t++){let u=t/n,u2=u*u,u3=u2*u,f=(p0,p1,p2,p3)=>.5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);pts.push([f(a[0],b[0],d[0],e[0]),f(a[1],b[1],d[1],e[1])])}}
+pts.push(c.at(-1));let y=pts.map(([x,z])=>Math.max(.12,groundAt(x,z)))
+for(let r=0;r<3;r++)y=y.map((_,i)=>{let s=0,n=0;for(let k=-9;k<=9;k++){let v=y[Math.max(0,Math.min(y.length-1,i+k))];s+=v;n++}return s/n})
+const bridge=([x,z])=>Math.abs(x-12)<9&&z<-90
+let i0=pts.findIndex(bridge),i1=pts.length-1-[...pts].reverse().findIndex(bridge)
+for(let i=i0;i<=i1;i++)y[i]=y[i0-1]+(y[i1+1]-y[i0-1])*(i-i0+1)/(i1-i0+2)
+for(let i=0;i<y.length;i++){let e=Math.min(i,y.length-1-i);if(e<10)y[i]=.12+(y[i]-.12)*e/10}
+for(let r=0;r<2;r++){for(let i=1;i<y.length;i++)y[i]=Math.max(y[i-1]-.11,Math.min(y[i-1]+.11,y[i]));for(let i=y.length-2;i>=0;i--)y[i]=Math.max(y[i+1]-.11,Math.min(y[i+1]+.11,y[i]))}
+y=y.map((v,i)=>Math.min(v,.12+.11*Math.min(i,y.length-1-i)))
+return pts.map(([x,z],i)=>[x,z,y[i],bridge([x,z])])})()
+{const RY=new Float32Array(GNX*GNZ),RB=new Uint8Array(GNX*GNZ)
+for(let [x,z,y,b] of OUTROAD){let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),R=Math.ceil(12/GS)
+for(let i=ci-R;i<=ci+R;i++)for(let j=cj-R;j<=cj+R;j++){let q=j*GNX+i,d=Math.hypot(GX0+i*GS-x,GZ0+j*GS-z);if(d<RD[q]){RD[q]=d;RY[q]=y;RB[q]=b?1:0}}}
+for(let q=0;q<GNX*GNZ;q++){let d=RD[q];if(d>12)continue;let T=RY[q]-.14,e=Math.max(0,d-1.7)*.95,H=GH[q]
+H=Math.min(H,T+e);if(!RB[q]&&GD[q]>4)H=Math.max(H,T-e);GH[q]=H}}
 function groundAt(x,z){let fi=(x-GX0)/GS,fj=(z-GZ0)/GS,i=Math.max(0,Math.min(GNX-2,Math.floor(fi))),j=Math.max(0,Math.min(GNZ-2,Math.floor(fj))),u=Math.min(1,Math.max(0,fi-i)),v=Math.min(1,Math.max(0,fj-j)),q=j*GNX+i
 return GH[q]*(1-u)*(1-v)+GH[q+1]*u*(1-v)+GH[q+GNX]*(1-u)*v+GH[q+GNX+1]*u*v}
 function slopeAt(x,z){return Math.hypot(groundAt(x+1.5,z)-groundAt(x-1.5,z),groundAt(x,z+1.5)-groundAt(x,z-1.5))/3}
@@ -225,7 +244,7 @@ Cl.set([c.r,c.g,c.b],q*3)}
 {let n=0;for(let j=0;j<GNZ-1;j++)for(let i=0;i<GNX-1;i++){let a=j*GNX+i,b=a+1,d=a+GNX,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}}
 geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('color',new T.BufferAttribute(Cl,3));geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals()
 const ground=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.93}),1)
-ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
+ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
 B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
@@ -240,26 +259,27 @@ const CONI=[0x2c5537,0x365f3c,0x2a4c33,0x3f6a42,0x4a7447],BROAD=[0x4d7d3b,0x5c8a
 function treeAt(x,z,k,conifer){
 let y=groundAt(x,z)
 if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=CONI[Math.floor(hash2(x,z*5)*CONI.length)]
-forestPut('trunk',x,y+h*.12,z,.16*k,h*.26,.16*k,0x5a4632)
+if(!SOFT)forestPut('trunk',x,y+h*.12,z,.16*k,h*.26,.16*k,0x5a4632)
 forestPut('cone',x,y+h*.45,z,1.25*k,h*.62,1.25*k,c)
 forestPut('cone',x,y+h*.72,z,.85*k,h*.45,.85*k,c)}
 else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]
-forestPut('trunk',x,y+h*.2,z,.17*k,h*.42,.17*k,0x5e4a36)
+if(!SOFT)forestPut('trunk',x,y+h*.2,z,.17*k,h*.42,.17*k,0x5e4a36)
 forestPut('blob',x,y+h*.62,z,1.5*k,1.15*k,1.5*k,c,hash2(x,z)*6)
 forestPut('blob',x+.35*k,y+h*.82,z-.2*k,1.05*k,.95*k,1.05*k,c,hash2(z,x)*6)}}
-for(let gx=GX0;gx<GX0+GNX*GS;gx+=3.1)for(let gz=GZ0;gz<GZ0+GNZ*GS;gz+=3.1){
-let x=gx+hash2(gx*13,gz*7)*2.6,z=gz+hash2(gx*5,gz*11)*2.6,y=groundAt(x,z)
+const FST=SOFT?8:3.1
+for(let gx=GX0;gx<GX0+GNX*GS;gx+=FST)for(let gz=GZ0;gz<GZ0+GNZ*GS;gz+=FST){
+let x=gx+hash2(gx*13,gz*7)*FST*.84,z=gz+hash2(gx*5,gz*11)*FST*.84,y=groundAt(x,z)
 if(y<SEA+.7||x<GX0+4||z<GZ0+4)continue
 let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),q=fj*GNX+fi
 if(GW[q]||GF[q]<5)continue
 let sl=slopeAt(x,z);if(sl>1.25)continue
 let dens=fbm(x/30+3,z/30-7)*.9+ss(5,25,GF[q])*.45-.42
 if(hash2(gx*3+1,gz*3+2)>dens)continue
-if(GD[q]<6)continue
+if(GD[q]<6||RD[q]<3.5)continue
 let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
 for(let {kind,items} of forestSets.values()){
-let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,mat,items.length),cc=new T.Color()
+let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,mat,items.length),cc=new T.Color();o.userData.masks=[]
 items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
 
@@ -401,7 +421,6 @@ for(let j=0;j<5;j++){B(x-1.33+j*.31,.36,z+1.67,.4,.51,.39,pick([0x4f763b,0x72994
 block=null
 }
 for(let x of [-14.2,-10.32,-7.03,-3.16,.04,4.77])home(x,-6.19,2)
-home(-3.05,5.59,2)
 home(28.16,-10.3,2)
 B(-7,.018,0,30,.12,4.3,0x575d60);B(12,.019,0,8.3,.38,4.3,0x575d60);B(20,.018,0,8,.12,4.3,0x575d60)
 for(let i=-21;i<23;i+=2)B(i,.22,0,1,.02,.06,0xf7eede)
@@ -525,7 +544,7 @@ for(let i=0;i<3;i++)B(x,.104,z*(3.8+1.62*i),.036,.015,.8,0xf9f2d5)
 }
 for(let i=0;i<24;i++){
 let x=-21+i*1.17;if(Math.abs(x+14)<2)continue
-for(let k of [-1,1]){
+for(let k of [-1]){
 B(x,.17,k*8.34,1.12,.31,.36,0x716b5d)
 for(let j=0;j<4;j++)B(x-.46+j*.28,.43,k*8.34,.33,.28,.37,pick([0x496a37,0x61833c,0x6a953f]),0,0,0,ball)
 }}
@@ -576,14 +595,146 @@ B(j+.5,h-.237,k*1.72,1.012,.094,.025,0x2e5b61,0,rot)
 if(j%2===0)B(j+.5,h+.022,0,.84,.02,.05,white,0,rot)
 if(j%4===1&&Math.abs(j-38)>3&&Math.abs(j-49)>3&&h>.55){B(j+.5,(h-.28)/2,0,.53,h-.18,1.36,0x999992);B(j+.5,h-.41,0,.56,.26,3.23,0xafafa4)}
 }
-for(let i=0;i<13;i++){
-let X=-11+i*5.51,Z=i%2?.77:-.77,h=roadY(X),col=pick([0x9c3524,0xf6eee1,0x426583,0xdbac3b])
-B(X,h+.312,Z,1.36,.39,.64,col);B(X,h+.61,Z,.83,.24,.58,glass);B(X,h+.744,Z,.86,.06,.63,col)
-for(let j of [-.43,.43])B(X+j,h+.166,Z,.31,.69,.31,0x25282b,0,0,pi/2,disk)
+// ===== 図鑑版：つながった道路、商店街、走る車、歩く人 =====
+const ROADS=[
+[[CX,17.4],[CX,0],2.5],[[CX,0],[CX,-18.55],2.4],
+[[CX,-9.97],[7.75,-9.97],1.9],[[16.25,-9.97],[25,-9.97],1.9],
+[[CX,-18.55],[7.75,-18.55],3.1],[[16.25,-18.55],[25,-18.55],3.1],
+[[25,-9.97],[25,-18.55],2.4],[[-17,0],[-17,-18.55],1.9],
+[[-17,-3.01],[6.5,-3.01],1.4],[[6.5,-3.01],[6.5,-9.97],1.3],[[-5.26,-3.01],[-5.26,-9.97],1.1],[[1.98,-3.01],[1.98,-9.97],1.2],
+[[-9.1,-9.97],[-9.1,-18.55],1.3],[[5.89,-9.97],[5.89,-18.55],1.3],[[17.22,-9.97],[17.22,-18.55],1.3],
+[[-8.68,-28.6],[7.75,-28.6],2.0],[[16.25,-28.6],[63,-28.6],2.0],
+[[-8.68,-28.6],[-8.68,-37.3],1.7],[[4.99,-28.6],[4.99,-37.3],1.6],[[-8.68,-37.3],[4.99,-37.3],2.2],
+[[16,-28.6],[16,-37.3],1.5],[[30.05,-28.6],[30.05,-37.3],1.75],[[16,-37.3],[30.05,-37.3],1.8]]
+const ROAD_C=0x50575d,WALK_C=0xc3bfb3
+for(let [a,b,w] of ROADS){
+let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2
+B(mx,.03,mz,L+w,.1,w,ROAD_C,ry)
+if(w>=2.3)for(let t=1.8;t<L-1.8;t+=1.3)B(a[0]+ux*t,.083,a[1]+uz*t,.6,.012,.06,white,ry)
+if(w>=1.8){for(let k of [-1,1]){let o=w/2+.28;if(L>3.4)B(mx+nx*o*k,.07,mz+nz*o*k,L-3.2,.12,.5,WALK_C,ry);B(mx+nx*(w/2+.03)*k,.1,mz+nz*(w/2+.03)*k,L-3.2,.1,.06,0x9d998e,ry)}
+for(let e of [0,1])if(L>7){let t=e?L-1.75:1.75;for(let i=-3;i<=3;i++){let o=i*w/8;B(a[0]+ux*t+nx*o,.084,a[1]+uz*t+nz*o,.9,.012,w/14,white,ry)}}}}
+// 町の外へ：大通りの東の端から下りるスロープと、山をまわる道
+const RAMP=(()=>{const p=[];for(let t=0;t<=1;t+=.1)p.push([58+3.5*Math.sin(t*pi/2),-4+4*Math.cos(t*pi/2)]);let x0=p.at(-1)[0];for(let z=-5;z>=-28.6;z-=1)p.push([x0,z])
+let s=0;return p.map((q,i)=>{if(i)s+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);return [q[0],q[1],3.9-3.78*ss(4,25,s)]})})()
+function ribbon(pts,w,rails){
+for(let i=0;i<pts.length-1;i++){let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),ry=-Math.atan2(z2-z1,x2-x1),rz=Math.atan2(y2-y1,L),mx=(x1+x2)/2,mz=(z1+z2)/2,my=(y1+y2)/2,nx=-(z2-z1)/L,nz=(x2-x1)/L,g=groundAt(mx,mz)
+B(mx,my-.05,mz,L+.06,.18,w,ROAD_C,ry,rz)
+if(i%2)B(mx,my+.045,mz,L*.55,.012,.06,white,ry,rz)
+for(let k of [-1,1])B(mx+nx*(w/2-.12)*k,my+.043,mz+nz*(w/2-.12)*k,L,.012,.045,white,ry,rz)
+let high=my-g>.7
+if(rails||high)for(let k of [-1,1]){B(mx+nx*(w/2+.05)*k,my+.2,mz+nz*(w/2+.05)*k,L+.02,.05,.05,0xdedcd3,ry,rz);if(i%2===0)B(x1+nx*(w/2+.05)*k,y1+.1,z1+nz*(w/2+.05)*k,.06,.28,.06,0x8d8d88)}
+if(high&&i%5===0){B(mx,(my+g)/2-.15,mz,.5,my-g,.9,0x9a9890,ry);B(mx,my-.2,mz,.6,.22,w-.2,0x9a9890,ry)}}}
+ribbon(RAMP,3.44,true)
+ribbon(OUTROAD,2.3,false)
+for(let i=8;i<OUTROAD.length-8;i+=7){let [x,z,y,b]=OUTROAD[i],[x2,z2]=OUTROAD[i+1],L=Math.hypot(x2-x,z2-z),nx=-(z2-z)/L,nz=(x2-x)/L
+if(b)continue;let k=(i/7)%2?1:-1,px=x+nx*1.65*k,pz=z+nz*1.65*k
+if(i%21===0){B(px,y+.75,pz,.05,1.5,.05,0x6d6f6b);B(px,y+1.4,pz,.42,.42,.03,amber,-Math.atan2(nz,nx),pi/4)}}
+// 海浜商店街：駅前から大通りまでの歩行者の通り
+const SHOPS=['パン','やおや','さかなや','くすり','ほんや','はなや','おもちゃ','ラーメン','カフェ','とけい','くつや','おかし','ふくや','でんき','すし','ぶんぐ','たいやき','そば','めがね','クリーニング']
+const AWN=[0xc8402f,0x2f7d5b,0x2a5f9e,0xe0a12a,0x8a3f8f,0xd06a2a,0x3f8f9a,0xb43a5a]
+let shopN=0
+function storefront(x,z,f,w){
+let d=2.05,h=1.75+rand()*1.05,wall=pick([0xe8e0cf,0xd9cdb6,0xc9b49a,0xefe9dc,0xb9a48a,0xd4d0c4]),aw=AWN[shopN%AWN.length],txt=SHOPS[shopN++%SHOPS.length],fz=z+f*d/2
+startBlock(x,z,1.4,h)
+B(x,h/2,z,w-.08,h,d,wall)
+B(x,h+.06,z,w,.12,d+.12,pick([0x5b5f63,0x6e4e3c,0x44505a]))
+B(x,.42,fz+f*.012,w-.42,.66,.03,glass);B(x,.42,fz+f*.02,.035,.66,.035,0x3b3f42)
+B(x,.06,fz+f*.03,w-.3,.12,.06,0x5b5048)
+B(x,.86,fz+f*.32,w-.06,.05,.68,aw,0,0,-f*.3)
+for(let i=-3;i<=3;i+=2)B(x+i*(w-.1)/8,.865,fz+f*.32,(w-.1)/8,.052,.69,0xf3efe4,0,0,-f*.3)
+sign(txt,x,1.2,fz+f*.02,Math.min(w-.35,1.5),.34,'#'+new T.Color(aw).offsetHSL(0,0,-.12).getHexString(),'#fff',scene,f>0?0:pi)
+if(h>2.2)for(let i of [-1,1])B(x+i*w*.22,1.78,fz+f*.012,w*.28,.42,.03,rand()<.25?glow:glass)
+if(rand()<.5){B(x+(w/2-.3)*(rand()<.5?1:-1),.18,fz+f*.5,.36,.36,.26,pick([0xc9a46a,0x8fb34c,0xd9583c]))}
+block=null}
+{
+const SZ=5.6
+B(-7.6,.035,SZ,28.6,.07,1.7,0xcab59b)
+for(let x=-21.5;x<6.6;x+=.6)B(x,.072,SZ,.03,.01,1.6,0xb39f86)
+for(let k of [-1,1])B(-7.6,.075,SZ+k*.82,28.6,.02,.06,0xa8957c)
+let x=-21.75;while(x<6.3){let w=2+rand()*.65;if(x+w>6.6)break;if(!(x<-15.8&&x+w>-18.2))storefront(x+w/2,3.73,1,w);x+=w+.04}
+x=-21.75;while(x<6.3){let w=2+rand()*.65;if(x+w>6.6)break;if(!(x<-1.2&&x+w>-4.9))storefront(x+w/2,7.6,-1,w);x+=w+.04}
+// 商店街の入口（大通り側）
+for(let k of [-1,1])B(-17+k*1.15,1.05,2.35,.12,2.1,.12,0x7a3b2e)
+B(-17,2.15,2.35,2.6,.5,.16,0x7a3b2e)
+sign('海浜商店街',-17,2.15,2.24,2.3,.4,'#7a3b2e','#fff',scene,pi)
+// 駅の入口
+B(-3.05,1,7.85,3.6,2,1.9,0xe4ddcd);B(-3.05,2.08,7.7,4,.16,2.3,0x185349)
+B(-3.05,.8,6.88,1.9,1.4,.04,0x2b3c40)
+sign('海 浜 駅',-3.05,1.68,6.86,1.9,.42,'#185349','#fff',scene,pi)
+// すずらん灯と旗
+for(let x=-21;x<6.4;x+=3.3)for(let k of [-1,1]){let z=SZ+k*.95;if(Math.abs(x+17)<1.4||k<0&&Math.abs(x+3)<2)continue
+B(x,.75,z,.05,1.5,.05,0x3f4a4c);for(let t of [-1,1])B(x+t*.16,1.38,z,.15,.15,.15,glow,0,0,0,ball);B(x,1.48,z,.4,.03,.03,0x3f4a4c)
+B(x+.12,1.12,z,.2,.3,.01,AWN[Math.floor(rand()*AWN.length)])}
+for(let i=0;i<6;i++){let X=-20+rand()*25;if(Math.abs(X+17)<1.5)continue;B(X,.22,SZ+(rand()<.5?.6:-.6),.5,.04,.12,0x2f3437);for(let t of [-1,1])B(X+t*.17,.14,SZ+(rand()<.5?.6:-.6),.02,.2,.2,0x2f3437,0,0,0,disk)}
+B(5.2,.42,SZ-.75,.4,.84,.28,0xd93a2a);B(5.2,.5,SZ-.6,.3,.5,.02,0xf2f0e6)
 }
-B(62,1.67,0,9,3.9,8,0x627c48)
-B(62,3.56,0,7,.42,3.44,asphalt)
-for(let k of [-1,1])for(let j=0;j<10;j++)B(61+rand()*4,1,k*(4+rand()*3),6,4+rand()*3,5,0x587745,0,0,0,ball)
+// 大通りの歩道
+for(let k of [-1,1])B(-14.2,.07,k*2.1,18.6,.12,.5,WALK_C)
+// ===== 走る車 =====
+const vehicleMat=new T.MeshStandardMaterial({roughness:.45,metalness:.15}),cabinMat=new T.MeshStandardMaterial({color:0x22363f,roughness:.2,metalness:.3}),tyreMat=new T.MeshStandardMaterial({color:0x1d1f21,roughness:.9})
+const routes=[],vehicles=[]
+function route(pts,lane,speed){let P=pts.map(p=>p.length>2?p:[p[0],p[1],.08]),S=[0];for(let i=1;i<P.length;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]));let r={P,S,L:S.at(-1),lane,speed,cross:[]}
+for(let s=0;s<r.L;s+=.25){let p=routeAt(r,s);if(Math.abs(p[0]-CX)<1.2&&Math.abs(p[2]-CZ)<1.2&&!r.cross.some(c=>Math.abs(c-s)<4))r.cross.push(s)}
+routes.push(r);return r}
+function routeAt(r,s){s=(s%r.L+r.L)%r.L;let a=0,b=r.S.length-1;while(b-a>1){let c=(a+b)>>1;if(r.S[c]<=s)a=c;else b=c}let t=(s-r.S[a])/Math.max(1e-6,r.S[b]-r.S[a]),p=r.P[a],q=r.P[b];return [p[0]+(q[0]-p[0])*t,p[2]+(q[2]-p[2])*t,p[1]+(q[1]-p[1])*t]}
+const mainRoad=dir=>{let a=[];for(let x=-17;x<=58;x+=1)a.push([x,0,roadY(x)+.12]);return dir>0?a:a.reverse()}
+const rampR=dir=>{let a=RAMP.map(([x,z,y])=>[x,z,y+.12]);return dir>0?a:a.reverse()}
+const out=OUTROAD.map(([x,z,y])=>[x,z,y+.12])
+route([[CX,0],[-17,0],[-17,-18.55],[CX,-18.55],[CX,0]],.5,3)
+route([[-17,-9.97],[25,-9.97],[25,-18.55],[-17,-18.55],[-17,-9.97]],.48,3.2)
+route([[CX,-9.97],[CX,17.4],[-13.5,17.4],[CX,17.4],[CX,-9.97],[-17,-9.97],[-17,-18.55],[CX,-18.55],[CX,-9.97]],.5,2.8)
+route([...mainRoad(1),...rampR(1),...out,[4.99,-37.3],[4.99,-28.6],[63,-28.6],...rampR(-1),...mainRoad(-1)],.62,4.2)
+route([[-8.68,-28.6],[-8.68,-37.3],[4.99,-37.3],[4.99,-28.6],[-8.68,-28.6]],.45,2.6)
+route([[16,-28.6],[16,-37.3],[30.05,-37.3],[30.05,-28.6],[16,-28.6]],.42,2.6)
+route([[-17,-3.01],[6.5,-3.01],[6.5,-9.97],[-17,-9.97],[-17,-3.01]],.36,2.2)
+const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
+{const per=[4,5,4,9,3,3,2];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3)&&k===0,truck=!bus&&rand()<.12
+vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?3.1:truck?1.9:1.28,hgt:bus?.78:truck?.62:.42,wid:bus?.74:.62,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:pick(CAR_COLS),bus,truck,wait:0})}})}
+const NV=vehicles.length,vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
+vehicles.forEach((c,i)=>vBody.setColorAt(i,new T.Color(c.col)))
+for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
+// ===== 歩く人 =====
+const walks=[]
+for(let [a,b,w] of ROADS){if(w<1.8)continue;let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<6)continue;let nx=-dz/L,nz=dx/L,o=w/2+.28
+for(let k of [-1,1])walks.push([a[0]+dx/L*1.7+nx*o*k,a[1]+dz/L*1.7+nz*o*k,b[0]-dx/L*1.7+nx*o*k,b[1]-dz/L*1.7+nz*o*k,.13])}
+for(let z of [5.2,5.6,6])walks.push([-21.4,z,6.2,z,.08],[-21.4,z,6.2,z,.08])
+for(let k of [-1,1])walks.push([-22.6,k*2.1,-5,k*2.1,.13])
+walks.push([27,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
+const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1]),0)
+for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:.42+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
+const NP=people.length,pLeg=new T.InstancedMesh(box,mat,NP*2),pTop=new T.InstancedMesh(box,mat,NP),pHead=new T.InstancedMesh(ball,mat,NP)
+people.forEach((p,i)=>{pTop.setColorAt(i,new T.Color(p.top));pHead.setColorAt(i,new T.Color(pick([0xe8c3a0,0xd7a982,0xc28f6b])));for(let k of [0,1])pLeg.setColorAt(i*2+k,new T.Color(p.leg))})
+for(let m of [pLeg,pTop,pHead]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
+const lm=new T.Matrix4(),lq=new T.Quaternion(),le=new T.Euler(),lv=new V(),ls=new V()
+function put(mesh,i,x,y,z,sx,sy,sz,ry,rz=0){le.set(0,ry,rz,'YXZ');lq.setFromEuler(le);lm.compose(lv.set(x,y,z),lq,ls.set(sx,sy,sz));mesh.setMatrixAt(i,lm)}
+let lifePrev=performance.now()
+function life(now){
+if(SOFT)return
+let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now
+const gate=gateState.f>.01
+const pos=vehicles.map(c=>{let r=c.r,a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
+vehicles.forEach((c,i)=>{
+let [x,y,z,hx,hz,pt]=pos[i],block=false
+for(let j=0;j<NV&&!block;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx);if(ah>0&&ah<(c.len+vehicles[j].len)/2+.75&&lat<.5&&Math.abs(q[1]-y)<.9&&q[3]*hx+q[4]*hz>-.2)block=true}
+if(block){c.wait+=dt;if(c.wait>3.5){block=false;if(c.wait>4.5)c.wait=0}}else c.wait=0
+let target=block?0:c.r.speed
+if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
+c.v+=Math.max(-6*dt,Math.min(2.2*dt,target-c.v));c.s=(c.s+c.v*dt)%c.r.L
+let ry=-Math.atan2(hz,hx)
+put(vBody,i,x,y+c.hgt*.5+.12,z,c.len,c.hgt*(c.bus?1:.62),c.wid,ry,pt)
+put(vCab,i,x-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hx,y+(c.bus?c.hgt*.62+.12:c.hgt*.62+.2),z-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hz,c.bus?c.len*.96:c.truck?c.len*.34:c.len*.6,c.bus?c.hgt*.32:c.hgt*.5,c.wid*.9,ry,pt)
+put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)})
+for(let m of [vBody,vCab,vTyre])m.instanceMatrix.needsUpdate=true
+people.forEach((p,i)=>{
+let pw=p.w,pu=p.u+p.d*p.sp*dt,zz0=pw[1]+(pw[3]-pw[1])*p.u/p.L,zz1=pw[1]+(pw[3]-pw[1])*pu/p.L,xx=pw[0]+(pw[2]-pw[0])*p.u/p.L,stopX=gate&&Math.abs(xx-CX)<3&&Math.abs(zz0-CZ)>=2.7&&Math.abs(zz1-CZ)<2.7
+if(stopX){p.pause=Math.max(p.pause,.3)}
+if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<0||p.u>p.L){p.d*=-1;p.u=Math.max(0,Math.min(p.L,p.u));if(rand()<.3)p.pause=1+rand()*3}}
+let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.5,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
+for(let k of [0,1]){let a=k?sw:-sw,ox=Math.sin(a)*.11,oy=-Math.cos(a)*.11,sz=(k?.045:-.045)
+put(pLeg,i*2+k,x+(ox*Math.cos(ry)+sz*Math.sin(ry))*.8,y+(.23+oy)*.8+bob,z+(-ox*Math.sin(ry)+sz*Math.cos(ry))*.8,.055,.19,.06,ry,a)}
+put(pTop,i,x,y+.29+bob,z,.11,.22,.16,ry)
+put(pHead,i,x,y+.45+bob,z,.11,.12,.11,ry)})
+for(let m of [pLeg,pTop,pHead])m.instanceMatrix.needsUpdate=true}
 // Central station: an open gallery above a two-storey concourse
 const concourse=new T.Group();concourse.position.y=-1.8;scene.add(concourse);building=concourse
 B(0,1.36,-23.35,17,2.84,5.5,0xd3cbb7)
@@ -767,7 +918,7 @@ lane(-21,8.98,16,.87);lane(-25.15,-1.94,6,.71);lane(23.03,3.14,13,.78)
 stream(-8.9,5.61,.45,5.24);stream(16.45,6.55,.42,5.67)
 stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15);lane(-51.85,-10,.97,24)
 lane(-21.8,-39.5,19,.91);lane(-12.78,-30,9.6,.99)
-shed(-14.6,5.68,.87);shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
+shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
 greenhouse(-41.35,-24.32,2);greenhouse(-18.83,-36.2,2)
 greenhouse(51.8,-8.91,2);shed(55.2,-8.6,.74)
 poles(-12.77,8.7,4,5.5,0);poles(-52.43,-21,5,0,5.64);poles(17,2.66,4,5.51,0)
@@ -825,7 +976,6 @@ for(let j=-2;j<=2;j++)B(x+j*.21,1.4,z+k*1.36,.112,.155,.034,white)
 block=null
 }
 shop(-13.88,-13.62,0xa35638);shop(20.22,-14.91,0x217c75)
-shop(2.21,5.55,0x344b55)
 B(-2.41,.48,-19.45,3.19,.84,.78,0xf3edda)
 B(-2.41,.398,-19.45,3.2,.154,.79,0x118a87)
 for(let i=0;i<6;i++)B(-3.69+i*.491,.706,-19.45,.414,.304,.808,glass)
@@ -1161,6 +1311,7 @@ if(desired!==active){changeLine(desired);value=x}
 let n=CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
+life(now)
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
 g.f=warn?Math.min(1,g.f+dt*.97):Math.max(0,g.f-dt*.82)
 if(Math.abs(delta)<half+2)g.f=1

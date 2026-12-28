@@ -19,7 +19,7 @@ groups.push({o,list:null})
 })
 }
 function unpack(o,wide=false){
-let list=[],c=new T.Color(),v=new T.Vector3(),g=o.geometry,geo=g.type==='IcosahedronGeometry'?new T.IcosahedronGeometry(.5,0):g.type==='CylinderGeometry'?new T.CylinderGeometry(.5,.5,1,6):g
+let list=[],c=new T.Color(),v=new T.Vector3(),g=o.geometry,geo=g.type==='IcosahedronGeometry'?new T.IcosahedronGeometry(.5,0):g.type==='CylinderGeometry'?new T.CylinderGeometry(g.parameters.radiusTop,g.parameters.radiusBottom,1,6):g
 let pos=geo.attributes.position,idx=geo.index?.array||Array.from({length:pos.count},(_,i)=>i)
 for(let i=0;i<o.count;i++){
 let mask=o.userData.masks[i];if(mask?.hidden)M.copy(mask.parts.find(q=>q[0]===o&&q[1]===i)[2]);else o.getMatrixAt(i,M);let m=M.elements,verts=[],faces=[]
@@ -36,7 +36,7 @@ list.push({mask:o.userData.masks[i],verts,faces,col,x:m[12],y:m[13],z:m[14],r:Ma
 }
 return list
 }
-const projected=Array.from({length:100},()=>[0,0,0])
+const projected=Array.from({length:20000},()=>[0,0,0])
 const N=1536,shadow=new Float32Array(N*N),scale=N/80
 function bake(){
 let save=[w,h,z,pixels];w=h=N;z=shadow;pixels=new Uint32Array(N*N)
