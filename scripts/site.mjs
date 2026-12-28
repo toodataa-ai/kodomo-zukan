@@ -383,8 +383,8 @@ const RZ = JSON.parse(readFileSync(join(ROOT, 'data/rosenzu.json'), 'utf8'));
   const chip = (l) => `<span class="chip" style="--c:${l.color}">${badge(l.id) ? `<b>${esc(badge(l.id))}</b>` : ''}${rb(`[${l.name}|${l.kana}]`).replace(/\[|\]/g, '')}</span>`;
   const LEG = RZ.lines.filter((l) => !SAMENAME.has(l.id));
   const legend = LEG.map((l) => `<li>${l.book ? `<a href="train/${l.book}.html" style="--c:${l.color}">` : `<span style="--c:${l.color}">`}${badge(l.id) ? `<b>${esc(badge(l.id))}</b>` : '<b class="nb"></b>'}<span><ruby>${esc(l.name)}<rt>${esc(l.kana)}</rt></ruby><small>${esc(l.op)}${l.book ? '　📘 ずかん' : ''}</small></span>${l.book ? '</a>' : '</span>'}</li>`).join('');
-  // 一方通行の線（ディズニーリゾートラインは 左回り＝反時計回り だけ）。画面は y が下向きなので、面積がプラスなら 点の順が時計回り
-  const ONEWAY = { DR: 'ccw' };
+  // 一方通行の線（ディズニーリゾートラインと ユーカリが丘線は 左回り＝反時計回り だけ）。画面は y が下向きなので、面積がプラスなら 点の順が時計回り
+  const ONEWAY = { DR: 'ccw', YK: 'ccw' };
   const oneWay = (l, r) => {
     if (!ONEWAY[l.id] || !r.o) return 0;
     let a = 0; const p = r.p; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }

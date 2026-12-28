@@ -3,6 +3,7 @@
 #  2) 駅でも乗りかえでもない 短い枝（引き込み線など）を けす
 #  3) 終点の○より先に はみ出した線が、ほかの線の上に かさなっているとき、○のところで とめる
 #  4) 大江戸線の うごく でんしゃ：「6」の字の とおりに、光が丘→都庁前→六本木→両国→新宿西口→都庁前 で おりかえす
+#  5) 枝分かれ・スイッチバックのある路線の うごく でんしゃ：本当に 走る 駅の順に
 # 使い方: python3 tidy.py rosenzu.json
 import json,math,sys
 from collections import defaultdict
@@ -127,4 +128,49 @@ if len(E['rt'])>1:
   ln=lambda p:sum(dist(a,b) for a,b in zip(p,p[1:]))
   head=ln(r0['p']+link+half[:1])
   E['rt']=[dict(p=r0['p']+link+half,s=r0['s']+[round(head+s,1) for s in r2['s'] if s<=t],o=0)]
+# 5) 駅の順を きめて、線の上の いちばん短い道で つなぐ（毎回 作りなおす）。座標は 駅ではないが 止まって向きを変える 信号場
+import heapq
+def rdp(p,eps):
+  if len(p)<3: return p
+  a,b=p[0],p[-1]
+  m,k=max((proj(a,b,q)[0],k) for k,q in enumerate(p[1:-1],1))
+  return rdp(p[:k+1],eps)[:-1]+rdp(p[k:],eps) if m>eps else [a,b]
+def route(i,names,loop=0):
+  pos={s['name']:(x,y) for s in d['stations'] for c,x,y in s['dots'] if i in c.split(',')}
+  way=[pos[n] if isinstance(n,str) else n for n in names]
+  G=defaultdict(dict); segs=[(tuple(a),tuple(b)) for p in L[i]['paths'] for a,b in zip(p,p[1:]) if a!=b]
+  on=defaultdict(list); W=[]
+  for w in way:
+    e,k=min((proj(a,b,w)[0],k) for k,(a,b) in enumerate(segs))
+    assert e<4,(i,w,e)
+    q=proj(*segs[k],w)[2]; q=(round(q[0],1),round(q[1],1)); on[k].append(q); W.append(q)
+  for k,(a,b) in enumerate(segs):
+    c=[a]+sorted(set(on[k])-{a,b},key=lambda q:dist(a,q))+[b]
+    for u,v in zip(c,c[1:]): G[u][v]=G[v][u]=dist(u,v)
+  # はしが ほんの少し はなれている ところを つなぐ
+  for e in [n for n in G if len(G[n])==1]:
+    for m in list(G):
+      if m!=e and dist(e,m)<1.5: G[e][m]=G[m][e]=dist(e,m)
+  P=[list(W[0])]; S=[0]; c=0
+  for A,B in zip(W,W[1:]):
+    D={A:0}; pre={}; h=[(0,A)]
+    while h:
+      w,u=heapq.heappop(h)
+      if u==B: break
+      if w>D[u]: continue
+      for v,x in G[u].items():
+        if w+x<D.get(v,1e18): D[v]=w+x; pre[v]=u; heapq.heappush(h,(w+x,v))
+    q=[B]
+    while q[-1]!=A: q.append(pre[q[-1]])
+    q=rdp([list(z) for z in q[::-1]],0.6)
+    c+=sum(dist(u,v) for u,v in zip(q,q[1:])); P+=q[1:]; S.append(round(c,1))
+  return dict(p=P,s=S[:-1] if loop else S,o=loop)
+CB='千葉みなと 市役所前 千葉 '
+L['CM']['rt']=[route('CM',(CB+'栄町 葭川公園 県庁前').split()),route('CM',(CB+'千葉公園 作草部 天台 穴川 スポーツセンター 動物公園 みつわ台 都賀 桜木 小倉台 千城台北 千城台').split())]
+# ユーカリが丘線は 公園から先の輪を 左回りだけ（向きは site.mjs の ONEWAY）
+L['YK']['rt']=[route('YK','ユーカリが丘 地区センター 公園 女子大 中学校 井野 公園 地区センター ユーカリが丘'.split(),1)]
+L['OHe']['rt']=[route('OHe','相模大野 東林間 中央林間 南林間 鶴間 大和 桜ヶ丘 高座渋谷 長後 湘南台 六会日大前 善行 藤沢本町 藤沢 本鵠沼 鵠沼海岸 片瀬江ノ島'.split())]
+L['SI']['rt']=[route('SI','池袋 椎名町 東長崎 江古田 桜台 練馬 中村橋 富士見台 練馬高野台 石神井公園 大泉学園 保谷 ひばりヶ丘 東久留米 清瀬 秋津 所沢 西所沢 小手指 狭山ヶ丘 武蔵藤沢 稲荷山公園 入間市 仏子 元加治 飯能 東飯能 高麗 武蔵横手 東吾野 吾野'.split())]
+L['TD']['rt']=[route('TD','大宮 北大宮 大宮公園 大和田 七里 岩槻 東岩槻 豊春 八木崎 春日部 藤の牛島 南桜井 川間 七光台 清水公園 愛宕 野田市 梅郷 運河 江戸川台 初石 流山おおたかの森 豊四季 柏 新柏 増尾 逆井 高柳 六実 新鎌ヶ谷 鎌ケ谷 馬込沢 塚田 新船橋 船橋'.split())]
+L['OD']['rt']=[route('OD','小田原 箱根板橋 風祭 入生田 箱根湯本 塔ノ沢'.split()+[(1701.7,12358.1),'大平台',(1591.1,12328.4)]+'宮ノ下 小涌谷 彫刻の森 強羅'.split())]
 json.dump(d,open(fn,'w'),ensure_ascii=False,separators=(',',':'))
