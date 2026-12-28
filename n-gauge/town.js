@@ -148,8 +148,8 @@ arr.push(nodes.at(-1));let lens=[0];for(let k=1;k<arr.length;k++)lens.push(N+=ar
 function pos(s){let a=0,b=arr.length-1;while(b-a>1){let c=(a+b)>>1;if(lens[c]<s)a=c;else b=c}return arr[a].clone().lerp(arr[b],Math.max(0,Math.min(1,(s-lens[a])/(lens[b]-lens[a]))))}
 return {N,pos,marks:marks.map(i=>lens[i])}}
 const dirOf=(sec,s)=>sec.pos(s+.05).sub(sec.pos(s-.05))
-const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[7],CDZ=-150
-const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[345,-92],[305,-122],[255,-152],[195,-180],[135,-200],[92,-208],[66,-209.5],[-14,-209.5],[-36,-210.5],[-62,-203.5],[-84,-182],[-94,-156]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
+const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[8],CDZ=-150
+const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[345,-92],[305,-122],[255,-152],[195,-180],[135,-200],[92,-208],[66,-209.5],[-14,-209.5],[-34,-206.5],[-54,-196],[-71,-182],[-87,-169],[alpine.pos(ALP_OFF).x,alpine.pos(ALP_OFF).z]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
 {const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[11])+(hJ-2.8)*grade(u,m[13]+4,tail.N-.5)}
 const ocean={N:M20+tail.N,pos:s=>s<M20?oceanOld.pos(s):tail.pos(s-M20),height:s=>s<M20?oceanOld.height(s):tail.height(s-M20),marks:[...oceanOld.marks.slice(0,21),...tail.marks.slice(1).map(m=>m+M20)]}
 const alpineB={N:alpine.N-ALP_OFF,pos:s=>alpine.pos(s+ALP_OFF),height:s=>alpine.height(s+ALP_OFF),marks:alpine.marks.filter(m=>m>=ALP_OFF-1e-6).map(m=>m-ALP_OFF)}
@@ -724,11 +724,21 @@ for(let e of [0,1])if(L>7){let t=e?L-1.75:1.75;for(let i=-3;i<=3;i++){let o=i*w/
 // 町の外へ：大通りの東の端から下りるスロープと、山をまわる道
 const RAMP=(()=>{const p=[];for(let t=0;t<=1;t+=.1)p.push([58+3.5*Math.sin(t*pi/2),-4+4*Math.cos(t*pi/2)]);let x0=p.at(-1)[0];for(let z=-5;z>=-28.6;z-=1)p.push([x0,z])
 let s=0;return p.map((q,i)=>{if(i)s+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);return [q[0],q[1],3.9-3.78*ss(4,25,s)]})})()
+// 道路は箱をつなぐのではなく、なめらかな一枚の帯（メッシュ）にする（ギザギザを出さない）
+const STRIPS=new Map()
+function stripQuad(a,b,c,d,col){let key=layer+':'+Math.floor(a[0]/48)+':'+Math.floor(a[2]/48);if(!STRIPS.has(key))STRIPS.set(key,{layer,P:[],C:[]});let S=STRIPS.get(key),cc=new T.Color(col)
+for(let v of [a,c,b,b,c,d]){S.P.push(v[0],v[1],v[2]);S.C.push(cc.r,cc.g,cc.b)}}
+function roadStrip(pts,w){const n=pts.length,N=pts.map((p,i)=>{let a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L]})
+const off=(i,o,dy)=>[pts[i][0]+N[i][0]*o,pts[i][2]+dy,pts[i][1]+N[i][1]*o]
+let acc=0
+for(let i=0;i<n-1;i++){let j=i+1
+stripQuad(off(i,w/2,.04),off(i,-w/2,.04),off(j,w/2,.04),off(j,-w/2,.04),ROAD_C)
+for(let k of [-1,1]){stripQuad(off(i,k*w/2,.04),off(i,k*w/2,-.14),off(j,k*w/2,.04),off(j,k*w/2,-.14),ROAD_C)
+let e=k*(w/2-.12);stripQuad(off(i,e+.0225,.05),off(i,e-.0225,.05),off(j,e+.0225,.05),off(j,e-.0225,.05),white)}
+let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)stripQuad(off(i,.03,.052),off(i,-.03,.052),off(j,.03,.052),off(j,-.03,.052),white);acc+=L}}
 function ribbon(pts,w,rails){
+roadStrip(pts,w)
 for(let i=0;i<pts.length-1;i++){markSeg(pts[i],pts[i+1],w,[pts[i][2],pts[i+1][2]]);let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),ry=-Math.atan2(z2-z1,x2-x1),rz=Math.atan2(y2-y1,L),mx=(x1+x2)/2,mz=(z1+z2)/2,my=(y1+y2)/2,nx=-(z2-z1)/L,nz=(x2-x1)/L,g=groundAt(mx,mz)
-B(mx,my-.05,mz,L+.06+(rails?0:w*.32),.18,w,ROAD_C,ry,rz)
-if(i%2)B(mx,my+.045,mz,L*.55,.012,.06,white,ry,rz)
-for(let k of [-1,1])B(mx+nx*(w/2-.12)*k,my+.043,mz+nz*(w/2-.12)*k,L,.012,.045,white,ry,rz)
 let high=my-g>.7
 if(rails||high)for(let k of [-1,1]){B(mx+nx*(w/2+.05)*k,my+.2,mz+nz*(w/2+.05)*k,L+.02,.05,.05,0xdedcd3,ry,rz);if(i%2===0)B(x1+nx*(w/2+.05)*k,y1+.1,z1+nz*(w/2+.05)*k,.06,.28,.06,0x8d8d88)}
 if(high&&i%5===0){B(mx,(my+g)/2-.15,mz,.5,my-g,.9,0x9a9890,ry);B(mx,my-.2,mz,.6,.22,w-.2,0x9a9890,ry)}}}
@@ -1645,7 +1655,7 @@ NETSTAT.rounds.push(sizes.filter(s=>s>=6).length+'塊/'+links.length+'本');{let
 const drawLink=cells=>{if(cells.length<2)return
 let pts=cells.map(c=>[GX0+(c%GNX)*GS,GZ0+((c/GNX)|0)*GS])
 {const rdp=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,mi=0,md=0;for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L;if(d>md){md=d;mi=k}}return md<eps?[a,b]:[...rdp(P.slice(0,mi+1),eps).slice(0,-1),...rdp(P.slice(mi),eps)]}
-if(pts.length>6){let keep=rdp(pts.slice(2,-2),.9);pts=[pts[0],pts[1],...keep,pts.at(-2),pts.at(-1)]}}
+if(pts.length>6){let keep=rdp(pts.slice(2,-2),2.1);pts=[pts[0],pts[1],...keep,pts.at(-2),pts.at(-1)]}}
 for(let it=0;it<4;it++){let o=[pts[0]];for(let k=0;k<pts.length-1;k++){let [a,b]=[pts[k],pts[k+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts.at(-1));pts=o}
 let D=[pts[0]];for(let k=1;k<pts.length;k++){let a=D.at(-1),b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.9&&k<pts.length-1)continue;let n2=Math.ceil(L/1.2);for(let t=1;t<=n2;t++)D.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}
 let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),Y=D.map((p,k)=>W[k]?.48:G[k]+.08)
@@ -1783,6 +1793,10 @@ let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(
 if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSphere.clone()]);o.frustumCulled=false}
 }
 batches.clear()
+{const sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide})
+for(let {layer:ly,P,C} of STRIPS.values()){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere()
+let o=new T.Mesh(g,sm);o.receiveShadow=true;o.userData.masks=[];scene.add(o);terrain.push([o,ly,g.boundingSphere.clone()])}
+STRIPS.clear()}
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
