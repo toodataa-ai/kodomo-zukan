@@ -8,6 +8,11 @@ sun.position.set(-33,46,24);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.00014
 scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp2(0xd5e6e3,.016)
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
+// ジオラマ風：箱の角に細い線を入れて、模型の部品のような仕上がりに（球や円すいには入れない）
+const EDGE={value:1},matPlain=mat.clone()
+mat.defines={USE_UV:''}
+mat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
+sh.fragmentShader='uniform float uEdge;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec2 w=max(fwidth(vUv),vec2(1e-4));vec2 e=min(vUv,1.-vUv)/w;float k=smoothstep(.7,2.,min(e.x,e.y));diffuseColor.rgb*=mix(1.,mix(.66,1.,k)*(1.+.05*smoothstep(2.,5.,min(e.x,e.y))),uEdge);}')}
 // 図鑑版の調整：編成は6両、車体は実車に近い比率（幅を広く・背を低く）
 const CARS=6,CAR_L=.92,CAR_W=.92,CAR_H=.65,SP=4.7,BEACH_SHIFT=-7.1,CX=-23.5,CZ=13.28
 const blockers=[]
@@ -40,11 +45,11 @@ let building=null,layer=0,autoLift=false
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y*=bsc.k;w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
-let m=typeof col==='object'?col:mat,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
+let m=typeof col==='object'?col:geo===box?mat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[]})
 if(autoLift&&parent===scene)y+=groundAt(x,z)
 obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz,'YXZ');obj.updateMatrix()
-batches.get(key).items.push([obj.matrix.clone(),m===mat?new T.Color(col):null,block])
+batches.get(key).items.push([obj.matrix.clone(),m===mat||m===matPlain?new T.Color(col):null,block])
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
@@ -55,7 +60,7 @@ let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));a.position.set(x,y,z);a.rotation.y=rot;parent.add(a)
 }
 home=scaled(home,.63);shop=scaled(shop,.75);tower=scaled(tower,.75);shed=scaled(shed,.8);greenhouse=scaled(greenhouse,.8);storefront=scaled(storefront,.72)
-const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]]
+const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-1.5],[-33,6],[-28,11.1]]
 const ramp=t=>t<0?0:t>1?1:t*t*(3-2*t)
 // Interchangeable track sections. End tangents and elevations are shared.
 function section(i,j,via=null){
@@ -70,9 +75,9 @@ return b.clone().sub(a).normalize()
 })
 for(let k=0;k<nodes.length-1;k++){
 let a=nodes[k],b=nodes[k+1],d=a.distanceTo(b)*.36
-if(via&&via.length>12){if(i===4){for(let j of [12,13,14])tangents[j].set(1,0,0);tangents[1].set(.38,0,.925)}else {for(let j of [13,14,15])tangents[j].set(0,0,1);for(let j of [8,9])tangents[j].set(-1,0,0);tangents[27].set(.29,0,.957);tangents[28].set(0,0,1)}}else if(i===4&&via){for(let u of [3,4,5])tangents[u].set(1,0,0)}
+if(via&&via.length>12){if(i===4){for(let j of [12,13,14])tangents[j].set(1,0,0)}else {for(let j of [13,14,15])tangents[j].set(0,0,1);for(let j of [8,9])tangents[j].set(-1,0,0);tangents[27].set(.29,0,.957);tangents[28].set(0,0,1)}}else if(i===4&&via){for(let u of [3,4,5])tangents[u].set(1,0,0)}
 if(i===16&&via&&via.length<12){for(let u of [5,6,7])tangents[u].set(0,0,1)}
-if(i===4&&via&&k<=1){tangents[1].set(.38,0,.925);d=via.length>12?4.15:3.85}
+if(i===4&&via&&k<=1&&via.length<=12){tangents[1].set(.38,0,.925);d=3.85}
 let path=new T.CubicBezierCurve3(a,a.clone().addScaledVector(tangents[k],d),b.clone().addScaledVector(tangents[k+1],-d),b)
 let n=Math.ceil(d*65)
 for(let t=0;t<n;t++)arr.push(path.getPoint(t/n))
@@ -102,8 +107,8 @@ west.height=s=>1.26*(1-grade(s,0,west.N))
 coast.height=s=>.81*grade(s,coast.marks[5]+4,coast.N)
 hills.height=s=>1.26-.62*grade(s,0,hills.marks[7]-2-9)-.64*grade(s,hills.marks[7]-2+9,hills.N)
 // Long trips share the town section and the two junctions.
-const oceanOld=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
-const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
+const oceanOld=section(4,9,[[29,15.5],[38.5,29],[42,47],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
+const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-1.5],[-33,6],[-28,11.1]])
 const ISLE=[174,434];const gorge=alpine.marks[8]+20;const bayM=oceanOld.marks[13],pineM=alpine.marks[14]
 oceanOld.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,oceanOld.N-54)+.24*grade(s,oceanOld.N-47,oceanOld.N)
 alpine.height=s=>1.26+11.74*grade(s,2,168)-2.8*grade(s,214,pineM-16)-8.94*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
@@ -118,8 +123,8 @@ arr.push(nodes.at(-1));let lens=[0];for(let k=1;k<arr.length;k++)lens.push(N+=ar
 function pos(s){let a=0,b=arr.length-1;while(b-a>1){let c=(a+b)>>1;if(lens[c]<s)a=c;else b=c}return arr[a].clone().lerp(arr[b],Math.max(0,Math.min(1,(s-lens[a])/(lens[b]-lens[a]))))}
 return {N,pos,marks:marks.map(i=>lens[i])}}
 const dirOf=(sec,s)=>sec.pos(s+.05).sub(sec.pos(s-.05))
-const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[3]
-const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[340,-74],[280,-72],[200,-70],[130,-64],[90,-60],[66,-59.5],[-14,-59.5],[-31,-62.5],[-47,-70]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
+const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[4]
+const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[340,-74],[280,-72],[200,-70],[130,-64],[90,-60],[66,-59.5],[-14,-59.5],[-30,-62],[-44,-69.5],[-56,-82],[-61,-91]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
 {const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[10])+(hJ-2.8)*grade(u,m[12],tail.N-.5)}
 const ocean={N:M20+tail.N,pos:s=>s<M20?oceanOld.pos(s):tail.pos(s-M20),height:s=>s<M20?oceanOld.height(s):tail.height(s-M20),marks:[...oceanOld.marks.slice(0,21),...tail.marks.slice(1).map(m=>m+M20)]}
 const alpineB={N:alpine.N-ALP_OFF,pos:s=>alpine.pos(s+ALP_OFF),height:s=>alpine.height(s+ALP_OFF),marks:alpine.marks.filter(m=>m>=ALP_OFF-1e-6).map(m=>m-ALP_OFF)}
@@ -289,14 +294,14 @@ ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt
 }
 B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
-const cone=new T.CylinderGeometry(0,.5,1,7),blob=new T.IcosahedronGeometry(.5,0)
+const cone=new T.CylinderGeometry(0,.5,1,9),blob=new T.IcosahedronGeometry(.5,1)
 const forestSets=new Map()
 function forestPut(kind,x,y,z,sx,sy,sz,col,ry=0){
 let key=kind+':'+Math.floor(x/96)+':'+Math.floor(z/96)
 if(!forestSets.has(key))forestSets.set(key,{kind,items:[]})
 obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);obj.rotation.set(0,ry,0);obj.updateMatrix()
 forestSets.get(key).items.push([obj.matrix.clone(),col])}
-const CONI=[0x2c5537,0x365f3c,0x2a4c33,0x3f6a42,0x4a7447],BROAD=[0x4d7d3b,0x5c8a3e,0x6a9443,0x77a047,0x416f3a,0x86a44a]
+const CONI=[0x2f6640,0x37703f,0x2b5d3c,0x3d7645],BROAD=[0x5a9a3c,0x67a540,0x76ae44,0x4f8d3a,0x86b84a]
 function treeAt(x,z,k,conifer){
 let y=groundAt(x,z)
 if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=CONI[Math.floor(hash2(x,z*5)*CONI.length)]
@@ -305,8 +310,7 @@ forestPut('cone',x,y+h*.45,z,1.25*k,h*.62,1.25*k,c)
 forestPut('cone',x,y+h*.72,z,.85*k,h*.45,.85*k,c)}
 else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]
 if(!SOFT)forestPut('trunk',x,y+h*.2,z,.17*k,h*.42,.17*k,0x5e4a36)
-forestPut('blob',x,y+h*.62,z,1.5*k,1.15*k,1.5*k,c,hash2(x,z)*6)
-forestPut('blob',x+.35*k,y+h*.82,z-.2*k,1.05*k,.95*k,1.05*k,c,hash2(z,x)*6)}}
+forestPut('blob',x,y+h*.7,z,1.55*k,1.45*k,1.55*k,c,hash2(x,z)*6)}}
 const FST=SOFT?8:3.1
 for(let gx=GX0;gx<GX0+GNX*GS;gx+=FST)for(let gz=GZ0;gz<GZ0+GNZ*GS;gz+=FST){
 let x=gx+hash2(gx*13,gz*7)*FST*.84,z=gz+hash2(gx*5,gz*11)*FST*.84,y=groundAt(x,z)
@@ -320,7 +324,7 @@ if(GD[q]<6||RD[q]<3.5)continue
 let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
 for(let {kind,items} of forestSets.values()){
-let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,mat,items.length),cc=new T.Color();o.userData.masks=[]
+let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,matPlain,items.length),cc=new T.Color();o.userData.masks=[]
 items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
 // 追尾カメラと電車のあいだの木は一時的に消す（低い目線でも電車が見えるように）
@@ -390,6 +394,7 @@ for(let x of [8,12,16])B(x,-.67,z+.73,.48,.8,3.41,0x928c80)
 function tree(x,z,k,kind){
 let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS);if(GD[fj*GNX+fi]<2.4)return
 let al=autoLift;autoLift=false;let y=groundAt(x,z);startBlock(x,z,k,2.8*k)
+B(x,y+.015,z,1.25*k,.03,1.25*k,0x557f37,0,0,0,disk)
 if(kind==='c'||kind!=='b'&&hash2(x*91,z*37)<.3){let c=new T.Color(CONI[Math.floor(hash2(x*3,z*3)*CONI.length)])
 B(x,y+.45*k,z,.15*k,.9*k,.15*k,0x5a4632)
 for(let t=0;t<3;t++)B(x,y+(1.15+t*.62)*k,z,(1.55-t*.42)*k,(1.25-t*.18)*k,(1.55-t*.42)*k,c.clone().offsetHSL(0,0,t*.025).getHex(),rand()*3,0,0,cone)}
@@ -815,7 +820,7 @@ LEAD.push([nx+.35,.93,0,.55,.14,.56,0x23313b,'b'],[nx+.6,.5,0,1.2,.07,.79,0x1f4f
 MID.push([-1.5,1.18,0,.6,.12,.3,0x55595c,'b'])
 const SHT=[{dir:1,x:SHIN_W-60,v:17,stop:true,plat:true,dwell:0,done:false},{dir:-1,x:XE+40,v:17,stop:false,plat:false,dwell:0,done:false}]
 let nb=0,ns=0;for(let t=0;t<2;t++)for(let k=0;k<SH_CARS;k++)for(let p of (k===0||k===SH_CARS-1?LEAD:MID))p[7]==='b'?nb++:ns++
-const shBox=new T.InstancedMesh(box,mat,nb),shBall=new T.InstancedMesh(ball,mat,ns)
+const shBox=new T.InstancedMesh(box,mat,nb),shBall=new T.InstancedMesh(ball,matPlain,ns)
 {let ib=0,is=0;for(let t=0;t<2;t++)for(let k=0;k<SH_CARS;k++)for(let p of (k===0||k===SH_CARS-1?LEAD:MID)){let c=new T.Color(p[6]);if(p[7]==='b')shBox.setColorAt(ib++,c);else shBall.setColorAt(is++,c)}}
 for(let m of [shBox,shBall]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
 SHIN.push({SHT,zt,tsw,XE,MID,LEAD,SH_CARS,SH_L,shBox,shBall})
@@ -860,7 +865,7 @@ walks.push([SX-14,AV[0]+3.2,SX+14,AV[0]+3.2,.12,1],[SX-14,AV[0]+3.6,SX+14,AV[0]+
 walks.push([27,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
 const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1]),0)
 for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15):Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
-const NP=people.length,pLeg=new T.InstancedMesh(box,mat,NP*2),pTop=new T.InstancedMesh(box,mat,NP),pHead=new T.InstancedMesh(ball,mat,NP)
+const NP=people.length,pLeg=new T.InstancedMesh(box,mat,NP*2),pTop=new T.InstancedMesh(box,mat,NP),pHead=new T.InstancedMesh(ball,matPlain,NP)
 people.forEach((p,i)=>{pTop.setColorAt(i,new T.Color(p.top));pHead.setColorAt(i,new T.Color(pick([0xe8c3a0,0xd7a982,0xc28f6b])));for(let k of [0,1])pLeg.setColorAt(i*2+k,new T.Color(p.leg))})
 for(let m of [pLeg,pTop,pHead]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
 const lm=new T.Matrix4(),lq=new T.Quaternion(),le=new T.Euler(),lv=new V(),ls=new V()
@@ -1625,7 +1630,7 @@ if(cab){
 camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
 target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
-scene.fog.density=mode===1?0:stage.classList.contains('diorama')&&mode!==5?.0042:.0068
+EDGE.value=stage.classList.contains('diorama')?1:0;scene.fog.density=mode===1?0:stage.classList.contains('diorama')&&mode!==5?.0042:.0068
 if(mode===0&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
 camera.lookAt(target);clearSight(cab?5:mode)
 if(!SOFT)window.treeSight(camera.position,target,mode===0&&!cab)
