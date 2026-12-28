@@ -12,7 +12,11 @@ const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeome
 const CARS=6,CAR_L=.92,CAR_W=.92,CAR_H=.65,SP=4.7,BEACH_SHIFT=-7.1,CX=-23.5,CZ=13.28
 const blockers=[]
 let block=null
-function startBlock(x,z,r,h){block={x,z,r,h,parts:[],hidden:false};blockers.push(block)}
+// 図鑑版：建物は電車（1両20m＝4.7）に合わせて縮める。bsc の中心のまわりで縮め、向きも変えられる
+let bsc=null,placeRot=0
+function bxf(x,z){let k=bsc.k,dx=(x-bsc.ox)*k,dz=(z-bsc.oz)*k,c=Math.cos(bsc.r),s=Math.sin(bsc.r);return [bsc.ox+dx*c+dz*s,bsc.oz-dx*s+dz*c]}
+function scaled(fn,k){return (x,z,...a)=>{let prev=bsc;bsc={ox:x,oz:z,k,r:placeRot};placeRot=0;fn(x,z,...a);bsc=prev}}
+function startBlock(x,z,r,h){if(bsc){r*=bsc.k;h*=bsc.k};block={x,z,r,h,parts:[],hidden:false};blockers.push(block)}
 function clearSight(mode){
 let cam=camera.position
 for(let b of blockers){
@@ -34,6 +38,7 @@ const hiddenMatrix=new T.Matrix4().makeTranslation(0,-900,0)
 let seed=3021;const rand=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rand()*a.length)]
 let building=null,layer=0,autoLift=false
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
+if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y*=bsc.k;w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
 let m=typeof col==='object'?col:mat,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[]})
@@ -43,11 +48,13 @@ batches.get(key).items.push([obj.matrix.clone(),m===mat?new T.Color(col):null,bl
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
+if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y*=bsc.k;w*=bsc.k;h*=bsc.k;rot+=bsc.r}
 if(building&&parent===scene)parent=building
 let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.font='bold 89px sans-serif';g.fillStyle=fg;g.textAlign='center';g.fillText(txt,256,97,482)
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));a.position.set(x,y,z);a.rotation.y=rot;parent.add(a)
 }
+home=scaled(home,.7);shop=scaled(shop,.75);tower=scaled(tower,.75);shed=scaled(shed,.8);greenhouse=scaled(greenhouse,.8);storefront=scaled(storefront,.72)
 const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]]
 const ramp=t=>t<0?0:t>1?1:t*t*(3-2*t)
 // Interchangeable track sections. End tangents and elevations are shared.
@@ -97,7 +104,7 @@ hills.height=s=>1.26-.62*grade(s,0,hills.marks[6]-9)-.64*grade(s,hills.marks[6]+
 // Long trips share the town section and the two junctions.
 const ocean=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
 const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
-const gorge=alpine.marks[8]+20;const bayM=ocean.marks[13],pineM=alpine.marks[14]
+const ISLE=[174,434];const gorge=alpine.marks[8]+20;const bayM=ocean.marks[13],pineM=alpine.marks[14]
 ocean.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,ocean.N-54)+.24*grade(s,ocean.N-47,ocean.N)
 alpine.height=s=>1.26+11.74*grade(s,2,168)-2.8*grade(s,214,pineM-16)-8.94*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
 let L,C,H,A,P,Q,O,locs,jumps,parts,starts,active=0,desired=12
@@ -109,11 +116,11 @@ C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14)-3;P=at(20);Q=at(21);if(id&8){P=start
 let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[6]
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']]
 window.railStops=[H,A]
-if(id&4){locs.push([starts[1]+bayM,"青海岬駅"]);window.railStops.push(starts[1]+bayM)}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
+if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+bayM+ISLE[1])}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([starts[3]+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(starts[3]+pineM)}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,starts[3]+pineM,starts[3]+gorge]
-if(id&8)locs.push([starts[3]+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed
+if(id&8)locs.push([starts[3]+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
 }
 function track(s){
 s=wrap(s)
@@ -433,7 +440,7 @@ for(let x=-6;x<=6;x+=2){B(x,1.45,Z-2.45*k,.085,1.85,.085,0x435151);B(x,2.29,Z-2*
 B(0,2.43,Z-2*k,12.5,.14,1.91,0x55787e)
 for(let j=-40;j<=40;j++)B(j*.153,2.51,Z-2*k,.033,.04,1.94,0x7a9496)
 sign(k>0?'海 浜 駅':'山 の 手 駅',0,2.08,Z-k,2,.48,'#185349','#fff',scene,k>0?0:pi)
-for(let i=0;i<14;i++){let X=rand()*12-6,z=Z-k*(1.4+rand()*.7);B(X,.91,z,.17,.41,.14,pick([0xb14935,0xe8c451,0x30567a,0xeee9df]));B(X,1.2,z,.17,.19,.17,0xe0ae89,0,0,0,ball);B(X,1.26,z,.17,.09,.18,0x302824,0,0,0,ball);for(let j of [-.05,.05])B(X+j,.72,z,.058,.21,.07,0x253344)}
+for(let i=0;i<14;i++){let X=rand()*12-6,z=Z-k*(1.4+rand()*.7);B(X,.82,z,.105,.25,.09,pick([0xb14935,0xe8c451,0x30567a,0xeee9df]));B(X,1,z,.105,.12,.105,0xe0ae89,0,0,0,ball);B(X,1.036,z,.105,.056,.11,0x302824,0,0,0,ball);for(let j of [-.03,.03])B(X+j,.7,z,.036,.13,.045,0x253344)}
 B(4*k,.7,Z+2.24*k,.08,1.4,.08,0x404038);B(4*k,1.42,Z+2.24*k,.45,.45,.08,0xffbe00,0,pi/4)
 for(let x of [-7.6,7.6]){B(x,1,Z+k*2.31,.075,2,.075,0x434642);B(x,1.93,Z+k*2.31,.24,.65,.28,0x242b2c);B(x,2.09,Z+k*2.31,.27,.14,.14,0x3eff8f,0,0,0,ball)}
 }
@@ -564,7 +571,7 @@ B(-21,.29,17.36+k*.91,16.1,.18,.08,0xc8c9bb)
 for(let j=0;j<12;j++)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
 }
 for(let j=0;j<6;j++){let X=-18.7-j*1.84;if(j===2||j===3)continue;B(X,.08,15.05,1.68,.23,2.71,asphalt);B(X+.79,.206,15.05,.038,.025,2.47,white)
-if(j%2){B(X,.53,15,.84,.49,1.43,pick([0xf4f4e9,0x205075,0x9e5348]));B(X,.87,15,.75,.29,.92,glass)}}
+if(j%2){B(X,.4,15,.5,.32,1.05,pick([0xf4f4e9,0x205075,0x9e5348]));B(X,.64,15,.44,.2,.6,glass)}}
 B(-29,.08,15.7,2.64,.22,5.1,asphalt)
 for(let i=0;i<10;i++)if(Math.abs(i*1.73-CZ)>2)B(CX,.23,i*1.73,.044,.012,.84,white)
 for(let k of [-1,1]){
@@ -651,8 +658,9 @@ const SZ=5.6
 B(-7.6,.035,SZ,28.6,.07,1.7,0xcab59b)
 for(let x=-21.5;x<6.6;x+=.6)B(x,.072,SZ,.03,.01,1.6,0xb39f86)
 for(let k of [-1,1])B(-7.6,.075,SZ+k*.82,28.6,.02,.06,0xa8957c)
-let x=-21.75;while(x<6.3){let w=2+rand()*.65;if(x+w>6.6)break;if(!(x<-15.8&&x+w>-18.2))storefront(x+w/2,3.73,1,w);x+=w+.04}
-x=-21.75;while(x<6.3){let w=2+rand()*.65;if(x+w>6.6)break;if(!(x<-1.2&&x+w>-4.9))storefront(x+w/2,7.6,-1,w);x+=w+.04}
+const SK=.72
+let x=-21.75;while(x<6.3){let w=(2+rand()*.65)*SK;if(x+w>6.6)break;if(!(x<-15.8&&x+w>-18.2))storefront(x+w/2,4.75-1.03*SK,1,w/SK);x+=w+.03}
+x=-21.75;while(x<6.3){let w=(2+rand()*.65)*SK;if(x+w>6.6)break;if(!(x<-1.2&&x+w>-4.9))storefront(x+w/2,6.45+1.03*SK,-1,w/SK);x+=w+.03}
 // 商店街の入口（大通り側）
 for(let k of [-1,1])B(-17+k*1.15,1.05,2.35,.12,2.1,.12,0x7a3b2e)
 B(-17,2.15,2.35,2.6,.5,.16,0x7a3b2e)
@@ -689,7 +697,7 @@ route([[16,-28.6],[16,-37.3],[30.05,-37.3],[30.05,-28.6],[16,-28.6]],.42,2.6)
 route([[-17,-3.01],[6.5,-3.01],[6.5,-9.97],[-17,-9.97],[-17,-3.01]],.36,2.2)
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
 {const per=[4,5,4,9,3,3,2];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3)&&k===0,truck=!bus&&rand()<.12
-vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?3.1:truck?1.9:1.28,hgt:bus?.78:truck?.62:.42,wid:bus?.74:.62,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:pick(CAR_COLS),bus,truck,wait:0})}})}
+vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:pick(CAR_COLS),bus,truck,wait:0})}})}
 const NV=vehicles.length,vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
 vehicles.forEach((c,i)=>vBody.setColorAt(i,new T.Color(c.col)))
 for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
@@ -731,9 +739,9 @@ if(stopX){p.pause=Math.max(p.pause,.3)}
 if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<0||p.u>p.L){p.d*=-1;p.u=Math.max(0,Math.min(p.L,p.u));if(rand()<.3)p.pause=1+rand()*3}}
 let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.5,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
 for(let k of [0,1]){let a=k?sw:-sw,ox=Math.sin(a)*.11,oy=-Math.cos(a)*.11,sz=(k?.045:-.045)
-put(pLeg,i*2+k,x+(ox*Math.cos(ry)+sz*Math.sin(ry))*.8,y+(.23+oy)*.8+bob,z+(-ox*Math.sin(ry)+sz*Math.cos(ry))*.8,.055,.19,.06,ry,a)}
-put(pTop,i,x,y+.29+bob,z,.11,.22,.16,ry)
-put(pHead,i,x,y+.45+bob,z,.11,.12,.11,ry)})
+put(pLeg,i*2+k,x+(ox*Math.cos(ry)+sz*Math.sin(ry))*.64,y+(.23+oy)*.64+bob,z+(-ox*Math.sin(ry)+sz*Math.cos(ry))*.64,.045,.15,.05,ry,a)}
+put(pTop,i,x,y+.235+bob,z,.09,.18,.13,ry)
+put(pHead,i,x,y+.36+bob,z,.09,.1,.09,ry)})
 for(let m of [pLeg,pTop,pHead])m.instanceMatrix.needsUpdate=true}
 // Central station: an open gallery above a two-storey concourse
 const concourse=new T.Group();concourse.position.y=-1.8;scene.add(concourse);building=concourse
@@ -843,7 +851,7 @@ b(0,2.42,-1.82,8.47,.17,2.15,color)
 b(0,2.553,-1.82,8.42,.1,2.12,0xc8c5bc)
 for(let i=-15;i<16;i++)b(i*.266,2.621,-1.82,.034,.045,2.13,color)
 for(let i of [-5.4,5.4]){b(i,1.28,-2.38,.062,1.16,.072,0x333a39);b(i,1.67,-2.38,1.84,.54,.082,white);b(i,1.55,-2.38,1.83,.086,.11,color)}
-for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,1.018,-1.59,.16,.59,.21,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.416,-1.59,.16,.18,.169,0xd9b188)}
+for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.06,-1.59,.09,.1,.095,0xd9b188)}
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
 }
 const inkColor=0x262d33
@@ -913,7 +921,7 @@ for(let [x,z,w,d,kind,flip] of [
 [-44,-31,5.83,8.91,'rice'],[-37.71,-31.36,6.18,8.45,'water'],[-49.42,-26.75,4.27,6.43,'veg'],
 [-48.15,-16.7,6.35,6.51,'rice'],[-48.04,-9.4,6.58,7.33,'water'],[-47.4,-2.15,5.9,6.61,'rice',1],
 [-40,4.45,6.5,3.97,'veg'],[-32,16.9,5.3,4,'rice'],[-38,16.81,6,5.44,'water']
-])plot(x,z,w,d,kind,flip)
+])if(x<-30||x>36)plot(x,z,w,d,kind,flip)
 lane(-21,8.98,16,.87);lane(-25.15,-1.94,6,.71);lane(23.03,3.14,13,.78)
 stream(-8.9,5.61,.45,5.24);stream(16.45,6.55,.42,5.67)
 stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15);lane(-51.85,-10,.97,24)
@@ -1186,6 +1194,19 @@ B(q.x,p.y+1.51,q.z,.063,2.25,.063,0x435459,a)
 B(q.x,p.y+2.63,q.z,.64,.096,.16,white,a)
 }
 }}
+// 図鑑版：青海岬と中央ビルのあいだが長いので、島の町に駅を2つ足す
+layer=4
+for(let [o,name,col] of [[ISLE[0],'汐 見 島',0x2f7f6a],[ISLE[1],'み な と 町',0x9a5a2a]]){let m=starts[1]+bayM+o,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,name,col)
+for(let k of [-1,1])for(let i=8.55;i<15.3;i+=.5){
+let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
+B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
+q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)}
+// 駅の裏に小さな町並み
+let ya=yaw(m),nx=Math.sin(ya),nz=Math.cos(ya),tx=Math.cos(ya),tz=-Math.sin(ya),cnt=0;autoLift=true
+for(let row=0;row<3;row++)for(let i=-6;i<=6;i++){let off=-(5.2+row*2.9),X=c.x+nx*off+tx*i*2.75,Z=c.z+nz*off+tz*i*2.75
+let fi=Math.round((X-GX0)/GS),fj=Math.round((Z-GZ0)/GS),q=fj*GNX+fi;if(GW[q]||GD[q]<3.2||groundAt(X,Z)<SEA+.5||slopeAt(X,Z)>.25||hash2(X*9,Z*7)<.18)continue
+placeRot=ya;home(X,Z,hash2(X,Z)<.6?2:1);cnt++}
+autoLift=false}
 layer=0
 const fleet=[]
 for(let n=0;n<9;n++){
@@ -1209,6 +1230,38 @@ for(let t of [-1,1])part(2.47*k,.93,t*.262,.028,.063,.107,k>0?lit:0xe03826)
 fleet.push(train)
 }
 
+// 図鑑版：町のすき間に家を建てこむ（道に面して、線路・川・道路・ほかの建物をよける）
+{
+const OX=-66,OZ=-46,R=.5,NX=Math.ceil(136/R),NZ=Math.ceil(69/R),occ=new Uint8Array(NX*NZ),road=new Uint8Array(NX*NZ)
+const ROADC=new Set([0x50575d,0x515960,0x626969,0x696b69,0x575d60,0x5c5146,0x50575d])
+const mark=(g,x0,x1,z0,z1)=>{let i0=Math.max(0,Math.floor((x0-OX)/R)),i1=Math.min(NX-1,Math.floor((x1-OX)/R)),j0=Math.max(0,Math.floor((z0-OZ)/R)),j1=Math.min(NZ-1,Math.floor((z1-OZ)/R));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)g[j*NX+i]=1}
+const tmp=new T.Color(),soft=[],placed=[]
+const wm=new T.Matrix4();scene.updateMatrixWorld(true)
+for(let {parent,items,layer,geo} of batches.values()){if(layer)continue
+for(let [m0,col] of items){let m=parent===scene?m0:wm.multiplyMatrices(parent.matrixWorld,m0),e=m.elements,hx=.5*(Math.abs(e[0])+Math.abs(e[4])+Math.abs(e[8])),hz=.5*(Math.abs(e[2])+Math.abs(e[6])+Math.abs(e[10])),top=e[13]+.5*(Math.abs(e[1])+Math.abs(e[5])+Math.abs(e[9]))
+if(hx>40||hz>40||top<-.25)continue
+let isRoad=col&&ROADC.has(col.getHex())
+if(isRoad)mark(road,e[12]-hx,e[12]+hx,e[14]-hz,e[14]+hz)
+else if(top<.2&&hx*hz<20){soft.push([items,m0,e[12],e[14],hx,hz]);continue}
+mark(occ,e[12]-hx-.1,e[12]+hx+.1,e[14]-hz-.1,e[14]+hz+.1)}}
+const free=(x0,x1,z0,z1)=>{if(x0<OX||z0<OZ||x1>OX+NX*R||z1>OZ+NZ*R)return false;for(let j=Math.floor((z0-OZ)/R);j<=Math.floor((z1-OZ)/R);j++)for(let i=Math.floor((x0-OX)/R);i<=Math.floor((x1-OX)/R);i++)if(occ[j*NX+i])return false;return true}
+const roadAt=(x,z)=>{let i=Math.floor((x-OX)/R),j=Math.floor((z-OZ)/R);return i>=0&&j>=0&&i<NX&&j<NZ&&road[j*NX+i]}
+const okGround=(x,z)=>{let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),q=fj*GNX+fi;return !GW[q]&&GD[q]>2.9&&RD[q]>2.5&&Math.abs(groundAt(x,z))<.25}
+const cand=[];for(let x=OX+2;x<OX+NX*R-2;x+=.5)for(let z=OZ+2;z<OZ+NZ*R-2;z+=.5)cand.push([x,z,hash2(x*17,z*29)])
+const cand2=cand.slice();cand.sort((a,b)=>a[2]-b[2])
+let built=0,H=1.27
+for(let pass of [0,1])for(let [x,z] of pass?cand2:cand){if(built>=(pass?420:320))break
+if(pass&&(x<-30||z<-44||z>20))continue
+if(!okGround(x,z)||!okGround(x-H,z-H)||!okGround(x+H,z+H)||!okGround(x-H,z+H)||!okGround(x+H,z-H))continue
+if(!free(x-H,x+H,z-H,z+H))continue
+// 2.2以内に道があり、その向きに玄関を向ける
+let best=null;for(let [dx,dz,r] of [[0,1,0],[0,-1,pi],[1,0,-pi/2],[-1,0,pi/2]])for(let t=1.4;t<=6.6;t+=.4)if(roadAt(x+dx*t,z+dz*t)){if(!best||t<best[0])best=[t,r];break}
+if(!best){if(!pass)continue;best=[0,hash2(z*7,x*5)<.5?0:pi/2]}
+placeRot=best[1];home(x,z,hash2(x,z*3)<.65?2:1)
+mark(occ,x-H,x+H,z-H,z+H);placed.push([x,z]);built++}
+for(let [items,m0,x,z,hx,hz] of soft)if(placed.some(([a,b])=>Math.abs(a-x)<H+hx-.05&&Math.abs(b-z)<H+hz-.05)){let i=items.indexOf(m0);if(i<0)i=items.findIndex(t=>t[0]===m0);if(i>=0)items.splice(i,1)}
+
+}
 const terrain=[]
 for(let {geo,m,parent,items,layer} of batches.values()){
 let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(([matrix,col,b],i)=>{if(b){b.parts.push([o,i,matrix]);o.userData.masks[i]=b};o.setMatrixAt(i,matrix);if(col)o.setColorAt(i,col)});o.castShadow=o.receiveShadow=true;parent.add(o)
