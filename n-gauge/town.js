@@ -207,7 +207,9 @@ if(fl!==1){
 let up=T+Math.max(0,dT-2.4)*k,lo=T-Math.max(0,dT-2.4)*k
 if(fl===2)up=T-1.2+Math.max(0,dT-2.4)*k
 H=Math.min(H,up)
-if(fl===0&&isLand&&dCore>2)H=Math.max(H,lo)}
+if(fl===0&&isLand&&dCore>2)H=Math.max(H,lo)
+// 島の町の道が築堤をくぐるところ
+if(fl===0&&T>.3)for(let [X,Z,W,D] of ARCH)if(X!==170&&x>X-W/2&&x<X+W/2)for(let sd of [-1,1])if(Math.abs(z-(Z+sd*(D/2-6)))<1.6)H=Math.min(H,-.03)}
 // 川（町の川、南の山から流れてくる）
 let w=0
 {let cx=12+(z<-100?5*Math.sin((z+100)/34):0),dx=Math.abs(x-cx)
@@ -1233,9 +1235,9 @@ for(let [X,Z,W,D] of arch){
 if(X!==170){
 for(let side of [-1,1]){
 let Zr=Z+side*(D/2-6)
+islandRoad(X-W/2+.7,X+W/2-.3,Zr)
 for(let u=-W/2+3;u<W/2-2;u+=4.6){
 let x=X+u,z=Zr+side*2.9
-if(separated(ocean,x,Zr,3.4)&&(separated(ocean,x+4.6,Zr,3.4)||separated(ocean,x-4.6,Zr,3.4)))street(x,Zr,4.61,1.56)
 if(!separated(ocean,x,z,4.7))continue
 if(rand()<.25)plot(x,z,4.22,3.54,'veg',0)
 else {home(x,z,rand()<.55?1:2);tree(x+1.8,z-side*1.17,.68)}
@@ -1258,6 +1260,20 @@ if(j%5===0)shed(x,z,.8)
 else tree(x,z,.8+rand())
 }}
 }
+// 島の町の道：途中で線路を横切るところは踏切にする（道は切らない）
+function islandRoad(x0,x1,z){
+let segs=[],cur=null
+for(let x=x0;x<=x1+.01;x+=.5){let ok=groundAt(x,z)>-.12&&groundAt(x,z)<1.8;if(ok){if(!cur)cur=[x,x];cur[1]=x}else if(cur){segs.push(cur);cur=null}}
+if(cur)segs.push(cur)
+for(let [a,b] of segs){if(b-a<4)continue
+street((a+b)/2,z,b-a+.5,1.56)
+let best=null;for(let j=0;j<ocean.N;j+=.25){let p=ocean.pos(j);if(p.x<a-1||p.x>b+1)continue;let d=Math.abs(p.z-z);if(d<.8&&(!best||d<best[0]))best=[d,j]}
+if(best){let p=ocean.pos(best[1]),y=.26+ocean.height(best[1]),ang=yaw0(ocean,best[1])
+if(y>1.05){for(let k of [-1,1]){B(p.x,(y-.3)/2,z+k*1.15,3.2,y-.3,.3,0xa9a79f);B(p.x,y-.36,z+k*.4,3.4,.3,.25,0x6d7478)}continue}
+B(p.x,y-.1,z,2.4,.14,1.5,0x8f8a7c,0)
+for(let k of [-1,1])for(let q of [-1,1]){let px=p.x+q*1.9,pz=z+k*.98
+B(px,.45,pz,.07,.9,.07,0x222222);B(px,.86,pz,.55,.08,.03,0xf1c232,0,.6);B(px,.86,pz,.55,.08,.03,0xf1c232,0,-.6);B(px,.68,pz,.16,.16,.05,0xd3382c,0,0,0,disk)}}}}
+function yaw0(sec,j){let a=sec.pos(j-.5),b=sec.pos(j+.5);return -Math.atan2(b.z-a.z,b.x-a.x)}
 function separated(path,x,z,r){
 for(let j=0;j<path.N;j+=1.5){let p=path.pos(j);if((p.x-x)**2+(p.z-z)**2<r*r)return false}
 return true
