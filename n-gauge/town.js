@@ -59,7 +59,21 @@ let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getConte
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
 let a=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));a.position.set(x,y,z);a.rotation.y=rot;parent.add(a)
 }
-home=scaled(home,.63);shop=scaled(shop,.75);tower=scaled(tower,.75);shed=scaled(shed,.8);greenhouse=scaled(greenhouse,.8);storefront=scaled(storefront,.72)
+// 山あいの村のペンション（三角屋根の木の宿）とホテル
+function pension(x,z){let wall=pick([0xf2ead8,0xe9dcc0,0xdfe6e0]),wood=pick([0x8a5a3a,0x6f4a33,0x9b6b45]),roof=pick([0x8c2f25,0x2f5a3f,0x34495e])
+startBlock(x,z,2,3.4);B(x,.05,z,3.4,.16,3.2,0xbebbb0)
+B(x,.85,z,2.6,1.6,2.2,wall);B(x,1.95,z,2.4,.9,2.0,wood)
+for(let k of [-1,1])B(x+k*.72,2.72,z,1.75,.13,2.6,roof,0,-k*.62)
+B(x,1.55,z+1.2,2.7,.08,.5,wood);B(x,1.75,z+1.42,2.7,.3,.05,wood)
+for(let i of [-.7,0,.7]){B(x+i,.75,z+1.11,.42,.5,.03,glass);B(x+i,2.0,z+1.01,.36,.42,.03,glass)}
+B(x+1.05,3.05,z-.5,.3,.7,.3,0x7d7368)}
+function hotel(x,z){let fl=5,w=6.2,d=2.8
+startBlock(x,z,3.6,fl*1.05+1.2);B(x,.05,z,w+1,.16,d+1.4,0xbebbb0)
+B(x,fl*.525+.1,z,w,fl*1.05,d,0xefe8da);B(x,fl*1.05+.22,z,w+.2,.2,d+.2,0x8c3a2c)
+for(let i=0;i<fl;i++){let y=.7+i*1.05;for(let j=0;j<7;j++){let a=x+(j-3)*w/7.4;for(let sd of [-1,1])B(a,y,z+sd*d/2,w/8.4,.6,.05,rand()<.18?glow:glass)}}
+B(x,.45,z+d/2+.35,2.2,.1,.8,0x8c3a2c);for(let k of [-1,1])B(x+k*1,.25,z+d/2+.7,.07,.5,.07,0x555555)
+B(x,fl*1.05+.75,z,2.6,.8,.12,0x2c3e50)}
+home=scaled(home,.63);shop=scaled(shop,.75);tower=scaled(tower,.75);shed=scaled(shed,.8);greenhouse=scaled(greenhouse,.8);storefront=scaled(storefront,.72);pension=scaled(pension,.7);hotel=scaled(hotel,.7)
 // 道路と建物の地図（1マス＝1）。道路網・路地・バスの道さがしに使う
 const FX0=-330,FZ0=-330,FW=800,FH=545,ROADR=new Uint8Array(FW*FH),ROADH=new Float32Array(FW*FH).fill(NaN),BLD=new Uint8Array(FW*FH),HW=new Uint8Array(FW*FH),PLACES=[]
 function fIdx(x,z){let i=Math.round(x-FX0),j=Math.round(z-FZ0);return i<0||j<0||i>=FW||j>=FH?-1:j*FW+i}
@@ -69,7 +83,7 @@ for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Mat
 function markRect(x,z,w,d,y=null){if(w>d)markSeg([x-w/2+d/2,z],[x+w/2-d/2,z],d,y);else markSeg([x,z-d/2+w/2],[x,z+d/2-w/2],w,y)}
 function markBld(x,z,r){for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r)continue;let q=fIdx(i,j);if(q>=0)BLD[q]=1}}
 {const wrap=(f,r,dest)=>(x,z,...a)=>{if(!bsc){markBld(x,z,r);if(dest)PLACES.push([x,z,r])}return f(x,z,...a)}
-home=wrap(home,1.1,1);shop=wrap(shop,1.7,1);tower=wrap(tower,2.2,1);shed=wrap(shed,1.2,1);greenhouse=wrap(greenhouse,1.6,0);storefront=wrap(storefront,1.4,1)
+home=wrap(home,1.1,1);shop=wrap(shop,1.7,1);tower=wrap(tower,2.2,1);shed=wrap(shed,1.2,1);greenhouse=wrap(greenhouse,1.6,0);storefront=wrap(storefront,1.4,1);pension=wrap(pension,1.4,1);hotel=wrap(hotel,2.6,1)
 const tb=tallBuilding;tallBuilding=(x,z,w,d,...a)=>{if(!bsc)markBld(x,z,Math.max(w,d)/2);return tb(x,z,w,d,...a)}}
 const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-1.5],[-33,6],[-28,11.1]]
 const ramp=t=>t<0?0:t>1?1:t*t*(3-2*t)
@@ -139,6 +153,9 @@ const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[345,-9
 {const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[11])+(hJ-2.8)*grade(u,m[13]+4,tail.N-.5)}
 const ocean={N:M20+tail.N,pos:s=>s<M20?oceanOld.pos(s):tail.pos(s-M20),height:s=>s<M20?oceanOld.height(s):tail.height(s-M20),marks:[...oceanOld.marks.slice(0,21),...tail.marks.slice(1).map(m=>m+M20)]}
 const alpineB={N:alpine.N-ALP_OFF,pos:s=>alpine.pos(s+ALP_OFF),height:s=>alpine.height(s+ALP_OFF),marks:alpine.marks.filter(m=>m>=ALP_OFF-1e-6).map(m=>m-ALP_OFF)}
+// 大環状線の途中の駅（町の大きさに合わせて駅の大きさを変える）
+const nearU=(sec,x,z)=>{let b=0,bd=1e9;for(let t=0;t<sec.N;t+=.25){let p=sec.pos(t),d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;b=t}}return b}
+const KITA_U=M20+nearU(tail,262,-148),HIGA_U=M20+nearU(tail,150,-195.5),INAHO_U=nearU(alpine,-112,-8)
 const EMPTY={N:0,pos:()=>new V(),height:()=>0,marks:[0]}
 // 新中央駅（在来線）：新幹線の駅の南、大通りの上の高架
 const NC_U=(()=>{let lo=tail.marks[12],hi=tail.marks[13];for(let i=0;i<40;i++){let m=(lo+hi)/2;if(tail.pos(m).x>26)lo=m;else hi=m}return (lo+hi)/2})()
@@ -154,7 +171,7 @@ if(id===12){A=NaN;O=NaN}
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']].filter(l=>l[0]===l[0])
 window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
-if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM)}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
+if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
@@ -222,7 +239,7 @@ let dFlat=Math.min(dCore,dIsl,dCity,...FLATS.map(R=>rectSD(x,z,R)))
 if(isLand){
 let a=6+52*ss(-166,-210,z)*ss(-20,-60,x)+46*ss(-234,-270,x)+34*ss(-48,-110,z)*ss(-70,-40,x)+24*ss(-46,-95,z)*ss(60,90,x)+10*ss(0,20,z)*ss(-64,-90,x)
 let inner=Math.hypot((x+145)/72,(z+78)/70);if(inner<1)a*=.25+.75*inner*inner
-let pf=.05+.95*ss(.78,1.25,Math.hypot((x-35)/90,(z+70-CDZ)/64));a*=pf
+let pf=(.05+.95*ss(.78,1.25,Math.hypot((x-30)/138,(z+70-CDZ)/92)))*(.15+.85*ss(18,40,Math.hypot(x-262,z+142)));a*=pf
 let mx=x+40*(fbm(x/110,z/110+9)-.5),mz=z+40*(fbm(x/110+9,z/110)-.5),m=a*Math.pow(.62*ridged(mx/96,mz/96)+.38*fbm(mx/38,mz/38),1.5)*1.25
 if(x<-20&&dCore>0&&dCity>0){
 // 山あいの谷：線路は谷底を縫って上り、両側に山の壁。深緑峡の手前で谷が開ける
@@ -302,7 +319,23 @@ let n=.94+.12*vnoise(x*.7,z*.7);c.multiplyScalar(n)
 Cl.set([c.r,c.g,c.b],q*3)}
 {let n=0;for(let j=0;j<GNZ-1;j++)for(let i=0;i<GNX-1;i++){let a=j*GNX+i,b=a+1,d=a+GNX,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}}
 geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('color',new T.BufferAttribute(Cl,3));geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals()
-const ground=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.93}),1)
+// ジオラマ風：草のパウダー（細かい粒・黄緑や茶の粒・濃い草のかたまり）をまく
+const gMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97})
+gMat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
+sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;')
+sh.fragmentShader='uniform float uEdge;varying vec3 vWP;\nfloat h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec3 c=diffuseColor.rgb;float gr=smoothstep(0.,.04,c.g-max(c.r,c.b)*.92);vec2 p=vWP.xz;
+float fw=length(fwidth(p*6.)),k=1.-smoothstep(.5,1.6,fw),k2=1.-smoothstep(.6,2.,length(fwidth(p*2.4)));
+float g1=vn(p*6.)*.65+vn(p*13.)*.35,g2=vn(p*2.4+7.3),cl=vn(p*.22)*.55+vn(p*.8)*.45,hu=vn(p*.05+3.1);
+vec3 o=c*mix(1.,mix(.85,1.13,g1),k);
+o=mix(o,o*vec3(1.14,1.1,.7),smoothstep(.68,.8,g2)*.5*k2);
+o=mix(o,o*vec3(1.02,.88,.72),smoothstep(.78,.86,g1)*.6*k);
+float lu=dot(o,vec3(.3,.59,.11));o=mix(o,vec3(lu),.16);
+o=mix(o,o*vec3(.7,.84,.66),smoothstep(.5,.75,cl)*.6);
+o=mix(o,o*vec3(1.12,1.1,.8),smoothstep(.48,.2,cl)*.5);
+o*=mix(vec3(1.08,1.04,.82),vec3(.9,1.,1.04),hu);
+diffuseColor.rgb=mix(c,o,uEdge*gr);}`)}
+const ground=new T.InstancedMesh(geo,gMat,1)
 ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
 B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
@@ -1308,7 +1341,7 @@ else tree(x,z,.8+rand())
 // 大きめの町：碁盤の目の道、通りに面した家、まん中に商店街と事務所（職場）。線路と水はよける
 function bigTown(x0,x1,z0,z1,o={}){
 const bx=o.bx||9,bz=o.bz||8.5,dens=o.p??1,near=TS.filter(([x,z])=>x>x0-6&&x<x1+6&&z>z0-6&&z<z1+6),ex=o.ex||[]
-const ok=(x,z,r=0)=>{let g=groundAt(x,z);if(g<SEA+.45||GW[Math.round((z-GZ0)/GS)*GNX+Math.round((x-GX0)/GS)])return false;for(let [tx,tz] of near)if((tx-x)**2+(tz-z)**2<(3.2+r)**2)return false;for(let [ex0,ex1,ez0,ez1] of ex)if(x>ex0-r&&x<ex1+r&&z>ez0-r&&z<ez1+r)return false;return true}
+const ok=(x,z,r=0)=>{let g=groundAt(x,z);if(g<SEA+.45||g>(o.maxH??99)||slopeAt(x,z)>.3||GW[Math.round((z-GZ0)/GS)*GNX+Math.round((x-GX0)/GS)])return false;for(let [tx,tz] of near)if((tx-x)**2+(tz-z)**2<(3.2+r)**2)return false;for(let [ex0,ex1,ez0,ez1] of ex)if(x>ex0-r&&x<ex1+r&&z>ez0-r&&z<ez1+r)return false;return true}
 const free=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let q=fIdx(x+i*r,z+j*r);if(q<0||BLD[q])return false}let c=fIdx(x,z);return c>=0&&!ROADR[c]}
 let al=autoLift;autoLift=true;let gx=[],gz=[],n={home:0,shop:0,office:0}
 for(let x=x0;x<=x1+.01;x+=bx)gx.push(x);for(let z=z0;z<=z1+.01;z+=bz)gz.push(z)
@@ -1322,9 +1355,11 @@ for(let [zz,f,rot] of [[gz[j]+1.95,-1,pi],[gz[j+1]-1.95,1,0]]){for(let x=ax+1.05
 if(!ok(x,zz,.9)||!free(x,zz,.65))continue
 if(hash2(x*1.7+3,zz*2.3)>dens){if(hash2(x,zz*5)<.5)tree(x,zz,.7+hash2(zz,x)*.4);continue}
 let dc=Math.hypot((x-cxm)/(x1-x0),(zz-czm)/(z1-z0))
-if(o.shops&&dc<.3&&n.shop<o.shops&&hash2(x*3,zz*7)<.8){storefront(x,zz,f,2.5);n.shop++}
+if(o.hotel&&dc<.35&&!n.hotel&&free(x,zz,1.8)){hotel(x,zz);n.hotel=1}
+else if(o.inn&&(n.inn||0)<o.inn&&hash2(x*2.3,zz*1.9)<.55){placeRot=rot;pension(x,zz);n.inn=(n.inn||0)+1}
+else if(o.shops&&dc<.3&&n.shop<o.shops&&hash2(x*3,zz*7)<.8){storefront(x,zz,f,2.5);n.shop++}
 else if(o.office&&dc<.42&&n.office<o.office&&hash2(x*5,zz*3)<.45){tower(x,zz,2.1,1.9,3+Math.floor(hash2(x,zz)*4),Math.floor(hash2(zz,x)*4));n.office++}
-else if(o.apt&&hash2(x*7,zz)<o.apt){tower(x,zz,1.9,1.7,2+Math.floor(hash2(x*2,zz)*3),Math.floor(hash2(zz,x*3)*2));n.office++}
+else if(o.apt&&hash2(x*7,zz)<o.apt){tower(x,zz,1.9,1.7,(o.fl||2)+Math.floor(hash2(x*2,zz)*3),Math.floor(hash2(zz,x*3)*2));n.office++}
 else{placeRot=rot;home(x,zz,hash2(x,zz*3)<.6?2:1);n.home++}}}}
 autoLift=al;return n}
 // 島の町の道：途中で線路を横切るところは踏切にする（道は切らない）
@@ -1351,13 +1386,15 @@ const stEx=(p)=>[p.x-6,p.x+6,p.z-11,p.z+11]
 window.__towns={shiomi:bigTown(331,377,108,143,{shops:10,office:4,ex:[[sp.x-11,sp.x+11,sp.z-6,sp.z+6]]}),higashi:bigTown(381,417,68,96,{shops:7,office:2,ex:[stEx(ep)]})}}
 layer=0
 {const sh=[SHIN_W-2,500,SZ-5.5,SZ+5.5],cy=[CITY[0]-2,CITY[1]+2,CITY[2]-2,CITY[3]+2],ex=[sh,cy],T={}
-const ring=([
-['east1',[70,108,-176,-124],{p:.95,apt:.35,shops:4}],['west1',[-54,-28,-174,-128],{p:.9,apt:.3,shops:3}],
-['south1',[-20,64,-118,-98],{p:.9,apt:.25,shops:4}],['north1',[-20,64,-206,-184],{p:.9,apt:.3}],
-['east2',[112,140,-170,-128],{p:.6}],['south2',[-14,56,-94,-80],{p:.55}],['north2',[-14,56,-222,-210],{p:.5}],
-['east3',[146,166,-160,-136],{p:.35}],['south3',[2,40,-76,-68],{p:.3}]]).map(([n,[a,b,c,d],o])=>[n,[a,b,c+CDZ+80,d+CDZ+80],o])
+const ring=[]
+// まん中（新幹線駅の街）から外へ：ビル→マンション→家の多い町→まばらな家
+const L=[[22,{p:.97,apt:.6,fl:4,shops:6}],[22,{p:.93,apt:.38,fl:2,shops:4}],[20,{p:.8,apt:.14,fl:2}],[20,{p:.6}],[18,{p:.38}]]
+let r0=3;L.forEach(([w,o],k)=>{let r1=r0+w,[x0,x1,z0,z1]=CITY
+for(let [nm,R] of [['n',[x0-r1,x1+r1,z0-r1,z0-r0]],['s',[x0-r1,x1+r1,z1+r0,z1+r1]],['w',[x0-r1,x0-r0,z0-r0,z1+r0]],['e',[x1+r0,x1+r1,z0-r0,z1+r0]]]){
+R[2]=Math.max(R[2],-322);if(R[3]-R[2]<8||R[1]-R[0]<8)continue;ring.push([nm+(k+1),R,{...o,maxH:4.5}])}
+r0=r1+1})
 for(let [nm,[a,b,c,d],o] of ring)T[nm]=bigTown(a,b,c,d,{...o,ex})
-window.__towns=Object.assign(window.__towns||{},{suburbs:T})}
+T.kitayama=bigTown(246,280,-140,-120,{p:.6,maxH:5,inn:5,hotel:1});window.__towns=Object.assign(window.__towns||{},{suburbs:T})}
 for(let i=0;i<1240;i++)B(rand()*410,SEA+.012,rand()*180,.55+rand()*2,.022,.092,0x7ec3ca)
 for(let [X,Z] of [[20,62],[143,163],[210,99],[122,55],[61,43],[189,118]]){
 B(X,-.28,Z,4.9,1.36,1.6,0xe8dfc8,0,0,0,ball);B(X,.47,Z,1.9,.8,1.28,0xeff5ef);B(X,.64,Z,1.98,.27,1.32,glass)
@@ -1393,7 +1430,7 @@ street(-221,-80,1.96,48)
 for(let i=0;i<35;i++){let X=-171+i*2.3;B(X,.028,-43+Math.sin(i*.23)*6,3.43,.13,6.22,0x589ca9)}
 for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i,Z,.96);tree(X+4*i,Z+3,1.3)}}
-window.__towns=Object.assign(window.__towns||{},{shirakaba:bigTown(-216,-190,-70,-44,{shops:8,office:2})})
+window.__towns=Object.assign(window.__towns||{},{inaho:bigTown(-130,-92,-54,-38,{p:.6,maxH:10,bx:8,bz:8,ex:[[-147,-96,-39,-21]]}),shirakaba:bigTown(-216,-190,-70,-44,{shops:6,office:0,inn:6,hotel:1})})
 autoLift=false
 // 深緑峡：谷底の川の白波・岩、高原から落ちる滝、上路アーチ橋
 for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*4.4,y=groundAt(x,z)
@@ -1470,20 +1507,27 @@ let r=q.clone().addScaledVector(n,.35*k);B(r.x,p.y+2.05,r.z,.55,.08,1.6,0xe8eae6
 if(Math.abs(i%3)<.01){let c=q.clone().addScaledVector(n,.75*k);B(c.x,p.y+1.25,c.z,.1,1.6,.1,0x8c9497)}}
 for(let i of [-8,0,8]){let p=track(NC+i),q=p.clone().addScaledVector(new V(Math.sin(yaw(NC+i)),0,Math.cos(yaw(NC+i))),1.86*k);sign('新 中 央',q.x-sg.position.x,p.y+1.55,q.z-sg.position.z,1.6,.4,'#1c3f6e','#fff',sg,k>0?0:pi)}}
 layer=L0}
-// みなと町は町の駅：駅舎と駅前広場（汐見島は小さな駅のまま）
-if(o===ISLE[1]||o===M20+10-bayM){let nx2=Math.sin(yaw(m)),nz2=Math.cos(yaw(m)),bx=c.x-nx2*4.3,bz=c.z-nz2*4.3,g=new T.Group();g.position.set(bx,c.y-.26,bz);g.rotation.y=yaw(m);scene.add(g)
+stationHouse(m,c,name)}
+function stationHouse(m,c,name){{let nx2=Math.sin(yaw(m)),nz2=Math.cos(yaw(m)),bx=c.x-nx2*4.3,bz=c.z-nz2*4.3,g=new T.Group();g.position.set(bx,c.y-.26,bz);g.rotation.y=yaw(m);scene.add(g)
 let b=(x,y,z,w,h,d,col)=>B(x,y,z,w,h,d,col,0,0,0,box,g)
 b(0,.7,0,7,1.6,2.4,0xe8e0cf);b(0,1.6,0,7.6,.2,2.9,0x6e3f2a);b(0,1.95,0,4,.6,1.6,0xe8e0cf);b(0,2.3,0,4.4,.14,2,0x6e3f2a)
 for(let i=-3;i<=3;i+=1.5)b(i,.6,-1.22,1,.9,.04,glass)
-sign('みなと町駅',0,1.3,-1.25,2.6,.5,'#6e3f2a','#fff',g,pi)
+sign(name.replace(/ /g,'')+'駅',0,1.3,-1.25,2.6,.5,'#6e3f2a','#fff',g,pi)
 b(0,.02,-2.9,9,.06,3,0xcdc6b6);for(let i of [-3,3]){b(i,.6,-3.8,.07,1.2,.07,0x3e4a4f);b(i,1.2,-3.6,1.3,.06,.7,0xd9dcdc)}
 b(1.5,.35,-3.9,2.4,.55,.55,0x2f8f6f);b(1.5,.66,-3.9,2.3,.1,.5,glass)}
 // 駅の裏に小さな町並み
 let ya=yaw(m),nx=Math.sin(ya),nz=Math.cos(ya),tx=Math.cos(ya),tz=-Math.sin(ya),cnt=0;autoLift=true
 for(let row=0;row<3;row++)for(let i=-6;i<=6;i++){let off=-(5.2+row*2.9),X=c.x+nx*off+tx*i*2.75,Z=c.z+nz*off+tz*i*2.75
-let fi=Math.round((X-GX0)/GS),fj=Math.round((Z-GZ0)/GS),q=fj*GNX+fi;if(GW[q]||GD[q]<3.2||groundAt(X,Z)<SEA+.5||slopeAt(X,Z)>.25||hash2(X*9,Z*7)<.18)continue
+let fi=Math.round((X-GX0)/GS),fj=Math.round((Z-GZ0)/GS),q=fj*GNX+fi,fq=fIdx(X,Z);if(fq<0||BLD[fq]||GW[q]||GD[q]<3.2||groundAt(X,Z)<SEA+.5||slopeAt(X,Z)>.25||hash2(X*9,Z*7)<.18)continue
 placeRot=ya;home(X,Z,hash2(X,Z)<.6?2:1);cnt++}
 autoLift=false}
+// 北山（山あいの小さな村：小さな駅）、ひがし野（新中央の郊外：駅舎のある駅）、稲穂（田んぼの村：小さな駅）
+{layer=4;let m=starts[1]+KITA_U,c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,'北 山',0x4f7a3a,4)
+m=starts[1]+HIGA_U;c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,'ひ が し 野',0x3a6ea5,4)
+for(let k of [-1,1])for(let i=8.55;i<15.3;i+=.5){let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
+B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a);q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)}
+stationHouse(m,c,'ひがし野')
+layer=8;m=A3+INAHO_U;c=track(m);halt(c.x,c.z,yaw(m),c.y-.26,'稲 穂',0x9a7a2a,8)}
 layer=0
 const fleet=[]
 for(let n=0;n<9;n++){
@@ -1626,7 +1670,7 @@ const cellOf=(x,z)=>{let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS);for
 const search=(a,b,cf)=>{let d=new Map([[a,0]]),pr=new Map(),h=heap();h.push(0,a);while(h.size){let dq=h.key(),q=h.pop();if(dq>d.get(q))continue;if(q===b)break;let i=q%GNX,j=(q/GNX)|0
 for(let [di,dj] of NB){let a2=i+di,b2=j+dj;if(a2<1||b2<1||a2>=GNX-1||b2>=GNZ-1)continue;let n=b2*GNX+a2,c=cf(q,n,GS*(di&&dj?1.414:1));if(c>=INF)continue;let nd=dq+c;if(nd<(d.get(n)??INF)){d.set(n,nd);pr.set(n,q);h.push(nd,n)}}}
 if(!pr.has(b))return null;let out=[];for(let c=b;c!==undefined;c=pr.get(c))out.push(c);return {cost:d.get(b),cells:out.reverse()}}
-const P={};{setup(0);P['中央ビル']=track(A);setup(12);let nm=['海浜','青海岬','汐見島','東浜','みなと町','新中央','白樺高原'];window.railStops.forEach((s,i)=>P[nm[i]]=track(s))}
+const P={};{setup(0);P['中央ビル']=track(A);setup(12);let nm=['海浜','青海岬','汐見島','東浜','みなと町','新中央','白樺高原','北山','ひがし野','稲穂'];window.railStops.forEach((s,i)=>P[nm[i]]=track(s))}
 const pairs=[['海浜','青海岬'],['青海岬','汐見島'],['汐見島','東浜'],['東浜','みなと町'],['みなと町','新中央'],['新中央','中央ビル'],['中央ビル','海浜'],['新中央','白樺高原'],['白樺高原','海浜'],['海浜','汐見島']]
 NETSTAT.short=[]
 for(let [a,b] of pairs){let ca=cellOf(P[a].x,P[a].z),cb2=cellOf(P[b].x,P[b].z);if(ca<0||cb2<0)continue
@@ -1643,8 +1687,8 @@ break}}
 for(let q=0;q<FN;q++){if(ROADR[q]!==1||cc[q]>=0)continue;let st=[q];cc[q]=n;let c=0;while(st.length){let e=st.pop();c++;let i=e%FW,j=(e/FW)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let f=(j+dj)*FW+i+di;if(f>=0&&f<FN&&ROADR[f]===1&&cc[f]<0){cc[f]=n;st.push(f)}}}sz.push(c);n++}
 let main=sz.indexOf(Math.max(...sz)),fixed=0
 for(let k=0;k<n;k++){if(k===main||sz[k]<6)continue;let best=null
-for(let q=0;q<FN;q++){if(cc[q]!==k)continue;let i=q%FW,j=(q/FW)|0;for(let dj=-10;dj<=10;dj++)for(let di=-10;di<=10;di++){let f=(j+dj)*FW+i+di;if(f<0||f>=FN||cc[f]!==main)continue;let d=Math.hypot(di,dj);if(!best||d<best[0])best=[d,q,f]}}
-if(!best)continue;let [d,q,f]=best,a=[FX0+q%FW,FZ0+((q/FW)|0)],b=[FX0+f%FW,FZ0+((f/FW)|0)],ya=ROADH[q],yb=ROADH[f]
+for(let q=0;q<FN;q++){if(cc[q]!==k)continue;let i=q%FW,j=(q/FW)|0;for(let dj=-10;dj<=10;dj++)for(let di=-10;di<=10;di++){let f=(j+dj)*FW+i+di;if(f<0||f>=FN||cc[f]!==main)continue;let d=Math.hypot(di,dj)+4*Math.abs((isNaN(ROADH[f])?0:ROADH[f])-(isNaN(ROADH[q])?0:ROADH[q]));if(!best||d<best[0])best=[d,q,f]}}
+if(!best)continue;{let hq=isNaN(ROADH[best[1]])?groundAt(FX0+best[1]%FW,FZ0+((best[1]/FW)|0)):ROADH[best[1]],hf=isNaN(ROADH[best[2]])?groundAt(FX0+best[2]%FW,FZ0+((best[2]/FW)|0)):ROADH[best[2]];if(Math.abs(hq-hf)>best[0]*.3+.5)continue}let [d,q,f]=best,a=[FX0+q%FW,FZ0+((q/FW)|0)],b=[FX0+f%FW,FZ0+((f/FW)|0)],ya=ROADH[q],yb=ROADH[f]
 ya=isNaN(ya)?Math.max(.08,groundAt(...a)+.08):ya;yb=isNaN(yb)?Math.max(.08,groundAt(...b)+.08):yb
 ribbon([[...a,ya],[...b,yb]],1.85,false);markSeg(a,b,1.85,[ya,yb]);for(let t=0;t<=8;t++){let e=fIdx(a[0]+(b[0]-a[0])*t/8,a[1]+(b[1]-a[1])*t/8);if(e>=0){cc[e]=main;LV[e]=1}}
 for(let q=0;q<FN;q++)if(cc[q]===k)cc[q]=main;fixed++}
@@ -1697,7 +1741,7 @@ const simplify=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[
 for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L+Math.abs(P[k][2]-(a[2]+(b[2]-a[2])*k/(P.length-1)))*3;if(d>md){md=d;mi=k}}
 if(md<eps)return [a,b];return [...simplify(P.slice(0,mi+1),eps).slice(0,-1),...simplify(P.slice(mi),eps)]}
 const STN={}
-{setup(0);STN['中央ビル駅']=track(A);setup(12);let nm=['海浜駅','青海岬駅','汐見島駅','東浜駅','みなと町駅','新中央駅','白樺高原駅'];window.railStops.forEach((s,i)=>STN[nm[i]]=track(s))}
+{setup(0);STN['中央ビル駅']=track(A);setup(12);let nm=['海浜駅','青海岬駅','汐見島駅','東浜駅','みなと町駅','新中央駅','白樺高原駅','北山駅','ひがし野駅','稲穂駅'];window.railStops.forEach((s,i)=>STN[nm[i]]=track(s))}
 NETSTAT.stn=Object.fromEntries(Object.entries(STN).map(([k,p])=>{let q=nearestRoad(p.x,p.z);return [k,q<0?'none':Math.round(Math.hypot(FX0+q%FW-p.x,FZ0+((q/FW)|0)-p.z))]}))
 const LINES=[['島めぐりバス',['新中央駅','中央ビル駅','海浜駅','青海岬駅','汐見島駅','東浜駅','みなと町駅'],0x2f8f6f,4],['高原バス',['新中央駅','白樺高原駅'],0xe6a52e,2]]
 NETSTAT.bus=[]
@@ -1723,6 +1767,15 @@ B(bx+nx*.25,gy+.62,bz+nz*.25,1.3,.05,.7,0x9fb8c4,ryy);for(let s of [-1,1])B(bx+d
 NETSTAT.stopsAt=(NETSTAT.stopsAt||[]).concat(r.stops.map(m=>{let p=routeAt(r,m);return [Math.round(p[0]),Math.round(p[2])]}));NETSTAT.bus.push(name+':'+stops.length+'停留所/'+Math.round(r.L)+'/'+r.stops.length+'のりば')}
 NETSTAT.xs=XS.map(o=>[Math.round(o.x),Math.round(o.z)]);NETSTAT.ms=Math.round(performance.now()-t0)}
 window.__net=NETSTAT
+// ジオラマ風：平野の草地に小さな草むら（植え込み）の粒をまく
+{let L0=layer;layer=0;let n=0;const GC=[0x4f7a34,0x5d8a3a,0x6f9440,0x3f6a30,0x8a9a48]
+for(let i=0;i<16000&&n<2400;i++){let x=-110+rand()*290,z=-318+rand()*190,q=fIdx(x,z);if(q<0||ROADR[q]||BLD[q])continue
+let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),gq=fj*GNX+fi;if(GW[gq]||GD[gq]<3.5)continue
+let g=groundAt(x,z);if(g<SEA+.5||g>12||slopeAt(x,z)>.3)continue
+let ok=true;for(let di=-1;di<=1&&ok;di++)for(let dj=-1;dj<=1;dj++){let f=fIdx(x+di*1.2,z+dj*1.2);if(f>=0&&(ROADR[f]||BLD[f])){ok=false;break}}if(!ok)continue
+let k=.5+rand()*.6,c=pick(GC);B(x,g+k*.22,z,k,k*.55,k*(.8+rand()*.4),c,rand()*3,0,0,blob)
+if(rand()<.35)B(x+(rand()-.5)*.9,g+k*.15,z+(rand()-.5)*.9,k*.6,k*.4,k*.6,pick(GC),0,0,0,blob);n++}
+layer=L0;NETSTAT.tufts=n}
 initVehicles()
 const terrain=[]
 for(let {geo,m,parent,items,layer} of batches.values()){
