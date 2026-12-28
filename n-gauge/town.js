@@ -62,7 +62,7 @@ return b.clone().sub(a).normalize()
 })
 for(let k=0;k<nodes.length-1;k++){
 let a=nodes[k],b=nodes[k+1],d=a.distanceTo(b)*.36
-if(via&&via.length>12){if(i===4){for(let j of [12,13,14])tangents[j].set(1,0,0);tangents[1].set(.38,0,.925)}else {for(let j of [13,14,15])tangents[j].set(0,0,1);for(let j of [8,9])tangents[j].set(-1,0,0);tangents[27].set(.29,0,.957);tangents[28].set(0,0,1)}}else if(i===4&&via){for(let u of [2,3,4])tangents[u].set(1,0,0)}
+if(via&&via.length>12){if(i===4){for(let j of [12,13,14])tangents[j].set(1,0,0);tangents[1].set(.38,0,.925)}else {for(let j of [13,14,15])tangents[j].set(0,0,1);for(let j of [8,9])tangents[j].set(-1,0,0);tangents[27].set(.29,0,.957);tangents[28].set(0,0,1)}}else if(i===4&&via){for(let u of [3,4,5])tangents[u].set(1,0,0)}
 if(i===16&&via&&via.length<12){for(let u of [5,6,7])tangents[u].set(0,0,1)}
 if(i===4&&via&&k<=1){tangents[1].set(.38,0,.925);d=via.length>12?4.15:3.85}
 let path=new T.CubicBezierCurve3(a,a.clone().addScaledVector(tangents[k],d),b.clone().addScaledVector(tangents[k+1],-d),b)
@@ -80,8 +80,8 @@ return arr[a].clone().lerp(arr[b],(s-lens[a])/(lens[b]-lens[a]))
 return {N,pos,marks:marks.map(i=>lens[i])}
 }
 const beach=section(0,4),east=section(4,9),north=section(9,16),west=section(16,0)
-const coast=section(4,9,[[22.5,20],[29,27],[38,27],[47,27],[55,24],[58,16],[52,8],[48,-2],[42,-8]])
-const hills=section(16,0,[[-23,-33],[-34,-38],[-47,-38],[-54,-33],[-55,-23],[-55,-13],[-55,-3],[-51,6],[-43,9],[-33,12]])
+const coast=section(4,9,[[21,18],[25,24.5],[29,27],[44,27],[61,27],[66,22],[65,14],[58,6],[51,1],[46,-4],[42,-8]])
+const hills=section(16,0,[[-23,-33],[-33,-40],[-46,-40],[-54,-35],[-57,-29],[-57,-13],[-57,3],[-53,9],[-43,11],[-33,12]])
 function grade(s,a,b){
 if(s<=a)return 0;if(s>=b)return 1
 let l=b-a,t=s-a,e=Math.min(3,l*.21)
@@ -89,13 +89,13 @@ return (t<e?t*t/(2*e):t>l-e?l-e-(l-t)**2/(2*e):t-e*.5)/(l-e)
 }
 beach.height=()=>0
 east.height=s=>.81*grade(s,0,east.N)
-north.height=s=>.81+.54*grade(s,0,north.marks[5]-9)-.09*grade(s,north.marks[5]+9,north.N)
+north.height=s=>.81+.54*grade(s,0,north.marks[5]-21)-.09*grade(s,north.marks[5]+14,north.N)
 west.height=s=>1.26*(1-grade(s,0,west.N))
-coast.height=s=>.81*grade(s,coast.marks[3]+8,coast.N)
+coast.height=s=>.81*grade(s,coast.marks[5]+4,coast.N)
 hills.height=s=>1.26-.62*grade(s,0,hills.marks[6]-9)-.64*grade(s,hills.marks[6]+9,hills.N)
 // Long trips share the town section and the two junctions.
 const ocean=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
-const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-225,-108],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
+const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
 const gorge=alpine.marks[8]+20;const bayM=ocean.marks[13],pineM=alpine.marks[14]
 ocean.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,ocean.N-54)+.24*grade(s,ocean.N-47,ocean.N)
 alpine.height=s=>1.26+3.62*grade(s,2,211)-1.26*grade(s,215,pineM-16)-2.36*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
@@ -104,8 +104,8 @@ const wrap=s=>(s%L+L)%L,signed=s=>wrap(s+L/2)-L/2
 const at=i=>i<=4?beach.marks[i]:i<9?starts[1]+east.marks[i-4]:i<=16?starts[2]+north.marks[i-9]:starts[3]+west.marks[i-16]
 function setup(id){
 active=id;parts=[beach,id&4?ocean:id&1?coast:east,north,id&8?alpine:id&2?hills:west];L=0;starts=parts.map(p=>{let t=L;L+=p.N;return t})
-C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14);P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[8]-2:(east.marks[3]+east.marks[4])/2)
-let sea=starts[1]+coast.marks[3],hill=starts[3]+hills.marks[6]
+C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14)-3;P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[9]-2:(east.marks[3]+east.marks[4])/2)
+let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[6]
 locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']]
 window.railStops=[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"]);window.railStops.push(starts[1]+bayM)}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
@@ -561,8 +561,8 @@ for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,1.018,-1.59,.16,.59,.21,pick([0xe8b239
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
 }
 const inkColor=0x262d33
-halt(38,27,0,0,'灯 台 前',0x157c86)
-halt(-55,-13,-pi/2,.64,'杉 の 森',0x85432c)
+halt(44,27,0,0,'灯 台 前',0x157c86)
+halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c)
 
 // Irrigated plots, levees and farm access lanes
 const rice=[0x99b345,0xb4bf55,0xc6bd63,0x86a04c,0xb7b446]
@@ -913,7 +913,7 @@ prev=archPt
 }}
 
 layer=0
-for(let [m,from,to,top,lift] of [[at(2)+BEACH_SHIFT,-14.5,.2,.36,0],[A,-16.3,-8.4,.37,1],[A,8.4,16.3,.37,1]])for(let i=from;i<to;i+=.5){
+for(let [m,from,to,top,lift] of [[at(2)+BEACH_SHIFT,-14.5,.2,.36,0],[A,-14.6,-5.4,.37,1],[A,11.4,14.6,.37,1]])for(let i=from;i<to;i+=.5){
 let s=m+i,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.95)
 if(lift){B(q.x,p.y+top-.12,q.z,.55,.2,2.04,0x949490,a);if(Math.abs(i%3)<.5)B(q.x,(p.y+top)/2-.2,q.z,.5,p.y+top,.5,0x91918c,a)}
 else B(q.x,(p.y+top-.3)/2,q.z,.55,p.y+top+.04,2.18,0x81817b,a)
@@ -921,7 +921,7 @@ B(q.x,p.y+top-.04,q.z,.55,.1,lift?2.04:2.22,lift?0xaca99d:0xbdb9ac,a)
 q.addScaledVector(n,1.04);B(q.x,p.y+top+.02,q.z,.55,.03,.17,0xf2c332,a)
 }
 setup(3)
-for(let [m,lay] of [[starts[1]+coast.marks[3],1],[starts[3]+hills.marks[6],2]])for(let k of [-1,1])for(let i=8.3;i<16.3;i+=.5){
+for(let [m,lay] of [[starts[1]+coast.marks[4],1],[starts[3]+hills.marks[6],2]])for(let k of [-1,1])for(let i=8.3;i<16.3;i+=.5){
 layer=lay;let t=m+i*k,p=track(t),a=yaw(t),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
 B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
 q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
@@ -1082,6 +1082,13 @@ cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8)}
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*1.55,t=tilt
+// 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
+let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
+if(nearC>0){
+let f=track(mid+dir*3).sub(track(mid-dir*3)).normalize(),b=.5,hx=-f.x*Math.cos(b),hz=-f.z*Math.cos(b)-Math.sin(b)
+let aS=Math.atan2(hx,hz),d=((aS-a)%(2*pi)+3*pi)%(2*pi)-pi,e=nearC*nearC*(3-2*nearC)
+a+=d*e;t=t+(.17-t)*e
+}
 if(mode===0&&!zoom){
 let back=new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),right=new V(Math.cos(a),0,-Math.sin(a)),up=new V().crossVectors(back,right)
 for(let u=-half;u<=half+.01;u+=SP/2){
@@ -1093,7 +1100,6 @@ if(mode===2){target.set(0,2.46,-24);a=pi+.37+angle;dist=zoom?10:21}
 if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
 if(mode===4){target.set(12,.82,13);a=-.52+angle;dist=zoom?8:16}
 if(mode===6){target.set(38,2,0);a=1.05+angle;dist=zoom?12:26}
-upper.visible=!(mode===0&&Math.abs(signed(mid-A))<half+25)
 let cab=mode===5
 if(cab){
 camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
