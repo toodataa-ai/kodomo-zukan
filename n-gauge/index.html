@@ -27,33 +27,38 @@
 <path d="M516 413H567L554 425H529ZM540 410V378L564 410Z" fill="ivory"/><path d="M536 410H518L536 386Z" fill="#ef7950"/>
 </svg></div>
 <style>#views{width:max-content;max-width:100%;padding:3px}#views button{padding:0 clamp(3px,1.15vw,14px);font-size:clamp(10px,3.06vw,14px)}#mode{font-size:12px;margin-right:5px}header{font-size:clamp(14px,4.35vw,20px)}#auto.on{background:#22845f}#jump{max-width:60%}</style>
-<style>#lineInfo{font-size:12px;color:#ffdf9f;flex:1;text-align:center}#route{font-size:14px;min-height:39px;background:#20404b}#line{margin:0 0 9px}</style><main><nav id="line"><select id="route" aria-label="コース"><option value="12" selected>海と高原の旅</option><option value="0">本線</option><option value="1">灯台まわり</option><option value="2">森林まわり</option><option value="3">大周回</option></select><span id="lineInfo">コース選択</span></nav><style>#trip{margin:9px 7px 12px;position:relative;height:3px;background:#759299}#trip i,#trip b{position:absolute;transform:translate(-50%,-50%);top:50%;height:9px;width:9px;border-radius:100%;background:white}#trip b{height:13px;width:13px;background:#ffc650;border:2px solid #273e42}#trip{touch-action:none;cursor:pointer}#trip::before{content:'';position:absolute;left:-10px;right:-10px;top:-16px;bottom:-16px}#trip.scrub b{height:19px;width:19px}#tripText{display:flex;justify-content:space-between;font-size:12px;color:#e4f4eb}</style><div id="tripText"><span id="nextStop"></span><span id="length"></span></div><div id="trip"></div><section><div><b id="speed">72</b> km/h</div><span id="msg">起動中</span></section>
-<input type="range" min="0" max="120" id="lever" value="72" aria-label="速度">
-<nav><button id="slow">－ 減速</button><button id="stop">■ 停止</button><button id="go">▶ 加速</button></nav>
+<style>#lineInfo{font-size:12px;color:#ffdf9f;flex:1;text-align:center}#route{font-size:14px;min-height:39px;background:#20404b}#line{margin:0 0 9px}</style><main><nav id="line"><select id="route" aria-label="コース"><option value="12" selected>海と高原の旅</option><option value="0">本線</option><option value="1">灯台まわり</option><option value="2">森林まわり</option><option value="3">大周回</option></select><span id="lineInfo">コース選択</span></nav><style>#trip{margin:9px 7px 12px;position:relative;height:3px;background:#759299}#trip i,#trip b{position:absolute;transform:translate(-50%,-50%);top:50%;height:9px;width:9px;border-radius:100%;background:white}#trip b{height:13px;width:13px;background:#ffc650;border:2px solid #273e42}#trip{touch-action:none;cursor:pointer}#trip::before{content:'';position:absolute;left:-10px;right:-10px;top:-16px;bottom:-16px}#trip.scrub b{height:19px;width:19px}#tripText{display:flex;justify-content:space-between;font-size:12px;color:#e4f4eb}</style><div id="tripText"><span id="nextStop"></span><span id="length"></span></div><div id="trip"></div><style>#cab{display:flex;gap:10px;align-items:stretch}#cabL{flex:1;min-width:0;display:flex;flex-direction:column}#cabL nav{margin-top:10px;gap:6px}#cabL nav>*{flex:1;min-width:0}#cabL section{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}#mascon{position:relative;width:clamp(84px,24vw,110px);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}#mcHead{text-align:center;font-size:11px;color:#cfe3dc;margin-bottom:4px}#mcHead b{display:block;font-size:19px;color:#ffd45a}#notches{flex:1;display:flex;flex-direction:column;gap:2px;touch-action:none;padding:5px;border-radius:14px;background:#1d3035;position:relative}#notches button{flex:1;min-height:25px;padding:0;border-radius:6px;font-size:13px;font-weight:bold;color:#e9f2ee;background:#3a4e53;box-shadow:none}#notches .b{background:#6b3b35}#notches .eb{background:#a3332a}#notches .p{background:#2f5f4a}#notches .n{background:#55636a}#notches button.on{background:#ffd45a!important;color:#1d2b2e;box-shadow:0 0 0 3px #fff8d6;transform:scaleX(1.12)}#mascon.auto #notches button.on{background:#9fd8c3!important}.mcEnd{text-align:center;font-size:11px;color:#cfe3dc;margin:3px 0}#hapL{position:absolute;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}</style><div id="cab"><div id="cabL"><section><div><b id="speed">72</b> km/h</div><span id="msg">起動中</span></section>
 <nav><button id="rev">⇄ 逆走</button><button id="horn">汽笛</button><button id="night">夜景</button></nav>
 <nav><select id="train" aria-label="車両"><option value="#88c730">山手線 6両</option><option value="#ed7527">中央線快速 6両</option><option value="#ffcb22">総武線各停 6両</option><option value="#41bbee">京浜東北線 6両</option><option value="#da3938">赤い電車 6両</option><option value="#9060cc">半蔵門線 6両</option></select><button id="zoom">拡大</button></nav>
-<nav><select id="jump" aria-label="場所を選ぶ"><option value="">場所を選ぶ</option><option value="0">海浜駅</option><option value="1">赤い鉄橋</option><option value="2">道路陸橋</option><option value="3">中央ビル駅</option><option value="4">杉山トンネル</option><option value="5">海岸通り踏切</option><option value="6">灯台前駅</option><option value="7">杉の森駅</option><option value="8">青海岬駅</option><option value="9">白樺高原駅</option><option value="10">深緑峡大橋</option></select><button id="auto" class="on">自動停車 ON</button></nav></main>
-<p><span id="guide"></span>駅で「今だ！」が出たら「停止」で星を集めよう！<br>「加速」で再出発できます。</p>
+<nav><select id="jump" aria-label="場所を選ぶ"><option value="">場所を選ぶ</option><option value="0">海浜駅</option><option value="1">赤い鉄橋</option><option value="2">道路陸橋</option><option value="3">中央ビル駅</option><option value="4">杉山トンネル</option><option value="5">海岸通り踏切</option><option value="6">灯台前駅</option><option value="7">杉の森駅</option><option value="8">青海岬駅</option><option value="9">白樺高原駅</option><option value="10">深緑峡大橋</option></select><button id="auto" class="on">自動停車 ON</button></nav></div><div id="mascon"><div id="mcHead">マスコン<b id="notch">自動</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン"></div><div class="mcEnd">▼ 力行</div><label id="hapL"><input type="checkbox" switch id="hap"></label></div></div></main>
+<p><span id="guide"></span>マスコンを下（手前）に引くと加速、上（奥）に押すとブレーキ。駅で「今だ！」が出たらブレーキで止めて星を集めよう！</p>
 <script>
 const $=id=>document.getElementById(id),r=$('rail'),L=r.getTotalLength(),wrap=s=>(s%L+L)%L,pt=s=>r.getPointAtLength(wrap(s));
 let x=178,v=72,dir=1,prev=performance.now(),stars=0,locked=false,zoom=false,ac;
-function set(n){v=+n;$('lever').value=v;$('speed').textContent=v;statusText()}
+function set(n){v=+n;$('speed').textContent=Math.round(v);statusText()}
+// マスコン：非常・B5〜B1・切・P1〜P5（km/h毎秒）
+const NOTCH=[['非常',-26,'eb'],['B5',-13,'b'],['B4',-10,'b'],['B3',-8,'b'],['B2',-6,'b'],['B1',-4,'b'],['切',-.8,'n'],['P1',3,'p'],['P2',5,'p'],['P3',7,'p'],['P4',9,'p'],['P5',12,'p']]
+let notch=null
+NOTCH.forEach(([t,,c],i)=>{let b=document.createElement('button');b.textContent=t;b.className=c;if(i===0)b.id='stop';$('notches').appendChild(b)})
+function showNotch(){[...$('notches').children].forEach((b,i)=>b.classList.toggle('on',notch===null?i===6:i===notch));$('notch').textContent=notch===null?'自動':NOTCH[notch][0];$('mascon').classList.toggle('auto',notch===null)}
+function pickNotch(e){let r=$('notches').getBoundingClientRect(),i=Math.max(0,Math.min(NOTCH.length-1,Math.floor((e.clientY-r.top)/r.height*NOTCH.length)));if(i!==notch){if(notch===null)resetAuto();notch=i;showNotch();buzz(i)}}
+// 手応え：Androidは振動、iPhoneはスイッチの触覚フィードバックを使う
+function buzz(i){try{if(navigator.vibrate)navigator.vibrate(i===0?[18,30,18]:i===6?16:9)}catch(_){}try{$('hapL').click();if(i===0||i===6)setTimeout(()=>$('hapL').click(),70)}catch(_){}}
+let mcDrag=false
+$('notches').addEventListener('pointerdown',e=>{mcDrag=true;$('notches').setPointerCapture(e.pointerId);pickNotch(e)})
+$('notches').addEventListener('pointermove',e=>{if(mcDrag)pickNotch(e)})
+for(let t of ['pointerup','pointercancel'])$('notches').addEventListener(t,()=>mcDrag=false)
+$('stop').addEventListener('click',e=>{if(notch===null)resetAuto();notch=0;showNotch();if(!e.detail)set(0)})
 let auto=true,dwell=0,cruise=72
-function resetAuto(){auto=false;dwell=0;$('auto').classList.remove('on');$('auto').textContent='自動停車 OFF'}
-$('auto').onclick=()=>{if(auto){resetAuto();return}auto=true;cruise=v||72;set(cruise);$('auto').classList.add('on');$('auto').textContent='自動停車 ON'}
+function resetAuto(){if(auto&&notch===null)notch=6;auto=false;dwell=0;$('auto').classList.remove('on');$('auto').textContent='自動停車 OFF'}
+$('auto').onclick=()=>{if(auto){resetAuto();notch=6;showNotch();return}auto=true;notch=null;showNotch();cruise=Math.round(v)||72;set(cruise);$('auto').classList.add('on');$('auto').textContent='自動停車 ON'}
 function distance(){if(window.railStops)return window.railStops.map(a=>window.railGap(a-(x/10-5.1))*10).sort((a,b)=>Math.abs(a)-Math.abs(b))[0];return wrap(200-x-(dir>0?24:-126)+L/4)%(L/2)-L/4}
 function statusText(){
 let near=Math.abs(distance())<22;
 if(!v&&near&&!locked){stars++;locked=true;$('star').textContent='★ '+stars}
 $('msg').textContent=v?(near?'今だ！ 停止！':dir>0?'▶ 走行中':'◀ 逆走中'):near?'★ 停車成功！':'■ 停止中'
 }
-for(let id of ['go','slow','stop','rev'])$(id).addEventListener(id==='jump'?'change':'click',resetAuto)
-$('lever').addEventListener('input',resetAuto)
-$('lever').oninput=e=>set(e.target.value);
-$('go').onclick=()=>set(Math.min(120,v+24));
-$('slow').onclick=()=>set(Math.max(0,v-15));
-$('stop').onclick=()=>set(0);
-$('rev').onclick=()=>{dir*=-1;$('rev').textContent=dir>0?'⇄ 逆走':'⇄ 前進';set(v||30)};
+$('rev').onclick=()=>{if(auto){resetAuto();showNotch()}dir*=-1;$('rev').textContent=dir>0?'⇄ 逆走':'⇄ 前進';set(v||30)};
 $('night').onclick=()=>$('night').textContent=$('world').classList.toggle('night')?'昼景':'夜景';
 $('zoom').onclick=()=>{zoom=!zoom;$('zoom').textContent=zoom?'全体':'拡大'};
 $('train').onchange=e=>$('cars').setAttribute('color',e.target.value);
@@ -69,7 +74,7 @@ for(let i=0;i<19;i++)if(i<9||i>14)add('tree',i*35,42+i%3*7,.9);
 for(let i=0;i<4;i++){add('home',144+60*i,191,.96,i%2?'#527987':'#c75f45');add('home',144+60*i,299,.93,i%2?'#c75f45':'#567f91')}
 for(let i=0;i<9;i++){add('tree',140+i*29,141,.74);add('tree',141+i*29,317,.56)}
 for(let i=0;i<6;i++)add('tree',504+i%2*26,150+i*26,.84);
-set(72);
+set(72);showNotch();
 // 図鑑版：駅の並んだバーを指でなぞると、その場所まで早送りで走る
 let scrub=null
 function scrubTo(e){if(!window.railLength||window.tripBase==null)return;let b=$('trip').getBoundingClientRect(),f=Math.max(0,Math.min(.9999,(e.clientX-b.left)/b.width));scrub=(window.tripBase+5.1)*10+f*window.railLength}
@@ -85,15 +90,16 @@ if(scrub!==null){
 let d=((scrub-x)%total+total)%total;if(d>total/2)d-=total
 let step=Math.sign(d)*Math.min(Math.abs(d),Math.min(2600,Math.max(900,Math.abs(d)*5))*dt);x=(x+step+total)%total
 $('speed').textContent='≫';$('msg').textContent='早送り中'
-if(scrubEnd&&Math.abs(d)<1){scrub=null;scrubEnd=false;dwell=0;$('speed').textContent=v;statusText()}
+if(scrubEnd&&Math.abs(d)<1){scrub=null;scrubEnd=false;dwell=0;$('speed').textContent=Math.round(v);statusText()}
 }else if(auto&&window.railStops){
 if(dwell>0){dwell-=dt;if(dwell<=0)set(cruise)}
 else{
 let ahead=Math.min(...window.railStops.map(a=>((a*10+51-x)*dir+total)%total))
 if(!locked&&ahead>=0&&ahead<1.5){x+=dir*ahead;set(0);dwell=3.5}
 else v=(!locked&&ahead>0)?Math.min(cruise,Math.max(12,Math.round(Math.sqrt(ahead*78)))):cruise
-$('speed').textContent=v;$('lever').value=v
+$('speed').textContent=v
 }}
+else if(notch!==null&&scrub===null){let nv=Math.max(0,Math.min(120,v+NOTCH[notch][1]*dt));if(nv!==v){v=nv;$('speed').textContent=Math.round(v)}}
 if(scrub===null)x=(x+dir*v*.66*dt+total)%total;
 Array.from($('cars').children).forEach((g,i)=>{
 let s=x-i*51,p=pt(s),a=pt(s-18),b=pt(s+18);

@@ -168,14 +168,16 @@ for(let j=GNZ-1;j>=0;j--)for(let i=GNX-1;i>=0;i--){relax(i,j,i+1,j);relax(i,j,i,
 for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){
 let q=j*GNX+i,x=GX0+i*GS,z=GZ0+j*GS,dT=dist[q],tr=TS[id[q]]
 // 陸と海
-let dCore=rectSD(x,z,CORE),dIsl=Math.min(...ISLANDS.map(R=>rectSD(x,z,R)))
+let dCore=rectSD(x,z,CORE),dIsl=Math.min(...ISLANDS.map((R,i)=>rectSD(x,z,R)+(i?0:.95)))
 let dMain=Math.min(rectSD(x,z,[-1e4,-64,-1e4,22]),rectSD(x,z,[-64,1e4,-1e4,-44]))
 let dLet=1e9,hill=0
 let wx=x+26*(fbm(x/60+5,z/60)-.5),wz=z+26*(fbm(x/60,z/60+5)-.5)
 for(let [cx,cz,rx,rz,hh] of ISLETS){let e=Math.hypot((wx-cx)/rx,(wz-cz)/rz);dLet=Math.min(dLet,(e-1)*Math.min(rx,rz));if(e<1)hill=Math.max(hill,hh*(1-e*e)*(.55+.45*fbm(x/19,z/19)))}
 let c1=fbm(x/34,z/34),c2=fbm(x/9,z/9),vx=x+16*(fbm(x/26+2,z/26)-.5),vz=z+16*(fbm(x/26,z/26+2)-.5)
-let dIslW=Math.min(...ISLANDS.map(R=>rectSD(vx,vz,R))),mw=70*(fbm(x/85+11,z/85)-.5),mv=70*(fbm(x/85,z/85+11)-.5),dMainW=Math.min(rectSD(x+mw,z+mv,[-1e4,-64,-1e4,22]),rectSD(x+mw,z+mv,[-64,1e4,-1e4,-44]))
+let dIslW=Math.min(...ISLANDS.slice(1).map(R=>rectSD(vx,vz,R))),mw=70*(fbm(x/85+11,z/85)-.5),mv=70*(fbm(x/85,z/85+11)-.5),dMainW=Math.min(rectSD(x+mw,z+mv,[-1e4,-64,-1e4,22]),rectSD(x+mw,z+mv,[-64,1e4,-1e4,-44]))
 let dCity=rectSD(x,z,CITY),land=Math.min(dCity-1-3*c2,dCore-1-7*c1-1.5*c2,dIsl-1,dIslW-1.5-3.5*c1-2*c2,Math.max(dMainW+2-6*c1-3*c2,dMain-30),rectSD(x,z,[-64,62,-52,-38])-1.5-3*c2,dLet-2*c2)
+// 灯台の島の港：岸壁の前は海
+land=Math.max(land,Math.min(-rectSD(x,z,[27,62,36.6,44.5])*1.6,6))
 let H=land<0?-.03:land<4?-.03+(SEA-.6+.03)*ss(0,4,land):SEA-.6-Math.min(3,(land-4)*.25)
 let isLand=land<0
 // 平らな場所
