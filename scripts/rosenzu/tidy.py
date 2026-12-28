@@ -2,6 +2,7 @@
 #  1) 中目黒：東横線と日比谷線が 同じ位置に かさなるので、日比谷線を 横に ならべて 駅の○へ つなぐ
 #  2) 駅でも乗りかえでもない 短い枝（引き込み線など）を けす
 #  3) 終点の○より先に はみ出した線が、ほかの線の上に かさなっているとき、○のところで とめる
+#  4) 大江戸線の うごく でんしゃ：「6」の字の とおりに、光が丘→都庁前→六本木→両国→新宿西口→都庁前 で おりかえす
 # 使い方: python3 tidy.py rosenzu.json
 import json,math,sys
 from collections import defaultdict
@@ -109,4 +110,21 @@ for l in d['lines']:
       if o and dist(o,b)>.05: out.append([list(o),list(b)])
       l['paths']=out; print(l['name'],i,why,e); done=False; break
     if done: break
+# 4) 大江戸線（新宿西口から 西新宿五丁目へ 都庁前を とおりぬける 電車は ない）
+E=L['E']
+if len(E['rt'])>1:
+  xy=lambda n:next((x,y) for s in d['stations'] if s['name']==n for i,x,y in s['dots'] if 'E' in i.split(','))
+  r0=next(r for r in E['rt'] if dist(at(r['p'],r['s'][0]),xy('光が丘'))<5 and dist(at(r['p'],r['s'][-1]),xy('門前仲町'))<9)
+  r2=next(r for r in E['rt'] if dist(at(r['p'],r['s'][0]),xy('清澄白河'))<9)
+  t=min(r2['s'],key=lambda s:dist(at(r2['p'],s),xy('都庁前'))) # 清澄白河から 都庁前まで
+  half=[]; c=0
+  for k,q in enumerate(r2['p']):
+    if k: c+=dist(r2['p'][k-1],q)
+    if c>=t: break
+    half.append(q)
+  half.append([round(v,1) for v in at(r2['p'],t)])
+  link=[[8096.7,7483.2],[8101.2,7472.1],[8103.1,7463.1],[8102.8,7457.1],[8104.9,7450.7],[8129.6,7412.7],[8126.8,7383.9]]
+  ln=lambda p:sum(dist(a,b) for a,b in zip(p,p[1:]))
+  head=ln(r0['p']+link+half[:1])
+  E['rt']=[dict(p=r0['p']+link+half,s=r0['s']+[round(head+s,1) for s in r2['s'] if s<=t],o=0)]
 json.dump(d,open(fn,'w'),ensure_ascii=False,separators=(',',':'))

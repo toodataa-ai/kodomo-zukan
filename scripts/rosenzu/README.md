@@ -24,4 +24,4 @@
 11. `python3 land.py rz.json`：陸の形（1都3県ととなりの県の行政区域をあわせたもの。shapely が必要）。海は地図のまわりだけ水色にする。
 12. 川や湖の水面：OpenStreetMap（Overpass）から natural=water（water=river/canal/lake/reservoir/lagoon）と waterway=riverbank を6つの範囲に分けて取り、`python3 water.py 取ったフォルダ` → water.pkl。land.py はこれを陸から ぬく（区や市のデータでは川も陸に入っているため。羽田空港などが島になる）。
 13. `python3 loopfix.py rz.json`：ディズニーリゾートラインの切れはしを1つの輪にする。走る向き（左回りの一方通行）は site.mjs の ONEWAY。
-14. `python3 tidy.py rz.json`：線の見た目を ととのえる（中目黒で東横線と日比谷線を ならべる、引き込み線の短い枝を けす、終点の○より先の はみ出しを ○で とめる）。いちばん最後に実行する。
+14. `python3 tidy.py rz.json`：線の見た目を ととのえる（中目黒で東横線と日比谷線を ならべる、引き込み線の短い枝を けす、終点の○より先の はみ出しを ○で とめる、大江戸線の でんしゃを 都庁前で おりかえさせる）。いちばん最後に実行する。
