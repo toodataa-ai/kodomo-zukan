@@ -1,0 +1,116 @@
+export function soft(T){
+const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false}),M=new T.Matrix4(),p=new T.Matrix4()
+let cacheKey,w,h,img,z,pixels,groups=[],last=-100
+function setSize(W,H){cacheKey=null;let k=Math.min(1.5,860/W);w=canvas.width=Math.round(W*k);h=canvas.height=Math.round(H*k);img=ctx.createImageData(w,h);pixels=new Uint32Array(img.data.buffer);z=new Float32Array(w*h)}
+function tri(A,B,C,color){
+let ax=A[0],ay=A[1],bx=B[0],by=B[1],cx=C[0],cy=C[1],u=bx-ax,v=by-ay,s=cx-ax,t=cy-ay,det=u*t-v*s
+if(det>=-.045)return
+let l=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),r=Math.min(w-1,Math.floor(Math.max(ax,bx,cx))),top=Math.max(0,Math.ceil(Math.min(ay,by,cy))),bot=Math.min(h-1,Math.floor(Math.max(ay,by,cy)))
+if(l>r||top>bot)return
+let d=A[2],e=B[2]-d,f=C[2]-d,dx=(t*e-v*f)/det,dy=(u*f-s*e)/det
+for(let y=top;y<=bot;y++){
+let a=(l-ax)*t-(y-ay)*s,b=(y-ay)*u-(l-ax)*v,q=d+dx*(l-ax)+dy*(y-ay)
+for(let x=l,i=y*w+l;x<=r;x++,i++,a+=t,b-=v,q+=dx)if(a<=.001&&b<=.001&&a+b>=det-.001&&q>z[i]){pixels[i]=color;z[i]=q}
+}}
+function prepare(scene){
+scene.traverse(o=>{
+if(!o.isInstancedMesh)return
+groups.push({o,list:null})
+})
+}
+function unpack(o,wide=false){
+let list=[],c=new T.Color(),v=new T.Vector3(),g=o.geometry,geo=g.type==='IcosahedronGeometry'?new T.IcosahedronGeometry(.5,0):g.type==='CylinderGeometry'?new T.CylinderGeometry(.5,.5,1,6):g
+let pos=geo.attributes.position,idx=geo.index?.array||Array.from({length:pos.count},(_,i)=>i)
+for(let i=0;i<o.count;i++){
+let mask=o.userData.masks[i];if(mask?.hidden)M.copy(mask.parts.find(q=>q[0]===o&&q[1]===i)[2]);else o.getMatrixAt(i,M);let m=M.elements,verts=[],faces=[]
+if(wide&&Math.hypot(...m.slice(0,11))<1.22)continue
+for(let j=0;j<pos.count;j++){v.fromBufferAttribute(pos,j).applyMatrix4(M);verts.push([v.x,v.y,v.z])}
+let col=null
+if(o.instanceColor){o.getColorAt(i,c);col=c.clone().convertLinearToSRGB()}
+let N=new T.Matrix3().getNormalMatrix(M)
+for(let j=0;j<idx.length;j+=3){
+v.fromBufferAttribute(geo.attributes.normal,idx[j]).applyMatrix3(N).normalize()
+faces.push([idx[j],idx[j+1],idx[j+2],.64+.34*Math.max(0,-.52*v.x+.79*v.y+.34*v.z)+.065*v.y])
+}
+list.push({mask:o.userData.masks[i],verts,faces,col,x:m[12],y:m[13],z:m[14],r:Math.hypot(...m.slice(0,11))*.55})
+}
+return list
+}
+const projected=Array.from({length:100},()=>[0,0,0])
+const N=1536,shadow=new Float32Array(N*N),scale=N/80
+function bake(){
+let save=[w,h,z,pixels];w=h=N;z=shadow;pixels=new Uint32Array(N*N)
+for(let {o,list} of groups){
+if(!list||o.parent.type!=='Scene')continue
+for(let item of list){
+if(item.y<.15||item.r>15)continue
+for(let j=0;j<item.verts.length;j++){
+let [X,Y,Z]=item.verts[j],v=projected[j]
+v[0]=N/2+(X+.718*Y)*scale;v[1]=N/2+(Z-.522*Y)*scale;v[2]=Y+2
+}
+for(let face of item.faces)tri(projected[face[0]],projected[face[1]],projected[face[2]],1)
+}}
+;[w,h,z,pixels]=save
+}
+function shade(cam){
+let a=cam.matrixWorld.elements,f=cam.projectionMatrix.elements
+for(let j=0,i=0;j<h;j++){
+let v=(1-j*2/h)/f[5],sx=a[4]*v-a[8],sy=a[5]*v-a[9],sz=a[6]*v-a[10]
+for(let k=0;k<w;k++,i++){
+if(!z[i])continue
+let d=1/z[i],u=(k*2/w-1)/f[0],X=a[12]+(sx+a[0]*u)*d,Y=a[13]+(sy+a[1]*u)*d,Z=a[14]+(sz+a[2]*u)*d
+let ix=Math.round(N/2+(X+.718*Y)*scale),iz=Math.round(N/2+(Z-.522*Y)*scale)
+if(ix<1||ix>=N-1||iz<1||iz>=N-1)continue
+let q=iz*N+ix,H=Y+2.095
+let oc=(shadow[q]>H)+(shadow[q+1]>H)+(shadow[q+N]>H)+(shadow[q+N+1]>H)
+let noise=((Math.imul((X*123)|0,13881349)^Math.imul((Z*111)|0,71309303))&255)/128-1
+let l=1-.083*oc+noise*(Y<.25?.065:.016),c=pixels[i]
+pixels[i]=0xff000000|Math.min(255,(c&255)*l)|(Math.min(255,((c>>8)&255)*l)<<8)|(Math.min(255,(c>>>16&255)*(l+.014*oc))<<16)
+}}
+}
+function render(scene,cam){
+let key=[Math.floor(performance.now()/160),cam.position.x,cam.position.y,cam.position.z,cam.aspect,scene.background.r,w,h,document.getElementById('train').value,document.getElementById('cars').firstElementChild.getAttribute('transform')].join()
+if(key===cacheKey||performance.now()-last<40)return;cacheKey=key;last=performance.now()
+if(!groups.length){prepare(scene);for(let g of groups)if(g.o.visible&&g.o.parent.type==="Scene"&&g.o.boundingSphere?.center.length()<52)g.list=unpack(g.o);bake()}
+let night=scene.background.r<.1,light=night?.52:1
+pixels.fill(night?0xff432918:0xffeddbb8);z.fill(0)
+cam.updateMatrixWorld();scene.updateMatrixWorld();p.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+for(let group of groups){
+let o=group.o
+if(!o.visible||!o.parent.visible){if(group.list&&last-group.used>3500)group.list=null;continue}
+group.used=last
+let wide=!scene.fog.density&&cam.position.length()>290&&o.parent.type==="Scene"
+if(group.wide!==wide){group.wide=wide;if(wide||group.lite)group.list=null;group.lite=wide}
+let list=group.list||(group.list=unpack(o,wide))
+let a=M.multiplyMatrices(p,o.matrixWorld).elements,base=o.material.color.clone().convertLinearToSRGB()
+for(let item of list){
+if(item.mask?.hidden)continue
+let {x,y,z:Z,r,verts,faces,col}=item,d=a[3]*x+a[7]*y+a[11]*Z+a[15]
+if(scene.fog.density&&d-r>188||d+r<.12||Math.abs(a[0]*x+a[4]*y+a[8]*Z+a[12])>d+5*r||Math.abs(a[1]*x+a[5]*y+a[9]*Z+a[13])>d+4*r||r*h<d*.7)continue
+for(let j=0;j<verts.length;j++){
+let b=verts[j],X=b[0],Y=b[1],D=b[2],q=projected[j],depth=a[3]*X+a[7]*Y+a[11]*D+a[15],k=1/Math.max(.12,depth)
+q[3]=depth;q[4]=a[0]*X+a[4]*Y+a[8]*D+a[12];q[5]=a[1]*X+a[5]*Y+a[9]*D+a[13]
+q[0]=w*.5*(1+(a[0]*X+a[4]*Y+a[8]*D+a[12])*k);q[1]=h*.5*(1-(a[1]*X+a[5]*Y+a[9]*D+a[13])*k);q[2]=k
+}
+let pigment=col||base,fog=scene.fog.density&&r>23&&y<0&&pigment.b>pigment.r+.2?.16:scene.fog.density?Math.min(.48,Math.max(0,(d-49)*.0045)):0,f=255*light*(1-fog)
+for(let j=0;j<faces.length;j++){
+let face=faces[j],l=f*face[3],color=0xff000000|(Math.min(255,pigment.r*l+fog*189*light))|(Math.min(255,pigment.g*l+fog*216*light)<<8)|(Math.min(255,pigment.b*l+fog*218*light)<<16)
+let A=projected[face[0]],B=projected[face[1]],C=projected[face[2]]
+if(Math.min(A[3],B[3],C[3])>=.12)tri(A,B,C,color)
+else if(Math.max(A[3],B[3],C[3])>.12){
+let out=[],prev=C
+for(let cur of [A,B,C]){
+if((prev[3]>.12)!=(cur[3]>.12)){
+let t=(.12-prev[3])/(cur[3]-prev[3])
+out.push([w*.5*(1+(prev[4]+t*(cur[4]-prev[4]))/.12),h*.5*(1-(prev[5]+t*(cur[5]-prev[5]))/.12),1/.12])
+}
+if(cur[3]>.12)out.push(cur);prev=cur
+}
+for(let i=2;i<out.length;i++)tri(out[0],out[i-1],out[i],color)
+}
+}
+}}
+shade(cam);ctx.putImageData(img,0,0)
+}
+return {cpu:true,domElement:canvas,setPixelRatio(){},shadowMap:{},setSize,render}
+}

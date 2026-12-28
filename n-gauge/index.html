@@ -1,0 +1,95 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>海辺のNゲージ</title>
+<style>
+*{box-sizing:border-box}body{background:#112830;color:#faffef;margin:auto;padding:14px;max-width:780px;font:bold 15px system-ui}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:9px}header{font-size:20px;margin:4px 0 14px}small{color:#efc86f;font-size:14px}svg{width:100%;display:block;border-radius:18px;background:#80d1dc}main{margin-top:12px;padding:14px;border-radius:18px;background:#29444e}section{background:#10272b;border-radius:12px;padding:9px 13px;color:#baf5ce}b{font: bold 34px monospace}button,select{font:inherit;color:inherit;background:#41626f;border:none;border-radius:12px;min-height:48px;flex:1;box-shadow:0 3px #102932;touch-action:manipulation;cursor:pointer}button:active{transform:translateY(3px);background:#83969a}nav{margin-top:12px}#stop{background:#ca4935}#go{background:#11815d}input{width:100%;height:36px;accent-color:#fac752;margin:10px 0 0}select{padding:6px;min-width:0}p{text-align:center;color:#bfd5d7;font-size:13px}#msg{font-size:14px}#world{transition:filter .3s}.night{filter:brightness(.64) hue-rotate(22deg)}
+</style>
+<header>海辺のNゲージ <span id="mode">平面図</span><small id="star">★ 0</small></header>
+<style>body{max-width:1080px}#stage{position:relative;border-radius:18px;overflow:hidden}canvas{display:block;width:100%;height:clamp(285px,55svh,680px);touch-action:none}#views{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);background:#132733df;border-radius:24px;padding:4px;display:none;white-space:nowrap}#views button{font-size:13px;min-height:36px;border-radius:22px;background:transparent;box-shadow:none;padding:0 14px}#views .active{background:#f5e9ca;color:#172f35}main{margin:10px auto;max-width:760px}p{margin:9px 0}header{font-size:18px}#mode{font-size:12px;color:#aad2cd;margin-left:auto;margin-right:14px}@media(max-width:600px){body{padding:9px}canvas{height:44svh}main{padding:10px}button,select{min-height:43px}}</style><div id="stage"><div id="views"><button class="active">追尾</button><button>全景</button><button>高架駅</button><button>踏切</button><button>鉄橋</button><button>運転席</button><button>陸橋</button></div><svg id="world" viewBox="0 0 640 450" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="sea" width="48" height="23" patternUnits="userSpaceOnUse"><rect width="48" height="23" fill="#6cc8d7"/><path d="M4 7h13m11 10h8" stroke="#b4ebeb" stroke-width="2"/></pattern>
+<g id="tree"><ellipse rx="14" ry="6" fill="#558550"/><path d="M0 0V-22" stroke="#785638" stroke-width="6"/><circle cy="-21" r="16" fill="#367956"/><circle cx="-4" cy="-26" r="13" fill="#60a45e"/><circle cx="-7" cy="-31" r="7" fill="#93c860"/></g>
+<g id="home"><path d="M0 0h45l12-10H10" fill="#6c9859"/><path d="M0 0v-26h44V0" fill="#fff3d3"/><path d="M44 0l10-9v-26l-10 9" fill="#d6bf98"/><path d="M-4-26L6-42H45L56-35L47-26" fill="currentColor"/><path d="M-4-26H47" stroke="#543832" stroke-width="3"/><path d="M7-14h12m7 0h10" stroke="#527586" stroke-width="10"/></g>
+<g id="car"><rect x="-24" y="-9" width="49" height="29" rx="5" opacity=".3"/><rect x="-24" y="-14" width="48" height="30" rx="5" fill="#f8faf2" stroke="#304556" stroke-width="2"/><path d="M-23 10H23" stroke="currentColor" stroke-width="6"/><path d="M-20 2h40" stroke="#244459" stroke-width="8" stroke-dasharray="6 2"/><path d="M-19-8h38" stroke="#c5cfd4" stroke-width="7"/><path d="M-14-8h10m8 0h10" stroke="#8d9fa5" stroke-width="5"/></g>
+</defs>
+<rect width="640" height="450" fill="url(#sea)"/><path d="M0 0H640V363Q530 395 440 382T230 395T0 382Z" fill="#f5dbaa"/><path d="M0 0H640V345Q530 380 440 366T230 380T0 368Z" fill="#abcd7f"/>
+<path d="M0 65L80-13L130 30L210-24L290 36L359-10L439 40L540-15L640 65V0H0" fill="#609c65"/>
+<path d="M443 0Q490 100 444 195T454 410" stroke="url(#sea)" stroke-width="58" fill="none"/>
+<path d="M110 301V145M110 227H392V0" fill="none" stroke="#889391" stroke-width="24"/><path d="M110 301V145M110 227H392V0" fill="none" stroke="#fff4cc" stroke-width="2" stroke-dasharray="10 8"/>
+<g id="town"></g>
+<path d="M395 345H501M409 85H508" stroke="#b44632" stroke-width="42"/>
+<path id="rail" d="M160 345H480a130 130 0 0 0 0-260H160a130 130 0 0 0 0 260" fill="none" stroke="#948f81" stroke-width="31"/>
+<g id="tracks"></g>
+<path d="M180 374H367M274 56H460" stroke="#e4e0c9" stroke-width="24"/><path d="M180 365H367M274 65H460" stroke="#ffcb36" stroke-width="5"/>
+<path d="M346 372l14-20 14 20ZM266 58l14 20 14-20Z" fill="#ffb50e" stroke="white" stroke-width="3"/>
+<g fill="#fffef1" stroke="#276f5d" stroke-width="3"><rect x="220" y="371" width="94" height="29" rx="5"/><rect x="318" y="29" width="110" height="29" rx="5"/></g>
+<g font-size="18" font-weight="bold" text-anchor="middle" fill="#143941"><text x="267" y="392">海浜駅</text><text x="373" y="50">山の手駅</text></g>
+<g id="cars" color="#88c730"><g><use href="#car"/><rect x="16" y="-10" width="7" height="19" rx="2" fill="#234258"/><circle cx="21" cy="4" r="3" fill="#ffec84"/></g><g><use href="#car"/><path d="M-8-8L0-17L8-8L0-3Z" fill="none" stroke="#49505d" stroke-width="2"/></g><g><use href="#car"/><circle cx="-20" cy="5" r="3" fill="#f85b40"/></g></g>
+<path d="M395 361l17-20 17 20 17-20 17 20 17-20 19 20H395M410 101l16-20 16 20 16-20 16 20 16-20 17 20H410" stroke="#d45337" stroke-width="4" fill="none"/>
+<path d="M516 413H567L554 425H529ZM540 410V378L564 410Z" fill="ivory"/><path d="M536 410H518L536 386Z" fill="#ef7950"/>
+</svg></div>
+<style>#views{width:max-content;max-width:100%;padding:3px}#views button{padding:0 clamp(3px,1.15vw,14px);font-size:clamp(10px,3.06vw,14px)}#mode{font-size:12px;margin-right:5px}header{font-size:clamp(14px,4.35vw,20px)}#auto.on{background:#22845f}#jump{max-width:60%}</style>
+<style>#lineInfo{font-size:12px;color:#ffdf9f;flex:1;text-align:center}#route{font-size:14px;min-height:39px;background:#20404b}#line{margin:0 0 9px}</style><main><nav id="line"><select id="route" aria-label="コース"><option value="12" selected>海と高原の旅</option><option value="0">本線</option><option value="1">灯台まわり</option><option value="2">森林まわり</option><option value="3">大周回</option></select><span id="lineInfo">コース選択</span></nav><style>#trip{margin:9px 7px 12px;position:relative;height:3px;background:#759299}#trip i,#trip b{position:absolute;transform:translate(-50%,-50%);top:50%;height:9px;width:9px;border-radius:100%;background:white}#trip b{height:13px;width:13px;background:#ffc650;border:2px solid #273e42}#tripText{display:flex;justify-content:space-between;font-size:12px;color:#e4f4eb}</style><div id="tripText"><span id="nextStop"></span><span id="length"></span></div><div id="trip"></div><section><div><b id="speed">72</b> km/h</div><span id="msg">起動中</span></section>
+<input type="range" min="0" max="120" id="lever" value="72" aria-label="速度">
+<nav><button id="slow">－ 減速</button><button id="stop">■ 停止</button><button id="go">▶ 加速</button></nav>
+<nav><button id="rev">⇄ 逆走</button><button id="horn">汽笛</button><button id="night">夜景</button></nav>
+<nav><select id="train" aria-label="車両"><option value="#88c730">山手線 11両</option><option value="#ed7527">中央線快速 12両</option><option value="#ffcb22">総武線各停 10両</option><option value="#41bbee">京浜東北線 10両</option><option value="#da3938">赤い電車 8両</option><option value="#9060cc">半蔵門線 10両</option></select><button id="zoom">拡大</button></nav>
+<nav><select id="jump" aria-label="場所を選ぶ"><option value="">場所を選ぶ</option><option value="0">海浜駅</option><option value="1">赤い鉄橋</option><option value="2">道路陸橋</option><option value="3">中央ビル駅</option><option value="4">杉山トンネル</option><option value="5">海岸通り踏切</option><option value="6">灯台前駅</option><option value="7">杉の森駅</option><option value="8">青海岬駅</option><option value="9">白樺高原駅</option><option value="10">深緑峡大橋</option></select><button id="auto" class="on">自動停車 ON</button></nav></main>
+<p><span id="guide"></span>駅で「今だ！」が出たら「停止」で星を集めよう！<br>「加速」で再出発できます。</p>
+<script>
+const $=id=>document.getElementById(id),r=$('rail'),L=r.getTotalLength(),wrap=s=>(s%L+L)%L,pt=s=>r.getPointAtLength(wrap(s));
+let x=178,v=72,dir=1,prev=performance.now(),stars=0,locked=false,zoom=false,ac;
+function set(n){v=+n;$('lever').value=v;$('speed').textContent=v;statusText()}
+let auto=true,dwell=0,cruise=72
+function resetAuto(){auto=false;dwell=0;$('auto').classList.remove('on');$('auto').textContent='自動停車 OFF'}
+$('auto').onclick=()=>{if(auto){resetAuto();return}auto=true;cruise=v||72;set(cruise);$('auto').classList.add('on');$('auto').textContent='自動停車 ON'}
+function distance(){if(window.railStops)return window.railStops.map(a=>window.railGap(a-(x/10-5.1))*10).sort((a,b)=>Math.abs(a)-Math.abs(b))[0];return wrap(200-x-(dir>0?24:-126)+L/4)%(L/2)-L/4}
+function statusText(){
+let near=Math.abs(distance())<22;
+if(!v&&near&&!locked){stars++;locked=true;$('star').textContent='★ '+stars}
+$('msg').textContent=v?(near?'今だ！ 停止！':dir>0?'▶ 走行中':'◀ 逆走中'):near?'★ 停車成功！':'■ 停止中'
+}
+for(let id of ['go','slow','stop','rev'])$(id).addEventListener(id==='jump'?'change':'click',resetAuto)
+$('lever').addEventListener('input',resetAuto)
+$('lever').oninput=e=>set(e.target.value);
+$('go').onclick=()=>set(Math.min(120,v+24));
+$('slow').onclick=()=>set(Math.max(0,v-15));
+$('stop').onclick=()=>set(0);
+$('rev').onclick=()=>{dir*=-1;$('rev').textContent=dir>0?'⇄ 逆走':'⇄ 前進';set(v||30)};
+$('night').onclick=()=>$('night').textContent=$('world').classList.toggle('night')?'昼景':'夜景';
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').textContent=zoom?'全体':'拡大'};
+$('train').onchange=e=>$('cars').setAttribute('color',e.target.value);
+$('horn').onclick=()=>{
+$('horn').textContent='パーッ！';setTimeout(()=>$('horn').textContent='汽笛',750);
+ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+for(let f of [440,554]){let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.8);o.start();o.stop(ac.currentTime+.8)}
+};
+for(let [w,col,d] of [[26,'#584939','4 5'],[17,'#d5dbdc','none'],[12,'#736756','none']]){
+let a=r.cloneNode();a.removeAttribute('id');a.setAttribute('stroke',col);a.setAttribute('stroke-width',w);a.setAttribute('stroke-dasharray',d);$('tracks').appendChild(a)}
+function add(id,X,Y,k,color){let u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#'+id);u.setAttribute('transform','translate('+X+' '+Y+') scale('+k+')');u.setAttribute('color',color||'#d56847');$('town').appendChild(u)}
+for(let i=0;i<19;i++)if(i<9||i>14)add('tree',i*35,42+i%3*7,.9);
+for(let i=0;i<4;i++){add('home',144+60*i,191,.96,i%2?'#527987':'#c75f45');add('home',144+60*i,299,.93,i%2?'#c75f45':'#567f91')}
+for(let i=0;i<9;i++){add('tree',140+i*29,141,.74);add('tree',141+i*29,317,.56)}
+for(let i=0;i<6;i++)add('tree',504+i%2*26,150+i*26,.84);
+set(72);
+function tick(now){
+let dt=Math.min(.17,Math.max(0,(now-prev)/1000));prev=now
+let total=window.railLength||L
+if(!window.renderRail&&now<3000){prev=now;requestAnimationFrame(tick);return}
+if(auto&&window.railStops){
+if(dwell>0){dwell-=dt;if(dwell<=0)set(cruise)}
+else{
+let ahead=Math.min(...window.railStops.map(a=>((a*10+51-x)*dir+total)%total))
+if(!locked&&ahead>=0&&ahead<1.5){x+=dir*ahead;set(0);dwell=3.5}
+else v=(!locked&&ahead>0)?Math.min(cruise,Math.max(12,Math.round(Math.sqrt(ahead*78)))):cruise
+$('speed').textContent=v;$('lever').value=v
+}}
+x=(x+dir*v*.66*dt+total)%total;
+Array.from($('cars').children).forEach((g,i)=>{
+let s=x-i*51,p=pt(s),a=pt(s-18),b=pt(s+18);
+g.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+')')
+});
+let p=pt(x-51);$('world').setAttribute('viewBox',zoom?[p.x-160,p.y-112.5,320,225].join(' '):'0 0 640 450');
+if(Math.abs(distance())>45&&v)locked=false;
+requestAnimationFrame(tick);statusText();if(window.renderRail)window.renderRail(x,dir,zoom,$("train").value,$("world").classList.contains("night"))
+}
+tick(prev)
+</script><script type="module" src="./town.js"></script></html>
