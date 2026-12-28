@@ -1083,12 +1083,13 @@ B(42,-.54,30,32,1,13,0xafb97e)
 B(42,-.49,36.48,32,1,.36,0x8b867e)
 B(41,.028,32.7,29,.12,1.6,0xbba285)
 for(let i=0;i<8;i++){let X=30+3.2*i;B(X,.21,33.7,.077,.57,.077,0x484641);B(X+1.6,.46,33.7,3.2,.043,.042,0xf4f1de)}
-for(let i=0;i<8;i++)B(50, .36+i*.67,32,1.8-i*.082,.69,1.8-i*.082,i===4||i===5?0xbb422c:0xf4edda,0,0,0,disk)
-B(50,5.51,32,1.95,.21,1.95,0x243a46,0,0,0,disk)
-B(50,6.04,32,1.03,1.03,1.03,glow,0,0,0,disk)
-for(let j=0;j<8;j++)B(50+.56*Math.sin(j*pi/4),6.04,32+.56*Math.cos(j*pi/4),.046,1.04,.047,0x2c4548)
-B(50,6.61,32,1.49,.21,1.49,0xb0402c,0,0,0,disk)
-B(50,6.75,32,1.24,.64,1.24,0xa33527,0,0,0,ball)
+const LHX=54.5,LHZ=31
+for(let i=0;i<8;i++)B(LHX, .36+i*.67,LHZ,1.8-i*.082,.69,1.8-i*.082,i===4||i===5?0xbb422c:0xf4edda,0,0,0,disk)
+B(LHX,5.51,LHZ,1.95,.21,1.95,0x243a46,0,0,0,disk)
+B(LHX,6.04,LHZ,1.03,1.03,1.03,glow,0,0,0,disk)
+for(let j=0;j<8;j++)B(LHX+.56*Math.sin(j*pi/4),6.04,LHZ+.56*Math.cos(j*pi/4),.046,1.04,.047,0x2c4548)
+B(LHX,6.61,LHZ,1.49,.21,1.49,0xb0402c,0,0,0,disk)
+B(LHX,6.75,LHZ,1.24,.64,1.24,0xa33527,0,0,0,ball)
 for(let i=0;i<4;i++){let X=31+3.7*i;B(X,.3,38,.17,2,.17,0x51565a);B(X,.02,39,1.31,.7,3.09,pick([0xd2dad5,0xb76344,0x38718c]),0,0,0,ball);B(X,1.11,39,.052,3.5,.052,0x313c40);beam(new V(X,2.8,39),new V(X,.42,40.18),.037,white)}
 for(let i=0;i<16;i++){let X=-60+rand()*10,Z=-38+rand()*44;if(Math.abs(X+55)>4&&Z>-29&&Z<2)tree(X,Z,1+rand())}
 for(let row=0;row<3;row++)for(let i=0;i<5;i++){
@@ -1473,12 +1474,38 @@ for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)
 if(y>6||z>-123)continue
 if(rand()<.45)B(x,y+.04,z,.07,.03,.4+rand()*1.4,0xd9f0ee)
 else B(x,y+.2,z,.6+rand()*1.4,.5+rand()*.8,.6+rand()*1.4,pick([0x8a8678,0x76746a,0x9b968a]),rand()*3,rand(),0,ball)}
+const WFT={value:0},WMIST=[]
 // 滝：池からの小川が峡谷の奥の崖を落ちる
 {let zl=-121,top=13.35,bot=groundAt(-126,-124.5)+.05
-{let h=top-bot,L=Math.hypot(h,3.1),ang=Math.atan2(3.1,h),zc=-122.45-.35
-B(-126,(top+bot)/2,zc,2.1,L,.22,0xe3f2f1,0,0,-ang)
-for(let k=-4;k<=4;k++)B(-126+k*.24,(top+bot)/2,zc-.14,.06,L,.05,k%2?0xffffff:0xbcdfe1,0,0,-ang)
-B(-126,bot+.15,zc-1.9,3.2,.3,1.6,0xf3fbfb,0,0,0,ball)}
+{// 流れ落ちる水：崖から少し浮いた水のカーテン。白い筋が上から下へ流れ続け、ふちは透けて岩が見える
+let P=[];for(let z=-119.3;z>=-124.7;z-=.15){let y=groundAt(-126,z);P.push([z,Math.max(y,bot)])}
+const n=P.length,C=12,pos=[],uv=[],idx=[]
+for(let k=0;k<n;k++){let t=k/(n-1),w=.7+.75*t+.12*Math.sin(t*9),lift=.18+.25*Math.sin(Math.PI*Math.min(1,t*1.3))
+for(let c=0;c<=C;c++){let u=c/C,o=(u-.5)*2*w,bulge=Math.cos((u-.5)*Math.PI)*.12;pos.push(-126+o,P[k][1]+.12+(lift+bulge)*.35,P[k][0]-lift-bulge);uv.push(u,t)}}
+for(let k=0;k<n-1;k++)for(let c=0;c<C;c++){let a=k*(C+1)+c,b=a+1,d=a+C+1,e=d+1;idx.push(a,d,b,b,d,e)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+const wm=new T.MeshLambertMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide})
+wm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.vertexShader='varying vec2 vU;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvU=uv;')
+sh.fragmentShader='uniform float uT;varying vec2 vU;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+1.),f.x),f.y);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{float sp=uT*(1.1+vU.y*1.6);float n1=wn(vec2(vU.x*22.,vU.y*2.2-sp*1.8)),n2=wn(vec2(vU.x*55.+3.,vU.y*4.-sp*3.2)),n3=wn(vec2(vU.x*6.,vU.y*1.2-sp*1.1));
+float streak=smoothstep(.35,.85,n1*.6+n2*.4);float foam=smoothstep(.72,1.,vU.y)+smoothstep(.06,0.,vU.y)*.6;
+vec3 deep=vec3(.42,.62,.64),white=vec3(.96,.99,1.);diffuseColor.rgb=mix(deep,white,clamp(streak*.85+foam+n3*.2,0.,1.));
+float edge=smoothstep(0.,.16,vU.x)*smoothstep(1.,.84,vU.x);diffuseColor.a=clamp(edge*(.55+.45*streak+foam),0.,1.)*(.8+.2*n3);}`)}
+const wf=new T.Mesh(g,wm);wf.renderOrder=3;wf.receiveShadow=false;scene.add(wf)
+// 水にぬれて黒っぽい岩肌（滝の幅より少し広く）
+{const W=k=>1.05+.6*k/(n-1)+.18*Math.sin(k*.37)+.08*Math.sin(k*1.1),W2=k=>1.05+.6*k/(n-1)+.18*Math.sin(k*.29+2)+.08*Math.sin(k*.9+1)
+for(let k=0;k<n-1;k++){let a=P[k],b=P[k+1];stripQuad([-126-W(k),a[1]+.04,a[0]-.05],[-126+W2(k),a[1]+.04,a[0]-.05],[-126-W(k+1),b[1]+.04,b[0]-.05],[-126+W2(k+1),b[1]+.04,b[0]-.05],0x51574c)
+}}
+// 落ち口の岩と白い泡
+for(let i=0;i<6;i++)B(-126+(i-2.5)*.45,top+.08,-119.5+(rand()-.5)*.3,.35+rand()*.3,.22,.3,i%2?0x6f6a60:0x837d70,rand()*3,0,0,lump1)
+for(let i=0;i<4;i++)B(-126+(i-1.5)*.35,top+.12,-119.75,.4,.14,.3,0xffffff,0,0,0,lump1)
+// 滝つぼ：濃い青の深み、白い泡、まわりの岩
+B(-126,bot+.03,-125.7,3.8,.04,2.8,0x3f7f8a,0,0,0,disk);B(-126,bot+.045,-125.7,2.4,.04,1.7,0x5f9ea6,0,0,0,disk)
+for(let i=0;i<14;i++){let a=rand()*6.28,r=.3+rand()*1.1;B(-126+Math.cos(a)*r*1.3,bot+.08+rand()*.12,-125.2+Math.sin(a)*r*.6,.5+rand()*.5,.18+rand()*.2,.5+rand()*.5,0xf6fcfc,rand()*3,0,0,lump1)}
+for(let i=0;i<16;i++){let a=rand()*6.28,r=1.8+rand()*.9;B(-126+Math.cos(a)*r*1.2,bot+.12,-125.7+Math.sin(a)*r*.8,.4+rand()*.7,.3+rand()*.4,.4+rand()*.7,pick([0x6b675e,0x58564f,0x7d786c]),rand()*3,rand(),0,lump1)}
+// しぶきの霧：ふわふわ動く半透明の白
+{let c=document.createElement('canvas');c.width=c.height=64;let x=c.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)
+const tx=new T.CanvasTexture(c);for(let i=0;i<7;i++){let m=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,opacity:.35}));m.position.set(-126+(rand()-.5)*2.4,bot+.6+rand()*1.2,-125+(rand()-.5)*1.2);let sc=1.6+rand()*1.6;m.scale.set(sc,sc,1);m.userData={y:m.position.y,s:sc,p:rand()*6.28};scene.add(m);WMIST.push(m)}}}
 B(-126,top+.02,zl+.4,1.9,.04,1.4,0xe6f4f3)
 for(let i=0;i<14;i++)B(-126+(rand()-.5)*3,bot+.1,zl-3.2+(rand()-.5)*2,.8+rand()*.8,.25,.8+rand()*.8,0xf3fbfb,0,0,0,ball)
 for(let i=0;i<10;i++)B(-126+(rand()-.5)*4.5,bot+.15,zl-2.5-rand()*3,.5+rand()*.8,.4,.5+rand()*.8,pick([0x8a8678,0x76746a]),rand()*3,0,0,ball)}
@@ -1989,6 +2016,7 @@ function render(value,dir,zoom,col,night){
 if(desired!==active){changeLine(desired);value=x}
 let n=CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
+WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
 life(now)
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
@@ -2003,7 +2031,7 @@ stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8)}
-let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*1.55,t=tilt
+let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*2.0,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
 if(nearC>0){
@@ -2016,7 +2044,7 @@ let back=new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),righ
 for(let u=-half;u<=half+.01;u+=SP/2){
 let rel=track(mid+u).sub(target),z=rel.dot(back),y=rel.dot(up)
 dist=Math.max(dist,z+(Math.abs(rel.dot(right))-2)/(.5*camera.aspect))
-}}
+}dist*=1.18}
 if(mode===1){target.copy(track(mid)).setY(1);a=angle;dist=Math.max(90,140/camera.aspect)*(zoom?.5:1)}
 if(mode===2){target.set(0,2.46,-24);a=pi+.37+angle;dist=zoom?10:21}
 if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
