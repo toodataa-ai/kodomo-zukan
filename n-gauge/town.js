@@ -1625,7 +1625,7 @@ if(cab){
 camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
 target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
-scene.fog.density=mode===1?0:.0068
+scene.fog.density=mode===1?0:stage.classList.contains('diorama')&&mode!==5?.0042:.0068
 if(mode===0&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
 camera.lookAt(target);clearSight(cab?5:mode)
 if(!SOFT)window.treeSight(camera.position,target,mode===0&&!cab)
