@@ -32,11 +32,12 @@ mesh.setMatrixAt(i,hide?hiddenMatrix:matrix);mesh.instanceMatrix.needsUpdate=tru
 }
 const hiddenMatrix=new T.Matrix4().makeTranslation(0,-900,0)
 let seed=3021;const rand=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rand()*a.length)]
-let building=null,layer=0
+let building=null,layer=0,autoLift=false
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(building&&parent===scene)parent=building
 let m=typeof col==='object'?col:mat,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[]})
+if(autoLift&&parent===scene)y+=groundAt(x,z)
 obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz,'YXZ');obj.updateMatrix()
 batches.get(key).items.push([obj.matrix.clone(),m===mat?new T.Color(col):null,block])
 }
@@ -98,7 +99,7 @@ const ocean=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,1
 const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
 const gorge=alpine.marks[8]+20;const bayM=ocean.marks[13],pineM=alpine.marks[14]
 ocean.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,ocean.N-54)+.24*grade(s,ocean.N-47,ocean.N)
-alpine.height=s=>1.26+3.62*grade(s,2,211)-1.26*grade(s,215,pineM-16)-2.36*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
+alpine.height=s=>1.26+11.74*grade(s,2,168)-2.8*grade(s,214,pineM-16)-8.94*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
 let L,C,H,A,P,Q,O,locs,jumps,parts,starts,active=0,desired=12
 const wrap=s=>(s%L+L)%L,signed=s=>wrap(s+L/2)-L/2
 const at=i=>i<=4?beach.marks[i]:i<9?starts[1]+east.marks[i-4]:i<=16?starts[2]+north.marks[i-9]:starts[3]+west.marks[i-16]
@@ -122,11 +123,149 @@ let pos=p.pos(t);pos.y=.26+p.height(t);return pos
 function yaw(s){let a=track(s+.05).sub(track(s-.05));return -Math.atan2(a.z,a.x)}
 function pitch(s){return Math.atan2(track(s+1.7).y-track(s-1.7).y,3.4)}
 setup(0)
+// ===== 図鑑版：つながった地形（高さマップ）、海、川、峡谷、森 =====
+const SOFT=!renderer.isWebGLRenderer,SEA=-.6
+const ss=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+function hash2(i,j){let h=Math.imul(i|0,374761393)+Math.imul(j|0,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296}
+function vnoise(x,z){let i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,z,o=4){let s=0,a=.5,f=1;for(let k=0;k<o;k++){s+=a*vnoise(x*f+k*17.3,z*f-k*9.1);f*=2.03;a*=.5}return s/(1-Math.pow(.5,o))}
+function ridged(x,z){let s=0,a=.6,f=1,w=1;for(let k=0;k<5;k++){let n=1-Math.abs(vnoise(x*f+k*31.7,z*f+k*7.9)*2-1);n*=n;s+=n*a*w;w=Math.min(1,n*1.6);f*=2.07;a*=.48}return s}
+function rectSD(x,z,[x0,x1,z0,z1]){let dx=Math.max(x0-x,0,x-x1),dz=Math.max(z0-z,0,z-z1);return dx||dz?Math.hypot(dx,dz):-Math.min(x-x0,x1-x,z-z0,z1-z)}
+const ARCH=[[47,59,41,25],[92,97,32,47],[119,144,46,31],[170,148,56,25],[231,146,54,35],[294,135,37,27],[353,125,52,41],[399,82,40,32],[351,45,52,37],[285,36,45,28],[228,30,45,31],[173,26,47,38],[121,20,55,30],[76,16,33,22]]
+const CORE=[-64,68,-42.5,21.5],ISLANDS=[[24,66,22,37],...ARCH.map(([X,Z,W,D])=>[X-W/2,X+W/2,Z-D/2,Z+D/2])]
+const plateau=(x,z)=>10.2*ss(-66,-150,x)*ss(30,8,z)
+// 平らにする場所（畑・小屋・小川）
+const FLATS=[[-224,-187,-106,-54],[-173,-88,-50,-22],[-125,-111,-71,-61],[-161,-147,-128,-118],[-208,-194,-25,-15],[-117,-103,-4,6]].map(r=>[...r,plateau((r[0]+r[1])/2,(r[2]+r[3])/2)])
+// 小島と、大回りの内側の大きな島
+const ISLETS=[[280,80,74,17,17]]
+for(let k=0;k<90&&ISLETS.length<20;k++){let x=30+hash2(k,7)*395,z=52+hash2(k,11)*150,r=6+hash2(k,13)*11
+if(x<70&&z<75||ISLANDS.some(R=>rectSD(x,z,R)<r+8)||ISLETS.some(([X,Z,rx])=>Math.hypot(X-x,Z-z)<rx+r+6))continue
+let ok=true;for(let j=0;j<ocean.N&&ok;j+=2){let p=ocean.pos(j);if((p.x-x)**2+(p.z-z)**2<(r+13)**2)ok=false}
+if(ok)ISLETS.push([x,z,r,r*(.8+hash2(k,3)*.5),4+hash2(k,17)*11])}
+// 線路の中心線（全ルート）
+const TS=[]
+{const tun=(sec,a,b)=>t=>t>a-2.5&&t<b+2.5
+for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills],[ocean],[alpine,tun(alpine,alpine.marks[28],alpine.marks[29]),t=>Math.abs(t-gorge)<17]]){
+for(let t=0;t<=sec.N;t+=.8){let p=sec.pos(t);TS.push([p.x,p.z,.26+sec.height(t),tunnel&&tunnel(t)?1:gz&&gz(t)?2:0])}}}
+const GS=SOFT?6:2,GX0=-330,GZ0=-330,GNX=Math.ceil(790/GS)+1,GNZ=Math.ceil(540/GS)+1,GH=new Float32Array(GNX*GNZ),GW=new Uint8Array(GNX*GNZ),GF=new Float32Array(GNX*GNZ),GD=new Float32Array(GNX*GNZ).fill(1e9),FOREST=[]
+{
+const N=GNX*GNZ,dist=GD,id=new Int32Array(N).fill(-1)
+TS.forEach(([x,z],k)=>{let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),R=Math.ceil(4/GS)
+for(let i=ci-R;i<=ci+R;i++)for(let j=cj-R;j<=cj+R;j++){if(i<0||j<0||i>=GNX||j>=GNZ)continue;let q=j*GNX+i,d=Math.hypot(GX0+i*GS-x,GZ0+j*GS-z);if(d<dist[q]){dist[q]=d;id[q]=k}}})
+const relax=(i,j,ni,nj)=>{if(ni<0||nj<0||ni>=GNX||nj>=GNZ)return;let o=id[nj*GNX+ni];if(o<0)return;let q=j*GNX+i,d=Math.hypot(GX0+i*GS-TS[o][0],GZ0+j*GS-TS[o][1]);if(d<dist[q]){dist[q]=d;id[q]=o}}
+for(let pass=0;pass<2;pass++){
+for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){relax(i,j,i-1,j);relax(i,j,i,j-1);relax(i,j,i-1,j-1);relax(i,j,i+1,j-1)}
+for(let j=GNZ-1;j>=0;j--)for(let i=GNX-1;i>=0;i--){relax(i,j,i+1,j);relax(i,j,i,j+1);relax(i,j,i+1,j+1);relax(i,j,i-1,j+1)}}
+for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){
+let q=j*GNX+i,x=GX0+i*GS,z=GZ0+j*GS,dT=dist[q],tr=TS[id[q]]
+// 陸と海
+let dCore=rectSD(x,z,CORE),dIsl=Math.min(...ISLANDS.map(R=>rectSD(x,z,R)))
+let dMain=Math.min(rectSD(x,z,[-1e4,-64,-1e4,22]),rectSD(x,z,[-64,1e4,-1e4,-44]))
+let dLet=1e9,hill=0
+let wx=x+26*(fbm(x/60+5,z/60)-.5),wz=z+26*(fbm(x/60,z/60+5)-.5)
+for(let [cx,cz,rx,rz,hh] of ISLETS){let e=Math.hypot((wx-cx)/rx,(wz-cz)/rz);dLet=Math.min(dLet,(e-1)*Math.min(rx,rz));if(e<1)hill=Math.max(hill,hh*(1-e*e)*(.55+.45*fbm(x/19,z/19)))}
+let c1=fbm(x/34,z/34),c2=fbm(x/9,z/9),vx=x+16*(fbm(x/26+2,z/26)-.5),vz=z+16*(fbm(x/26,z/26+2)-.5)
+let dIslW=Math.min(...ISLANDS.map(R=>rectSD(vx,vz,R))),mw=70*(fbm(x/85+11,z/85)-.5),mv=70*(fbm(x/85,z/85+11)-.5),dMainW=Math.min(rectSD(x+mw,z+mv,[-1e4,-64,-1e4,22]),rectSD(x+mw,z+mv,[-64,1e4,-1e4,-44]))
+let land=Math.min(dCore-1-7*c1-1.5*c2,dIsl-1,dIslW-1.5-3.5*c1-2*c2,Math.max(dMainW+2-6*c1-3*c2,dMain-30),dLet-2*c2)
+let H=land<0?-.03:land<4?-.03+(SEA-.6+.03)*ss(0,4,land):SEA-.6-Math.min(3,(land-4)*.25)
+let isLand=land<0
+// 平らな場所
+let dFlat=Math.min(dCore,dIsl,...FLATS.map(R=>rectSD(x,z,R)))
+if(isLand){
+let a=6+52*ss(-166,-210,z)*ss(-20,-60,x)+46*ss(-234,-270,x)+34*ss(-48,-110,z)*ss(-70,-40,x)+24*ss(-46,-95,z)*ss(60,90,x)+10*ss(0,20,z)*ss(-64,-90,x)
+let inner=Math.hypot((x+145)/72,(z+78)/70);if(inner<1)a*=.25+.75*inner*inner
+let mx=x+40*(fbm(x/110,z/110+9)-.5),mz=z+40*(fbm(x/110+9,z/110)-.5),m=a*Math.pow(.62*ridged(mx/96,mz/96)+.38*fbm(mx/38,mz/38),1.5)*1.25
+H=-.03+plateau(x,z)+hill+m*ss(3,34,dT)*ss(1,26,dFlat)}
+// 平らな場所にそろえる
+for(let R of FLATS){let d=rectSD(x,z,R);if(d<6){let w=1-ss(0,6,d);H=H+(R[4]-H)*w}}
+if(dCore<0||dIsl<0){H=-.03}
+// 杉山トンネルの山
+{let dx=x+35.7,dz=(z+11)/10.5,e=(dx/(dx>0?6.6:8.8))**2+dz*dz;if(e<1)H=Math.max(H,1.3+8*(1-e)*(.85+.3*fbm(x/7,z/7)))}
+// 線路ぞい：切り通し・築堤（市街地は高架のまま、海の上は橋）
+let fl=tr[3],T=tr[2]-.32,k=.85
+if(fl!==1){
+let up=T+Math.max(0,dT-2.4)*k,lo=T-Math.max(0,dT-2.4)*k
+if(fl===2)up=T-1.2+Math.max(0,dT-2.4)*k
+H=Math.min(H,up)
+if(fl===0&&isLand&&dCore>2)H=Math.max(H,lo)}
+// 川（町の川、南の山から流れてくる）
+let w=0
+{let cx=12+(z<-50?5*Math.sin((z+50)/34):0),dx=Math.abs(x-cx)
+if(z<24&&z>-46&&dx<3.8){H=Math.min(H,-1.25)}
+if(z<=-44){let F=-.85+Math.max(0,-48-z)*.022,V=F+Math.max(0,dx-3.4)*1.05;if(V<H){H=V;if(dx<3.6)w=1}}}
+// 深緑峡：高原の水が南の山あいへ流れ落ちる谷
+if(z<-112&&x>-190&&x<-70){
+let cx=-126+(z<-178?10*Math.sin((z+178)/32):0),dx=Math.abs(x-cx),F=z>-150?1+8.6*ss(-150,-120,z):1-Math.max(0,-150-z)*.004
+let V=F+Math.max(0,dx-4)*1.25+Math.max(0,dx-13)*.9
+if(V<H){H=V;if(dx<4.3)w=2}}
+GH[q]=H;GW[q]=w;GF[q]=dFlat
+}
+}
+function groundAt(x,z){let fi=(x-GX0)/GS,fj=(z-GZ0)/GS,i=Math.max(0,Math.min(GNX-2,Math.floor(fi))),j=Math.max(0,Math.min(GNZ-2,Math.floor(fj))),u=Math.min(1,Math.max(0,fi-i)),v=Math.min(1,Math.max(0,fj-j)),q=j*GNX+i
+return GH[q]*(1-u)*(1-v)+GH[q+1]*u*(1-v)+GH[q+GNX]*(1-u)*v+GH[q+GNX+1]*u*v}
+function slopeAt(x,z){return Math.hypot(groundAt(x+1.5,z)-groundAt(x-1.5,z),groundAt(x,z+1.5)-groundAt(x,z-1.5))/3}
+{
+const geo=new T.BufferGeometry(),P=new Float32Array(GNX*GNZ*3),Cl=new Float32Array(GNX*GNZ*3),c=new T.Color(),idx=new Uint32Array((GNX-1)*(GNZ-1)*6)
+const grass=new T.Color(0x93a86a),meadow=new T.Color(0x8fae62),forest=new T.Color(0x3d6a3e),deep=new T.Color(0x2f5636),rock=new T.Color(0x8b8574),rock2=new T.Color(0x6f6b60),sand=new T.Color(0xd8cc9c),water=new T.Color(0x4f9aa8),bed=new T.Color(0x6e8d7f),high=new T.Color(0x7d9466)
+for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){
+let q=j*GNX+i,x=GX0+i*GS,z=GZ0+j*GS,H=GH[q]
+P.set([x,H,z],q*3)
+let sl=Math.hypot(GH[q+(i<GNX-1?1:0)]-GH[q-(i?1:0)],GH[q+(j<GNZ-1?GNX:0)]-GH[q-(j?GNX:0)])/(2*GS)
+if(GW[q])c.copy(water)
+else if(H<SEA-.05)c.copy(bed)
+else if(H<SEA+.5)c.copy(sand)
+else{
+let f=fbm(x/26,z/26),flat=1-ss(0,8,GF[q])
+c.copy(meadow).lerp(grass,flat)
+c.lerp(f>.5?deep:forest,ss(.3,1,(1-flat)*(.35+ss(1.5,9,H-plateau(x,z))*.75+f*.4)))
+if(H>34)c.lerp(high,ss(34,55,H)*.6)
+c.lerp(hash2(i,j)<.5?rock:rock2,ss(1.05,1.9,sl)*.8)}
+let n=.94+.12*vnoise(x*.7,z*.7);c.multiplyScalar(n)
+Cl.set([c.r,c.g,c.b],q*3)}
+{let n=0;for(let j=0;j<GNZ-1;j++)for(let i=0;i<GNX-1;i++){let a=j*GNX+i,b=a+1,d=a+GNX,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}}
+geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('color',new T.BufferAttribute(Cl,3));geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals()
+const ground=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.93}),1)
+ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
+}
+B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
+// 森：山の斜面に針葉樹と広葉樹をまぜて植える
+const cone=new T.CylinderGeometry(0,.5,1,7),blob=new T.IcosahedronGeometry(.5,0)
+const forestSets=new Map()
+function forestPut(kind,x,y,z,sx,sy,sz,col,ry=0){
+let key=kind+':'+Math.floor(x/96)+':'+Math.floor(z/96)
+if(!forestSets.has(key))forestSets.set(key,{kind,items:[]})
+obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);obj.rotation.set(0,ry,0);obj.updateMatrix()
+forestSets.get(key).items.push([obj.matrix.clone(),col])}
+const CONI=[0x2c5537,0x365f3c,0x2a4c33,0x3f6a42,0x4a7447],BROAD=[0x4d7d3b,0x5c8a3e,0x6a9443,0x77a047,0x416f3a,0x86a44a]
+function treeAt(x,z,k,conifer){
+let y=groundAt(x,z)
+if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=CONI[Math.floor(hash2(x,z*5)*CONI.length)]
+forestPut('trunk',x,y+h*.12,z,.16*k,h*.26,.16*k,0x5a4632)
+forestPut('cone',x,y+h*.45,z,1.25*k,h*.62,1.25*k,c)
+forestPut('cone',x,y+h*.72,z,.85*k,h*.45,.85*k,c)}
+else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]
+forestPut('trunk',x,y+h*.2,z,.17*k,h*.42,.17*k,0x5e4a36)
+forestPut('blob',x,y+h*.62,z,1.5*k,1.15*k,1.5*k,c,hash2(x,z)*6)
+forestPut('blob',x+.35*k,y+h*.82,z-.2*k,1.05*k,.95*k,1.05*k,c,hash2(z,x)*6)}}
+for(let gx=GX0;gx<GX0+GNX*GS;gx+=3.1)for(let gz=GZ0;gz<GZ0+GNZ*GS;gz+=3.1){
+let x=gx+hash2(gx*13,gz*7)*2.6,z=gz+hash2(gx*5,gz*11)*2.6,y=groundAt(x,z)
+if(y<SEA+.7||x<GX0+4||z<GZ0+4)continue
+let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),q=fj*GNX+fi
+if(GW[q]||GF[q]<5)continue
+let sl=slopeAt(x,z);if(sl>1.25)continue
+let dens=fbm(x/30+3,z/30-7)*.9+ss(5,25,GF[q])*.45-.42
+if(hash2(gx*3+1,gz*3+2)>dens)continue
+if(GD[q]<6)continue
+let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
+treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
+for(let {kind,items} of forestSets.values()){
+let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,mat,items.length),cc=new T.Color()
+items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
+scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
+
 // Shoreline and river
-for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++)B(i*12,-1.05,j*12,12.001,.3,12.001,0x438fa2)
-for(let [x,w] of [[-28,72],[42,52]]){for(let j=0;j<8;j++)for(let i=0;i<8;i++)B(x-w/2+w*(i+.5)/8,-.54,-42.5+64*(j+.5)/8,w/8+.002,1,64/8+.002,0x91a66b);B(x,-.55,18.6,w,.95,.32,0xb8b4a2)}
-for(let i=0;i<390;i++)B(rand()*90-45,-.885,rand()*72-30,.15+rand()*1.2,.012,.03+rand()*.08,pick([0x7fbdc0,0x66b0b4,0x3c8295]))
-for(let i=0;i<70;i++)B(rand()*74-12,-3,-60-rand()*30,14+rand()*23,13+rand()*21,22,pick([0x507e6b,0x688963,0x6b927a]),0,0,0,ball)
+for(let [x,w] of [[-28,72],[42,52]])B(x,-.55,18.6,w,.95,.32,0xb8b4a2)
+for(let i=0;i<390;i++)B(rand()*90-45,SEA+.012,rand()*72-30,.15+rand()*1.2,.012,.03+rand()*.08,pick([0x7fbdc0,0x66b0b4,0x3c8295]))
 for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,z,.04+rand()*.22,.035,.1,pick([0xaaba72,0x7e9652,0x879c67]),rand()*3)}
 // Decks follow the grade. Leave the road opening free of piers.
 for(let id of [0,3,12]){
@@ -173,9 +312,18 @@ for(let i=0;i<8;i++){let X=8+i;beam(new V(X,i%2?1.33:0,Z),new V(X+1,i%2?0:1.33,Z
 B(12,1.35,Z,8.1,.1,.11,0xe25936);B(12,.07,Z,8.2,.17,.12,0xbc4326)}
 for(let x of [8,12,16])B(x,-.67,z+.73,.48,.8,3.41,0x928c80)
 }
-function tree(x,z,k){startBlock(x,z,k,2.8*k);
-B(x,.71*k,z,.14*k,1.55*k,.14*k,0x634d37)
-for(let i=0;i<10;i++)B(x+(rand()-.5)*k, (1.25+rand()*.98)*k,z+(rand()-.5)*k,k*.97,k*1.04,k*.95,pick([0x487c3e,0x668d3e,0x779846,0x346744,0x53823a]),rand()*3,0,0,ball);block=null}
+function tree(x,z,k,kind){
+let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS);if(GD[fj*GNX+fi]<2.4)return
+let al=autoLift;autoLift=false;let y=groundAt(x,z);startBlock(x,z,k,2.8*k)
+if(kind==='c'||kind!=='b'&&hash2(x*91,z*37)<.3){let c=new T.Color(CONI[Math.floor(hash2(x*3,z*3)*CONI.length)])
+B(x,y+.45*k,z,.15*k,.9*k,.15*k,0x5a4632)
+for(let t=0;t<3;t++)B(x,y+(1.15+t*.62)*k,z,(1.55-t*.42)*k,(1.25-t*.18)*k,(1.55-t*.42)*k,c.clone().offsetHSL(0,0,t*.025).getHex(),rand()*3,0,0,cone)}
+else{let base=new T.Color(BROAD[Math.floor(hash2(x*5,z*2)*BROAD.length)])
+B(x,y+.62*k,z,.15*k,1.25*k,.15*k,0x634d37)
+for(let i of [-1,1])B(x+i*.22*k,y+1.05*k,z,.07*k,.55*k,.07*k,0x634d37,0,i*.5)
+let n=5+Math.floor(rand()*3)
+for(let i=0;i<n;i++){let a=i/n*6.28+rand(),r=i?.42*k:0;B(x+Math.cos(a)*r,y+(1.45+rand()*.6+(i?0:.35))*k,z+Math.sin(a)*r,k*(.95+rand()*.35),k*(.8+rand()*.3),k*(.95+rand()*.35),base.clone().offsetHSL((rand()-.5)*.03,0,(rand()-.5)*.08).getHex(),rand()*3,0,0,ball)}}
+block=null;autoLift=al}
 for(let i=0;i<11;i++){
 let X=rand()*5-48,Z=rand()*4+14
 tree(X,Z,.8+rand()*.75)
@@ -497,21 +645,8 @@ for(let k of [-1,1]){
 B(-35.73+2.16*k,base+1.2,z,.42,3.46,1.05,0x444343)
 B(-35.73+k*1.73,base+2.52,z,.87,.24,1.04,0x635e56,0,-k*.76)
 if(i%3===0)B(-35.73+k*1.89,base+1.1,z,.094,.1,.61,lit)
-for(let j=0;j<7;j++){
-let h=.18+Math.pow(1-j/7,1.4)*(3.6+5*Math.sin((i+1)/16*pi))*(.54+.46*Math.sin((i+1)/16*pi))+rand()*.55
-B(-35.73+k*(3.1+j*1.14),h/2-.39,z,1.28,h+.87,1.28,pick([0x617b49,0x627e46,0x577446]))
-B(-35.73+k*(3.1+j*1.14),h,z,2.34,1.93,2.14,0x638446,0,0,0,ball)
-if(rand()<.53)B(-35.73+k*(3.1+j*1.14),h+1,z,1.79,2.31,1.75,pick([0x275837,0x38683a,0x44723d]),0,0,0,ball)
-}
 }
 B(-35.73,base+2.95,z,5.1,.39,1.1,0x4c4946)
-B(-35.73,base+4.81,z,5.17,3.48,1.12,0x607842)
-B(-35,base+6.3,z,4.38,2+3*Math.sin(i/15*pi),3.1,0x53723a,0,0,0,ball)
-}
-for(let k of [-1,1])for(let i=0;i<32;i++){
-let X=-35.73+k*(4.1+rand()*8),Z=-11+(rand()-.5)*19
-let size=1+rand()*2.2
-B(X,.15,Z,size,1.28+rand(),size*1.6,pick([0x546947,0x5b743e,0x5f6d53]),rand(),0,0,ball)
 }
 for(let z of [-18.54,-3.46]){
 let y=track(P+(Q-P)*(z+16)/10).y
@@ -520,6 +655,7 @@ for(let j=0;j<=16;j++){let a=j*pi/16;B(-35.73+Math.cos(a)*2.02,y+1.69+Math.sin(a
 B(-35.73,y+3.39,z,7.21,.76,.57,0x938f84)
 sign('杉山隧道',-35,y+3.38,z+(z<-10?-.3:.3),1.28,.38,'#253f3f','#fff',scene,z<-10?pi:0)
 }
+for(let i=0;i<70;i++){let X=-44+rand()*16,Z=-20+rand()*18;if(groundAt(X,Z)>2.2&&Math.abs(X+35.7)>3.4)tree(X,Z,.75+rand()*.5,'c')}
 // Island, promenade, harbour light
 B(42,-.54,30,32,1,13,0xafb97e)
 B(42,-.49,36.48,32,1,.36,0x8b867e)
@@ -533,7 +669,6 @@ B(50,6.61,32,1.49,.21,1.49,0xb0402c,0,0,0,disk)
 B(50,6.75,32,1.24,.64,1.24,0xa33527,0,0,0,ball)
 for(let i=0;i<4;i++){let X=31+3.7*i;B(X,.3,38,.17,2,.17,0x51565a);B(X,.02,39,1.31,.7,3.09,pick([0xd2dad5,0xb76344,0x38718c]),0,0,0,ball);B(X,1.11,39,.052,3.5,.052,0x313c40);beam(new V(X,2.8,39),new V(X,.42,40.18),.037,white)}
 for(let i=0;i<16;i++){let X=-60+rand()*10,Z=-38+rand()*44;if(Math.abs(X+55)>4&&Z>-29&&Z<2)tree(X,Z,1+rand())}
-for(let i=0;i<56;i++){let X=-18-rand()*37;if(X< -25&&X> -44)continue;B(X,.3,-43-rand()*6,5,3+rand()*8,6,pick([0x446a51,0x6d8c59,0x548059]),0,0,0,ball)}
 for(let row=0;row<3;row++)for(let i=0;i<5;i++){
 let X=31+i*5.2,Z=-16-row*4.1
 if((X<41&&row===0)||(X<36&&row===1))continue
@@ -778,13 +913,9 @@ setup(12)
 function landTile(x,z,w,d,col){
 B(x,-.61,z,w,1.12,d,col)
 }
-for(let i=-6;i<=10;i++)for(let j=-6;j<=6;j++)if(Math.abs(i)>1||Math.abs(j)>1)B(i*62,i===-2&&j===-3?-16:-1.08,j*62,62.1,.35,62.1,0x438fa2)
-for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)if(Math.abs(i)>2||Math.abs(j)>2)B(i*40,i===-3&&j===-4?-16:-1.09,j*40,40.02,.36,40.02,0x438fa2)
-B(65,-17,0,2600,1,2600,0x438fa2)
 layer=4
-const arch=[[47,59,41,25],[92,97,32,47],[119,144,46,31],[170,148,56,25],[231,146,54,35],[294,135,37,27],[353,125,52,41],[399,82,40,32],[351,45,52,37],[285,36,45,28],[228,30,45,31],[173,26,47,38],[121,20,55,30],[76,16,33,22]]
+const arch=ARCH
 for(let [X,Z,W,D] of arch){
-landTile(X,Z,W,D,0xa7b575)
 if(X!==170){
 for(let side of [-1,1]){
 let Zr=Z+side*(D/2-6)
@@ -812,22 +943,12 @@ if(separated(ocean,x,z,4.5)){
 if(j%5===0)shed(x,z,.8)
 else tree(x,z,.8+rand())
 }}
-for(let edge of [-1,1])for(let i=0;i<18;i++){
-let x=X+edge*W*.5,z=Z+(rand()-.5)*D
-if(separated(ocean,x,z,4.5))B(x,-.69,z,2+rand()*6,1.52,3+rand()*5,pick([0x8c9070,0x828564]),rand(),0,0,ball)
-}
-for(let i=0;i<19;i++)B(X+(rand()-.5)*W,-.52,Z+D*.5,1+rand()*3,.98,rand()*4+1,0x918775,rand(),0,0,ball)
 }
 function separated(path,x,z,r){
 for(let j=0;j<path.N;j+=1.5){let p=path.pos(j);if((p.x-x)**2+(p.z-z)**2<r*r)return false}
 return true
 }
-for(let i=0;i<96;i++){
-let x=rand()*409,z=45+rand()*126
-if((x-186)**2+(z-156)**2<26**2||arch.some(([X,Z,W,D])=>Math.abs(X-x)<W/2+8&&Math.abs(Z-z)<D/2+8)||!separated(ocean,x,z,18))continue
-B(x,-2,z,15+rand()*26,6+rand()*18,14+rand()*17,pick([0x496f58,0x64855a,0x598472]),rand(),0,0,ball)
-}
-for(let i=0;i<1240;i++)B(rand()*410,-.888,rand()*180,.55+rand()*2,.022,.092,0x7ec3ca)
+for(let i=0;i<1240;i++)B(rand()*410,SEA+.012,rand()*180,.55+rand()*2,.022,.092,0x7ec3ca)
 for(let [X,Z] of [[20,62],[143,163],[210,99],[122,55],[61,43],[189,118]]){
 B(X,-.28,Z,4.9,1.36,1.6,0xe8dfc8,0,0,0,ball);B(X,.47,Z,1.9,.8,1.28,0xeff5ef);B(X,.64,Z,1.98,.27,1.32,glass)
 B(X,1.09,Z,.68,.72,.62,0xd24c2d)
@@ -849,33 +970,12 @@ let r=track(starts[1]+j+2).addScaledVector(new V(Math.sin(yaw(starts[1]+j+2)),0,
 beam(q,r,.145,0xb34328);beam(q.clone().setY(q.y+1.43),r.clone().setY(r.y+1.43),.115,0xc64f32)
 beam(q,r.clone().setY(r.y+1.43),.101,0xc64f32);beam(q,q.clone().setY(q.y+1.43),.089,0xbe4229)
 }}
-for(let i=0;i<10;i++){
-let X=209+16*i,Z=81+17*Math.sin(i*.6)
-B(X,-2,Z,28,9+rand()*12,25,0x60835c,rand(),0,0,ball)
-for(let k=0;k<7;k++)B(X+rand()*20-10,-1,Z+rand()*16-8,12,8+rand()*8,13,pick([0x52764d,0x456b55]),rand(),0,0,ball)
-}
-layer=8
-for(let i=-6;i<=-1;i++)for(let j=-4;j<=0;j++){
-let X=i*42,Z=j*43;if(i===-3&&j===-4)continue
-if(i===-1&&j===0)continue
-landTile(X,Z,42.03,43.03,pick([0x8da667,0x91aa69,0x99ad65]))
-}
-for(let i=0;i<85;i++){
-let X=-290+rand()*262,Z=-197-rand()*57
-B(X,-2,Z,36,21+rand()*29,36,pick([0x43654b,0x516f55,0x5c7857]),rand(),0,0,ball)
-}
-for(let i=0;i<174;i++){
-let X=-61-rand()*212,Z=25-rand()*217
-if(Math.abs(X+126)<26&&Z<-135||!separated(alpine,X,Z,18))continue
-B(X,-2,Z,15+rand()*17,11+rand()*27,14+rand()*21,pick([0x355b46,0x527554,0x688464]),rand(),0,0,ball)
-}
+layer=8;autoLift=true
 for(let j=47;j<alpine.N-85;j+=1.65){
-let p=alpine.pos(j),q=alpine.pos(j+.1).sub(p).normalize(),k=(rand()<.5?1:-1)*(5+rand()*10)
+let p=alpine.pos(j),q=alpine.pos(j+.1).sub(p).normalize(),k=(rand()<.5?1:-1)*(5.5+rand()*10)
 let X=p.x+k*q.z,Z=p.z-k*q.x
-if(Math.abs(j-gorge)<21||Math.abs(j-pineM)<20||!separated(alpine,X,Z,3.6))continue
-let h=2+rand()*3
-B(X,h*.32,Z,.22,h*.68,.22,0x544838)
-for(let t=0;t<3;t++)B(X,h*(.51+t*.19),Z,h*(.58-.11*t),h*.57,h*(.58-.11*t),[0x2f593c,0x41683c,0x598245][t],rand(),0,0,ball)
+if(Math.abs(j-gorge)<21||Math.abs(j-pineM)<20)continue
+tree(X,Z,.8+rand()*.6,'c')
 }
 for(let j=0;j<4;j++)for(let i=0;i<4;i++)plot(-215+i*7,-100+j*8,6.54,7.58,j%2?'rice':'veg',i%2)
 for(let i=0;i<7;i++){let X=-218,Z=-94+i*4.75;shed(X,Z,1.1);tree(X-2,Z-1,1.22)}
@@ -883,35 +983,28 @@ street(-221,-80,1.96,48)
 for(let i=0;i<35;i++){let X=-171+i*2.3;B(X,.028,-43+Math.sin(i*.23)*6,3.43,.13,6.22,0x589ca9)}
 for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i,Z,.96);tree(X+4*i,Z+3,1.3)}}
-// The gorge is carved out of the plateau, with a river below the steel arch.
-B(-126,-12,-177,43,1,60,0x287d82)
-for(let i=0;i<42;i++){
-let x=-151+rand()*50,z=-149+rand()*6
-B(x,1,z,8+rand()*4,6+rand()*8,8,pick([0x4c6948,0x395e49,0x587851]),rand(),0,0,ball)
-tree(x,z+4,1+rand())
-}
-for(let i=0;i<95;i++)B(-126+rand()*15-7.5,-11.48,-151-rand()*45,.06,.03,.6+rand()*3,0x87c9c2)
+autoLift=false
+// 深緑峡：谷底の川の白波・岩、高原から落ちる滝、上路アーチ橋
+for(let i=0;i<260;i++){let z=-330+rand()*210,cx=-126+(z<-178?10*Math.sin((z+178)/32):0),x=cx+(rand()-.5)*6.4,y=groundAt(x,z)
+if(y>11)continue
+if(rand()<.7)B(x,y+.04,z,.08,.03,.5+rand()*2.2,0xd9f0ee)
+else B(x,y+.2,z,.6+rand()*1.4,.5+rand()*.8,.6+rand()*1.4,pick([0x8a8678,0x76746a,0x9b968a]),rand()*3,rand(),0,ball)}
+for(let z=-149;z<-121;z+=.45){let y=groundAt(-126,z),st=groundAt(-126,z+1.5)-groundAt(-126,z-1.5);if(st<.9&&rand()<.6)continue;for(let k=-4;k<=4;k++)if(rand()<.6)B(-126+k*.8+(rand()-.5)*.5,y+.06,z,.22+rand()*.3,.05,.35+rand()*.5,rand()<.5?0xeaf7f5:0xbfe2e4)}
+{let pine=0
+const G=starts[3]+gorge,deck=i=>track(G+i).y-.47
 for(let side of [-1,1]){
-B(-126+side*19,-6,-172,4.2,12,43,0x606353)
-for(let j=0;j<24;j++){
-let z=-151.3-j*1.82,w=3+rand()*4
-B(-126+side*(17-w/2),-6.55,z,w,11.7+rand()*1.3,2.6,pick([0x737663,0x666953,0x777361]),0,0,.14*side)
-B(-126+side*(13+rand()*2),-.59,z,4,2.4,4,0x577744,rand(),0,0,ball)
-B(-126+side*(8+rand()*3),-11.5,z,4,3,3,0x81836e,rand(),0,0,ball)
-if(Math.abs(z+162)>5){let h=rand()*9+5;B(-126+side*18,h*.14,z,9,h,7,0x435a49,rand(),0,0,ball);tree(-126+side*14,z,1.7)}
-}
-let prev
-for(let i=-16;i<=16;i+=2){
-let p=track(starts[3]+gorge+i),z=-162.73+side*1.61
-let top=new V(-126-i,p.y-.47,z),archPt=new V(top.x,2.5-10*(i/16)**2,z)
-beam(top,archPt,.21,0x9f3826)
-if(prev){beam(prev,archPt,.51,0xc14429);beam(prev,top,.14,0xa03822)}
-beam(top,top.clone().setZ(-162.73-side*1.61),.16,0x87372b)
-if(i<16)beam(top,new V(top.x-2,track(starts[3]+gorge+i+2).y-.47,z),.37,0xcd472c)
-if(side===1)beam(archPt,archPt.clone().setZ(z-3.22),.27,0x9b392a)
-prev=archPt
-}}
-
+let z=-162.73+side*1.61,foot=Math.max(groundAt(-126-7.5,z),groundAt(-126+7.5,z))+.2,crown=deck(0)-1.25,prev=null
+for(let i=-15;i<=15;i+=1.5){
+let x=-126-i,top=new V(x,deck(i),z),g=groundAt(x,z)
+if(Math.abs(i)<=7.5){let ap=new V(x,crown-(crown-foot)*(i/7.5)**2,z)
+if(prev&&Math.abs(i-1.5)<=7.5)beam(prev,ap,.5,0xc14429)
+if(Math.abs(i)%3<.1)beam(top,ap,.18,0x9f3826)
+if(side===1)beam(ap,ap.clone().setZ(z-3.22),.24,0x9b392a)
+prev=ap}
+else if(g<top.y-.4&&Math.abs(i)%3<.1){beam(top,new V(x,g-.2,z),.34,0xb03c28);if(side===1)beam(new V(x,(top.y+g)/2,z),new V(x,(top.y+g)/2,z-3.22),.14,0x9b392a)}
+if(i<15)beam(top,new V(x-1.5,deck(i+1.5),z),.36,0xcd472c)
+beam(top,top.clone().setZ(-162.73-side*1.61),.12,0x87372b)
+}}}
 layer=0
 for(let [m,from,to,top,lift] of [[at(2)+BEACH_SHIFT,-14.5,.2,.36,0],[A,-14.6,-5.4,.37,1],[A,11.4,14.6,.37,1]])for(let i=from;i<to;i+=.5){
 let s=m+i,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.95)
@@ -928,8 +1021,7 @@ q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
 }
 layer=0;setup(12)
 halt(171,150,0,0,'青 海 岬',0x207a9b)
-halt(-227,-83,-pi/2,3.62,'白 樺 高 原',0x8a3b29)
-for(let i=-7;i<8;i+=3)B(-225.15,1.66,-83+i,1.62,3.65,.58,0x89857d)
+halt(-227,-83,-pi/2,track(starts[3]+pineM).y-.26,'白 樺 高 原',0x8a3b29)
 for(let [m,mask] of [[starts[1]+bayM,4],[starts[3]+pineM,8]]){
 layer=mask
 for(let k of [-1,1])for(let i=8.55;i<31;i+=.5){
@@ -942,7 +1034,6 @@ if(i%4<.5){
 q.addScaledVector(n,-1.33)
 B(q.x,p.y+1.51,q.z,.063,2.25,.063,0x435459,a)
 B(q.x,p.y+2.63,q.z,.64,.096,.16,white,a)
-if(mask===8)B(q.x,p.y/2-.4,q.z,.78,p.y,.69,0x949490,a)
 }
 }}
 layer=0
@@ -974,6 +1065,7 @@ let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(
 if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSphere.clone()]);o.frustumCulled=false}
 }
 batches.clear()
+terrain.push(...FOREST)
 let mode=0,angle=0,tilt=.56,drag=null,lastNight=null
 let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;angle=0;tilt=[.56,1.12,.081,.22,.22,.1,.28][i];for(let a of views.children)a.classList.toggle('active',a===b)})
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
