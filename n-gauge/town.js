@@ -102,25 +102,46 @@ west.height=s=>1.26*(1-grade(s,0,west.N))
 coast.height=s=>.81*grade(s,coast.marks[5]+4,coast.N)
 hills.height=s=>1.26-.62*grade(s,0,hills.marks[7]-2-9)-.64*grade(s,hills.marks[7]-2+9,hills.N)
 // Long trips share the town section and the two junctions.
-const ocean=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
+const oceanOld=section(4,9,[[22.5,20],[26,38],[41,54],[59,65],[77,77],[90,93],[96,113],[104,132],[117,144],[130,149],[140,150],[150,150],[171,150],[193,150],[233,147],[273,140],[313,133],[354,126],[393,113],[403,89],[395,64],[361,47],[318,41],[275,36],[225,30],[175,27],[153,20],[130,19],[108,18],[90,16],[75,13],[62,11],[52,8],[48,-2],[42,-8]])
 const alpine=section(16,0,[[-23,-33],[-33,-49],[-47,-70],[-61,-91],[-73,-114],[-82,-139],[-94,-156],[-106,-162],[-146,-162],[-169,-157],[-192,-146],[-213,-129],[-227,-105],[-227,-83],[-227,-60],[-221,-31],[-202,-9],[-175,1],[-151,2],[-128,-2],[-107,-10],[-90,-18],[-76,-24],[-65,-28],[-54,-30],[-42,-28],[-35.5,-21],[-35,-16],[-35,-6],[-35,-2],[-32,5],[-27,11]])
-const ISLE=[174,434];const gorge=alpine.marks[8]+20;const bayM=ocean.marks[13],pineM=alpine.marks[14]
-ocean.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,ocean.N-54)+.24*grade(s,ocean.N-47,ocean.N)
+const ISLE=[174,434];const gorge=alpine.marks[8]+20;const bayM=oceanOld.marks[13],pineM=alpine.marks[14]
+oceanOld.height=s=>1.79*grade(s,0,105)-1.79*grade(s,119,bayM-13)+1.48*grade(s,bayM+15,bayM+122)-.91*grade(s,bayM+132,oceanOld.N-54)+.24*grade(s,oceanOld.N-47,oceanOld.N)
 alpine.height=s=>1.26+11.74*grade(s,2,168)-2.8*grade(s,214,pineM-16)-8.94*grade(s,pineM+13,alpine.N-west.N-8)-1.26*grade(s,alpine.N-west.N,alpine.N)
+// ===== 図鑑版：大きな環状線（海浜→島々→海を北へ→新中央→山あい→深緑峡→白樺高原→杉山→海浜）=====
+function bez(pts,t0,t1){
+let v=([x,z])=>new V(x,0,z),nodes=pts.map(v),arr=[],marks=[0],N=0
+let tangents=nodes.map((p,k)=>!k?t0.clone().normalize():k===nodes.length-1?t1.clone().normalize():nodes[k+1].clone().sub(nodes[k-1]).normalize())
+for(let k=0;k<nodes.length-1;k++){let a=nodes[k],b=nodes[k+1],d=a.distanceTo(b)*.36
+let path=new T.CubicBezierCurve3(a,a.clone().addScaledVector(tangents[k],d),b.clone().addScaledVector(tangents[k+1],-d),b),n=Math.ceil(d*65)
+for(let t=0;t<n;t++)arr.push(path.getPoint(t/n));marks.push(arr.length)}
+arr.push(nodes.at(-1));let lens=[0];for(let k=1;k<arr.length;k++)lens.push(N+=arr[k].distanceTo(arr[k-1]))
+function pos(s){let a=0,b=arr.length-1;while(b-a>1){let c=(a+b)>>1;if(lens[c]<s)a=c;else b=c}return arr[a].clone().lerp(arr[b],Math.max(0,Math.min(1,(s-lens[a])/(lens[b]-lens[a]))))}
+return {N,pos,marks:marks.map(i=>lens[i])}}
+const dirOf=(sec,s)=>sec.pos(s+.05).sub(sec.pos(s-.05))
+const M20=oceanOld.marks[20],ALP_OFF=alpine.marks[3]
+const tail=bez([[403,89],[406,50],[400,10],[392,-25],[384,-50],[372,-68],[340,-74],[280,-72],[200,-70],[130,-64],[90,-60],[66,-59.5],[-14,-59.5],[-31,-62.5],[-47,-70]],dirOf(oceanOld,M20),dirOf(alpine,ALP_OFF))
+{const h0=oceanOld.height(M20),hJ=alpine.height(ALP_OFF),m=tail.marks;tail.height=u=>h0+(2.8-h0)*grade(u,m[3],m[10])+(hJ-2.8)*grade(u,m[12],tail.N-.5)}
+const ocean={N:M20+tail.N,pos:s=>s<M20?oceanOld.pos(s):tail.pos(s-M20),height:s=>s<M20?oceanOld.height(s):tail.height(s-M20),marks:[...oceanOld.marks.slice(0,21),...tail.marks.slice(1).map(m=>m+M20)]}
+const alpineB={N:alpine.N-ALP_OFF,pos:s=>alpine.pos(s+ALP_OFF),height:s=>alpine.height(s+ALP_OFF),marks:alpine.marks.filter(m=>m>=ALP_OFF-1e-6).map(m=>m-ALP_OFF)}
+const EMPTY={N:0,pos:()=>new V(),height:()=>0,marks:[0]}
+// 新中央駅（在来線）：新幹線の駅の南、大通りの上の高架
+const NC_U=(()=>{let lo=tail.marks[11],hi=tail.marks[12];for(let i=0;i<40;i++){let m=(lo+hi)/2;if(tail.pos(m).x>26)lo=m;else hi=m}return (lo+hi)/2})()
+let A3=0,NC=0
 let L,C,H,A,P,Q,O,locs,jumps,parts,starts,active=0,desired=12
 const wrap=s=>(s%L+L)%L,signed=s=>wrap(s+L/2)-L/2
 const at=i=>i<=4?beach.marks[i]:i<9?starts[1]+east.marks[i-4]:i<=16?starts[2]+north.marks[i-9]:starts[3]+west.marks[i-16]
 function setup(id){
-active=id;parts=[beach,id&4?ocean:id&1?coast:east,north,id&8?alpine:id&2?hills:west];L=0;starts=parts.map(p=>{let t=L;L+=p.N;return t})
-C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14)-3;P=at(20);Q=at(21);if(id&8){P=starts[3]+alpine.marks[28];Q=starts[3]+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[9]-2:(east.marks[3]+east.marks[4])/2)
+active=id;parts=id===12?[beach,ocean,EMPTY,alpineB]:[beach,id&1?coast:east,north,id&2?hills:west];L=0;starts=parts.map(p=>{let t=L;L+=p.N;return t});A3=starts[3]-(id===12?ALP_OFF:0);NC=starts[1]+M20+NC_U
+C=at(2)+CX-.05;H=at(2)+BEACH_SHIFT;A=at(14)-3;P=at(20);Q=at(21);if(id&8){P=A3+alpine.marks[28];Q=A3+alpine.marks[29]}O=starts[1]+(id&4?ocean.marks.at(-3)-2:id&1?coast.marks[9]-2:(east.marks[3]+east.marks[4])/2)
 let sea=starts[1]+coast.marks[4],hill=starts[3]+hills.marks[7]-2
-locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']]
-window.railStops=[H,A]
-if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+bayM+ISLE[1])}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
-if(id&8){locs.push([starts[3]+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(starts[3]+pineM)}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
+if(id===12){A=NaN;O=NaN}
+locs=[[H,'海浜駅'],[at(4)-4,'赤い鉄橋'],[O,'道路陸橋'],[A,'中央ビル駅'],[C,'海岸通り踏切']].filter(l=>l[0]===l[0])
+window.railStops=id===12?[H]:[H,A]
+if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
+if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM)}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
-jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,starts[3]+pineM,starts[3]+gorge]
-if(id&8)locs.push([starts[3]+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
+jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
+if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
 }
 function track(s){
 s=wrap(s)
@@ -154,7 +175,7 @@ if(ok)ISLETS.push([x,z,r,r*(.8+hash2(k,3)*.5),4+hash2(k,17)*11])}
 // 線路の中心線（全ルート）
 const TS=[]
 {const tun=(sec,a,b)=>t=>t>a-1&&t<b+1
-for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills,t=>{let p=hills.pos(t);return Math.abs(p.x+57)<2&&p.z>-28.5&&p.z<-15.5}],[ocean],[alpine,tun(alpine,alpine.marks[28],alpine.marks[29]),t=>Math.abs(t-gorge)<17]]){
+for(let [sec,tunnel,gz] of [[beach],[east],[north],[west,tun(west,west.marks[4],west.marks[5])],[coast],[hills,t=>{let p=hills.pos(t);return Math.abs(p.x+57)<2&&p.z>-28.5&&p.z<-15.5}],[ocean],[alpineB,t=>t+ALP_OFF>alpine.marks[28]-1&&t+ALP_OFF<alpine.marks[29]+1,t=>Math.abs(t+ALP_OFF-gorge)<17]]){
 for(let t=0;t<=sec.N;t+=.8){let p=sec.pos(t);TS.push([p.x,p.z,.26+sec.height(t),tunnel&&tunnel(t)?1:gz&&gz(t)?2:0])}}}
 const GS=SOFT?6:2,GX0=-330,GZ0=-330,GNX=Math.ceil(790/GS)+1,GNZ=Math.ceil(540/GS)+1,GH=new Float32Array(GNX*GNZ),GW=new Uint8Array(GNX*GNZ),GF=new Float32Array(GNX*GNZ),GD=new Float32Array(GNX*GNZ).fill(1e9),FOREST=[]
 {
@@ -207,7 +228,7 @@ if(fl!==1){
 let up=T+Math.max(0,dT-2.4)*k,lo=T-Math.max(0,dT-2.4)*k
 if(fl===2)up=T-1.2+Math.max(0,dT-2.4)*k
 H=Math.min(H,up)
-if(fl===0&&isLand&&dCore>2)H=Math.max(H,lo)
+if(fl===0&&isLand&&dCore>2&&dCity>3)H=Math.max(H,lo)
 // 島の町の道が築堤をくぐるところ
 if(fl===0&&T>.3)for(let [X,Z,W,D] of ARCH)if(X!==170&&x>X-W/2&&x<X+W/2)for(let sd of [-1,1])if(Math.abs(z-(Z+sd*(D/2-6)))<1.6)H=Math.min(H,-.03)}
 // 川（町の川、南の山から流れてくる）
@@ -1329,7 +1350,7 @@ B(-126,top+.02,zl+.4,1.9,.04,1.4,0xe6f4f3)
 for(let i=0;i<14;i++)B(-126+(rand()-.5)*3,bot+.1,zl-3.2+(rand()-.5)*2,.8+rand()*.8,.25,.8+rand()*.8,0xf3fbfb,0,0,0,ball)
 for(let i=0;i<10;i++)B(-126+(rand()-.5)*4.5,bot+.15,zl-2.5-rand()*3,.5+rand()*.8,.4,.5+rand()*.8,pick([0x8a8678,0x76746a]),rand()*3,0,0,ball)}
 {let pine=0
-const G=starts[3]+gorge,deck=i=>track(G+i).y-.47
+const G=A3+gorge,deck=i=>track(G+i).y-.47
 for(let side of [-1,1]){
 let z=-162.73+side*1.61,foot=Math.min(Math.max(groundAt(-126-7.5,z),groundAt(-126+7.5,z))+.2,deck(0)-8),crown=deck(0)-1.25,prev=null
 for(let i=-15;i<=15;i+=1.5){
@@ -1359,8 +1380,8 @@ q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)
 }
 layer=0;setup(12)
 halt(171,150,0,0,'青 海 岬',0x207a9b,4)
-halt(-227,-83,-pi/2,track(starts[3]+pineM).y-.26,'白 樺 高 原',0x8a3b29,8)
-for(let [m,mask] of [[starts[1]+bayM,4],[starts[3]+pineM,8]]){
+halt(-227,-83,-pi/2,track(A3+pineM).y-.26,'白 樺 高 原',0x8a3b29,8)
+for(let [m,mask] of [[starts[1]+bayM,4],[A3+pineM,8]]){
 layer=mask
 for(let k of [-1,1])for(let i=8.55;i<31;i+=.5){
 let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a))
@@ -1381,6 +1402,14 @@ for(let k of [-1,1])for(let i=8.55;i<15.3;i+=.5){
 let s=m+i*k,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,-1.86)
 B(q.x,p.y-.03,q.z,.55,.86,1.91,0x949490,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
 q.addScaledVector(n,.74);B(q.x,p.y+.458,q.z,.55,.025,.15,amber,a)}
+// 新中央駅（在来線）：大通りの上の高架ホーム（両側）と屋根。新幹線の駅のとなり
+if(o===ISLE[0]){let L0=layer,sg=new T.Group();scene.add(sg);sg.position.copy(track(NC)).setY(0);HALTS.push([sg,4]);layer=4;for(let k of [-1,1]){for(let i=-12.5;i<=12.5;i+=.5){let s2=NC+i,p=track(s2),a=yaw(s2),n=new V(Math.sin(a),0,Math.cos(a)),q=p.clone().addScaledVector(n,1.86*k)
+B(q.x,p.y-.03,q.z,.55,.86,1.91,0xd8d2c2,a);B(q.x,p.y+.41,q.z,.55,.07,1.91,0xe4dbca,a)
+let e=q.clone().addScaledVector(n,-.74*k);B(e.x,p.y+.458,e.z,.55,.025,.15,amber,a)
+let r=q.clone().addScaledVector(n,.35*k);B(r.x,p.y+2.05,r.z,.55,.08,1.6,0xe8eae6,a)
+if(Math.abs(i%3)<.01){let c=q.clone().addScaledVector(n,.75*k);B(c.x,p.y+1.25,c.z,.1,1.6,.1,0x8c9497)}}
+for(let i of [-8,0,8]){let p=track(NC+i),q=p.clone().addScaledVector(new V(Math.sin(yaw(NC+i)),0,Math.cos(yaw(NC+i))),1.86*k);sign('新 中 央',q.x-sg.position.x,p.y+1.55,q.z-sg.position.z,1.6,.4,'#1c3f6e','#fff',sg,k>0?0:pi)}}
+layer=L0}
 // みなと町は町の駅：駅舎と駅前広場（汐見島は小さな駅のまま）
 if(o===ISLE[1]){let nx2=Math.sin(yaw(m)),nz2=Math.cos(yaw(m)),bx=c.x-nx2*4.3,bz=c.z-nz2*4.3,g=new T.Group();g.position.set(bx,c.y-.26,bz);g.rotation.y=yaw(m);scene.add(g)
 let b=(x,y,z,w,h,d,col)=>B(x,y,z,w,h,d,col,0,0,0,box,g)
@@ -1468,7 +1497,7 @@ canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.p
 canvas.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
 const gateState={f:0,prev:performance.now()}
-const lines={0:'本線',1:'灯台まわり',2:'森林まわり',3:'大周回',12:'海と高原の旅'};setup(12)
+const lines={0:'本線',1:'灯台まわり',2:'森林まわり',3:'大周回',12:'大環状線'};setup(12)
 function selection(){
 el('route').value=desired
 el('lineInfo').textContent=active===desired?('走行中　'+lines[active]+' ／ '+window.railStops.length+'駅'):'次の分岐から '+lines[desired]
@@ -1476,6 +1505,7 @@ el('lineInfo').textContent=active===desired?('走行中　'+lines[active]+' ／ 
 function changeLine(id){
 let mid=wrap(x/10-5.1),i=mid>=starts[3]?3:mid>=starts[2]?2:mid>=starts[1]?1:0
 let t=mid-starts[i],change=id^active
+if((id===12)!==(active===12)){if(i===0&&Math.abs(signed(mid-starts[1]))>=33&&Math.abs(signed(mid))>=33){setup(id);x=wrap(t+5.1)*10;selection()}return}
 if(i===1||Math.abs(signed(mid-starts[1]))<33||Math.abs(signed(mid-starts[2]))<33)change&=10
 if(i===3||Math.abs(signed(mid-starts[3]))<33||Math.abs(signed(mid))<33)change&=5
 if(change){setup(active^change);x=wrap(starts[i]+t+5.1)*10;selection()}
@@ -1491,8 +1521,9 @@ if(i===7)desired=desired===12?3:desired|2
 if(i===4&&desired!==12)desired&=1
 if(i===2)desired&=2
 if(i>=8)desired=12
+if((i===2||i===3)&&desired===12)desired=0
 setup(desired);selection()
-let offset=[10,4,11,11,12,15,11,11,15,15,22][i]
+let offset=[10,4,11,11,12,15,11,11,15,15,22,15][i]
 let position=i===4&&dir<0?Q+1:jumps[i]
 x=wrap(position+5.1-dir*offset)*10
 if(auto){dwell=0;set(cruise)}
