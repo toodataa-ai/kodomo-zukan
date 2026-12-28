@@ -435,8 +435,10 @@ h2{font-size:22px;margin:22px 0 8px}
 .xf b{display:inline-block;white-space:nowrap;margin:0 8px 0 0;padding:0 8px;border:2px solid #9aa59e;border-radius:10px;font-size:17px}
 .ps{margin:10px 0 0;font-size:14px;line-height:1.7}
 .pc{border-bottom:4px solid var(--c);font-weight:700}
-.nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
-.kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;paint-order:stroke;stroke:#fff;stroke-width:1.1px;text-anchor:middle}
+.nm{font:700 7px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22}
+.nm.ol{fill:none;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
+.kn{font:400 4.2px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;text-anchor:middle}
+.kn.ol{fill:none;stroke:#fff;stroke-width:1.1px;stroke-linejoin:round}
 .lbl.lh{display:none}
 .sea{fill:#cfe8f7}
 .land{fill:#fff;fill-rule:evenodd;stroke:#9cc7e0;stroke-width:1px;vector-effect:non-scaling-stroke}
@@ -450,8 +452,10 @@ h2{font-size:22px;margin:22px 0 8px}
 .bl{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;fill:#7d8a82;font-weight:700;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
 .bl.p{fill:#5f6d65}
 .ctl{stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-dasharray:2 2}
-.cn{font:700 6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22;paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
-.ck{font:400 3.6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:1px}
+.cn{font:700 6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#1d2b22}
+.cn.ol{fill:none;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
+.ck{font:400 3.6px 'Noto Sans JP','Hiragino Sans',sans-serif;fill:#3c4d42;text-anchor:middle}
+.ck.ol{fill:none;stroke:#fff;stroke-width:1px;stroke-linejoin:round}
 .zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .zb button{width:48px;height:48px;border-radius:12px;border:2px solid #21382a;background:#fff;font-size:26px;font-weight:900}
 .hint{position:absolute;left:8px;bottom:8px;background:#fffd;border-radius:8px;padding:2px 8px;font-size:13px}
@@ -538,11 +542,14 @@ bx.forEach(function(q){ok.push(q);bdl.appendChild(bt(q[4],q[5],q[6],fs,o.t?'bl p
 var TG=[].slice.call(document.querySelectorAll('.tgp')).map(function(e){var r=e.firstChild;return {e:e,l:e.getAttribute('data-l'),x:+e.getAttribute('data-x'),y:+e.getAttribute('data-y'),w:+r.getAttribute('width'),h:+r.getAttribute('height')}}),TB=[];
 // 引いたときの駅名：のりかえの多い駅から、重ならないものだけ、読める大きさで出す
 var LBL=[].slice.call(document.querySelectorAll('.lbl')).map(function(e){var a=e.getAttribute('data-a').split(',').map(Number),b=e.getAttribute('data-b').split(',').map(Number);return {e:e,a:a,b:b,p:+e.getAttribute('data-p')}}).sort(function(u,v){return v.p-u.p});
-function showLabels(px){SLB=[];FL=[];if(px>=1.6){var K0=Math.min(1,Math.pow(2/px,0.8));var mg=Math.max(50,vb.w*0.25);LBL.forEach(function(t){t.e.style.removeProperty('--k');var a=t.a,b=t.b,v=a[0]>vb.x-mg&&a[0]<vb.x+vb.w+mg&&a[1]>vb.y-mg&&a[1]<vb.y+vb.h+mg;t.e.classList.toggle('lh',!v);if(v)SLB.push([a[0]+(b[0]-a[0])*K0,a[1]+(b[1]-a[1])*K0,a[0]+(b[2]-a[0])*K0,a[1]+(b[3]-a[1])*K0])});return}
+// 白いふちは、字とは べつの text にして うしろに かく（iPad の Safari で、ふちつきの字の 黒いところだけが 消えるため）。はじめて見えるときに 1回だけ つくる
+function outline(g){if(g.ol)return;g.ol=1;var f=g.querySelector('text');[].slice.call(g.querySelectorAll('text')).forEach(function(t){var c=t.cloneNode(true);c.classList.add('ol');c.setAttribute('aria-hidden','true');g.insertBefore(c,f)})}
+[].slice.call(document.querySelectorAll('g.cnt')).forEach(outline);
+function showLabels(px){SLB=[];FL=[];if(px>=1.6){var K0=Math.min(1,Math.pow(2/px,0.8));var mg=Math.max(50,vb.w*0.25);LBL.forEach(function(t){t.e.style.removeProperty('--k');var a=t.a,b=t.b,v=a[0]>vb.x-mg&&a[0]<vb.x+vb.w+mg&&a[1]>vb.y-mg&&a[1]<vb.y+vb.h+mg;if(v)outline(t.e);t.e.classList.toggle('lh',!v);if(v)SLB.push([a[0]+(b[0]-a[0])*K0,a[1]+(b[1]-a[1])*K0,a[0]+(b[2]-a[0])*K0,a[1]+(b[3]-a[1])*K0])});return}
 var k=1.7/px,ok=TB.slice(),x0=vb.x,x1=vb.x+vb.w,y0=vb.y,y1=vb.y+vb.h,pd=2/px;
 LBL.forEach(function(t){var a=t.a,b=t.b,q=[a[0]+(b[0]-a[0])*k-pd,a[1]+(b[1]-a[1])*k-pd,a[0]+(b[2]-a[0])*k+pd,a[1]+(b[3]-a[1])*k+pd],v=q[2]>x0&&q[0]<x1&&q[3]>y0&&q[1]<y1;
 if(v)for(var i=0;i<ok.length;i++){var o=ok[i];if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]){v=false;break}}
-if(v){ok.push(q);t.e.style.setProperty('--k',k.toFixed(3));FL.push(t.e)}t.e.classList.toggle('lh',!v)});SLB=ok}
+if(v){outline(t.e);ok.push(q);t.e.style.setProperty('--k',k.toFixed(3));FL.push(t.e)}t.e.classList.toggle('lh',!v)});SLB=ok}
 // 路線名のふだは、いま見えている はんいに 1本の線につき1まいだけ（まん中にいちばん近いもの）
 function showTags(px){FT=[];var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,mx=vb.w*0.08,my=vb.h*0.08,by={};TB=[];
 TG.forEach(function(t){t.e.classList.add('hid');t.e.style.removeProperty('--k');if(t.x<vb.x+mx||t.x>vb.x+vb.w-mx||t.y<vb.y+my||t.y>vb.y+vb.h-my)return;t.d=(t.x-cx)*(t.x-cx)+(t.y-cy)*(t.y-cy);(by[t.l]=by[t.l]||[]).push(t)});
