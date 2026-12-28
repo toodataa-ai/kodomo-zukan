@@ -21,7 +21,8 @@ let block=null
 let bsc=null,placeRot=0
 function bxf(x,z){let k=bsc.k,dx=(x-bsc.ox)*k,dz=(z-bsc.oz)*k,c=Math.cos(bsc.r),s=Math.sin(bsc.r);return [bsc.ox+dx*c+dz*s,bsc.oz-dx*s+dz*c]}
 function scaled(fn,k){return (x,z,...a)=>{let prev=bsc;bsc={ox:x,oz:z,k,r:placeRot};placeRot=0;fn(x,z,...a);bsc=prev}}
-function startBlock(x,z,r,h){if(bsc){r*=bsc.k;h*=bsc.k};block={x,z,r,h,parts:[],hidden:false};blockers.push(block)}
+let lastBlock=null
+function startBlock(x,z,r,h){if(bsc){r*=bsc.k;h*=bsc.k};block={x,z,r,h,parts:[],hidden:false};blockers.push(block);lastBlock=block}
 function clearSight(mode){
 let cam=camera.position
 for(let b of blockers){
@@ -82,7 +83,8 @@ for(let k=0;k<=n;k++){let t=k/n,x=a[0]+dx*t,z=a[1]+dz*t,yy=y===null?NaN:Array.is
 for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r+.3)continue;let q=fIdx(i,j);if(q<0)continue;if(ROADR[q]!==1){ROADR[q]=v;ROADH[q]=yy}else if(isNaN(ROADH[q]))ROADH[q]=yy;else if(HW[q]&&!isNaN(yy)&&ROADH[q]-yy>1.2){HW[q]=0;ROADH[q]=yy}}}}
 function markRect(x,z,w,d,y=null){if(w>d)markSeg([x-w/2+d/2,z],[x+w/2-d/2,z],d,y);else markSeg([x,z-d/2+w/2],[x,z+d/2-w/2],w,y)}
 function markBld(x,z,r){for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++)for(let j=Math.floor(z-r);j<=Math.ceil(z+r);j++){if(Math.hypot(i-x,j-z)>r)continue;let q=fIdx(i,j);if(q>=0)BLD[q]=1}}
-{const wrap=(f,r,dest)=>(x,z,...a)=>{if(!bsc){markBld(x,z,r);if(dest)PLACES.push([x,z,r])}return f(x,z,...a)}
+const BUILDS=[]
+{const wrap=(f,r,dest)=>(x,z,...a)=>{if(bsc)return f(x,z,...a);markBld(x,z,r);let pl=dest?[x,z,r]:null;if(pl)PLACES.push(pl);lastBlock=null;let ret=f(x,z,...a);BUILDS.push({x,z,r,b:lastBlock,pl});return ret}
 home=wrap(home,1.1,1);shop=wrap(shop,1.7,1);tower=wrap(tower,2.2,1);shed=wrap(shed,1.2,1);greenhouse=wrap(greenhouse,1.6,0);storefront=wrap(storefront,1.4,1);pension=wrap(pension,1.4,1);hotel=wrap(hotel,2.6,1)
 const tb=tallBuilding;tallBuilding=(x,z,w,d,...a)=>{if(!bsc)markBld(x,z,Math.max(w,d)/2);return tb(x,z,w,d,...a)}}
 const knots=[[-21,13],[-14,13],[0,13],[10,13],[16,13],[22,12],[32,9],[38,3],[38,-4],[32,-11],[29,-18],[23,-24],[16,-24],[8,-24],[0,-24],[-10,-24],[-16,-25],[-23,-29],[-31,-27],[-35,-21],[-35,-16],[-35,-6],[-35,-1.5],[-33,6],[-28,11.1]]
@@ -1597,6 +1599,7 @@ tallBuilding(x,z,W*2-.2,W*2-.2,Math.round(6+rand()*16),Math.floor(rand()*7));mar
 for(let [items,m0,x,z,hx,hz] of soft)if(placed.some(([a,b])=>Math.abs(a-x)<H+hx-.05&&Math.abs(b-z)<H+hz-.05)){let i=items.indexOf(m0);if(i<0)i=items.findIndex(t=>t[0]===m0);if(i>=0)items.splice(i,1)}
 
 }
+const LINKR=new Uint8Array(FW*FH)
 // ===== 図鑑版：道路網（ばらばらの道を橋・踏切でつなぐ）、すべての家から道への路地、バスとバス停 =====
 const XS=[],NETSTAT={}
 {const t0=performance.now(),NG=GNX*GNZ,FN=FW*FH,INF=1e30
@@ -1639,7 +1642,7 @@ let k=railKind(n);if(k===2)return INF
 let c
 if(wn){if(!wq&&Math.abs(GH[q]-.45)/d>.36)return INF;c=d*3.4}
 else{let hq=wq?.45:GH[q],sl=Math.abs(GH[n]-hq)/d;if(sl>.36)return INF;c=d*(1+22*Math.max(0,sl-.05)+(GW[n]?2:0))}
-if(cb[n])c+=d*30
+if(cb[n])c+=d*4
 if(k===1)c+=24
 if(GD[n]<3&&!wn)c+=d*1.5
 return c}
@@ -1655,7 +1658,16 @@ NETSTAT.rounds.push(sizes.filter(s=>s>=6).length+'塊/'+links.length+'本');{let
 const drawLink=cells=>{if(cells.length<2)return
 let pts=cells.map(c=>[GX0+(c%GNX)*GS,GZ0+((c/GNX)|0)*GS])
 {const rdp=(P,eps)=>{if(P.length<3)return P;let a=P[0],b=P.at(-1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,mi=0,md=0;for(let k=1;k<P.length-1;k++){let d=Math.abs((P[k][0]-a[0])*dz-(P[k][1]-a[1])*dx)/L;if(d>md){md=d;mi=k}}return md<eps?[a,b]:[...rdp(P.slice(0,mi+1),eps).slice(0,-1),...rdp(P.slice(mi),eps)]}
-if(pts.length>6){let keep=rdp(pts.slice(2,-2),2.1);pts=[pts[0],pts[1],...keep,pts.at(-2),pts.at(-1)]}}
+if(pts.length>6){
+// 見通しで近道：建物・水・急な坂・新しい踏切をよけられる所はまっすぐにする（階段状のカクカクをなくす）
+const n=pts.length,cr=cells.map(c=>railKind(c)===1?1:0),wt=cells.map(c=>GW[c]?1:0)
+const los=(i,j)=>{let a=pts[i],b=pts[j],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),m=Math.ceil(L/.6),nx=-dz/L,nz=dx/L,pg=groundAt(a[0],a[1]),okR=false,okW=false
+for(let k=i;k<=j;k++){if(cr[k])okR=true;if(wt[k])okW=true}
+for(let t=1;t<m;t++){let x=a[0]+dx*t/m,z=a[1]+dz*t/m
+let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),c=cj*GNX+ci;if(GW[c]&&!okW)return false;let rk=railKind(c);if(rk===2||rk===1&&!okR)return false
+let g=groundAt(x,z);if(Math.abs(g-pg)>.3)return false;pg=g}return true}
+let out=[pts[0],pts[1]],i=1;while(i<n-2){let j=i+1;for(let k=i+2;k<=n-2&&k<=i+60;k++)if(los(i,k))j=k;out.push(pts[j]);i=j}
+out.push(pts.at(-1));pts=out}}
 for(let it=0;it<4;it++){let o=[pts[0]];for(let k=0;k<pts.length-1;k++){let [a,b]=[pts[k],pts[k+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts.at(-1));pts=o}
 let D=[pts[0]];for(let k=1;k<pts.length;k++){let a=D.at(-1),b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.9&&k<pts.length-1)continue;let n2=Math.ceil(L/1.2);for(let t=1;t<=n2;t++)D.push([a[0]+(b[0]-a[0])*t/n2,a[1]+(b[1]-a[1])*t/n2])}
 let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),Y=D.map((p,k)=>W[k]?.48:G[k]+.08)
@@ -1663,6 +1675,7 @@ for(let it=0;it<6;it++)for(let k=1;k<D.length-1;k++){let m=(Y[k-1]+Y[k]*2+Y[k+1]
 // 道路の両端は、つながる道の高さにそろえる
 let P3=D.map((p,k)=>[p[0],p[1],Y[k]])
 ribbon(P3,1.85,false)
+for(let [x,z] of D)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let q=fIdx(x+i,z+j);if(q>=0)LINKR[q]=1}
 for(let k=0;k<D.length-1;k++){roadLen+=Math.hypot(D[k+1][0]-D[k][0],D[k+1][1]-D[k][1]);if(W[k])bridgeLen+=1.2;markSeg(D[k],D[k+1],1.85,[Y[k],Y[k+1]]);{let a=D[k],b=D[k+1];for(let t=0;t<=4;t++){let px=a[0]+(b[0]-a[0])*t/4,pz=a[1]+(b[1]-a[1])*t/4;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){let q=fIdx(px+di,pz+dj);if(q>=0&&ROADR[q]===1)LV[q]=1}}}}
 // 踏切
 let run=null;for(let k=0;k<=D.length;k++){let on=false;if(k<D.length){let ci=Math.round((D[k][0]-GX0)/GS),cj=Math.round((D[k][1]-GZ0)/GS),c=cj*GNX+ci;on=railKind(c)===1}
@@ -1704,6 +1717,14 @@ ribbon([[...a,ya],[...b,yb]],1.85,false);markSeg(a,b,1.85,[ya,yb]);for(let t=0;t
 for(let q=0;q<FN;q++)if(cc[q]===k)cc[q]=main;fixed++}
 NETSTAT.gapFixed=fixed}
 NETSTAT.roadLen=Math.round(roadLen);NETSTAT.bridge=Math.round(bridgeLen);NETSTAT.crossings=XS.length
+// 道を先にきれいに引き、その道にかかる建物は建てない（取りこわし）
+{let n=0;for(let B0 of BUILDS){if(!B0.b)continue;let hit=false,R=B0.r*.85;for(let i=Math.floor(B0.x-R);i<=Math.ceil(B0.x+R)&&!hit;i++)for(let j=Math.floor(B0.z-R);j<=Math.ceil(B0.z+R);j++){if(Math.hypot(i-B0.x,j-B0.z)>R)continue;let q=fIdx(i,j);if(q>=0&&LINKR[q]){hit=true;break}}
+if(!hit){let ci=Math.round((B0.x-GX0)/GS),cj=Math.round((B0.z-GZ0)/GS),c=cj*GNX+ci;if(c>=0&&c<NG&&GD[c]<B0.r+1.2&&!(RY[c]>-90&&RY[c]-GH[c]>2.4)){hit=true;NETSTAT.onRail=(NETSTAT.onRail||0)+1}}
+if(!hit)continue;B0.b.gone=true;n++;if(B0.pl)B0.pl.gone=true
+for(let i=Math.floor(B0.x-B0.r);i<=Math.ceil(B0.x+B0.r);i++)for(let j=Math.floor(B0.z-B0.r);j<=Math.ceil(B0.z+B0.r);j++){let q=fIdx(i,j);if(q>=0)BLD[q]=0}}
+for(let k=PLACES.length-1;k>=0;k--)if(PLACES[k].gone)PLACES.splice(k,1)
+for(let k=blockers.length-1;k>=0;k--)if(blockers[k].gone)blockers.splice(k,1)
+NETSTAT.demolished=n}
 // すべての家・店・駅から道へ：道から広げて、いちばん近い道へ路地（あぜ道）をつなぐ
 const fd=new Float64Array(FN).fill(INF),fp=new Int32Array(FN).fill(-1),FHp=heap()
 for(let q=0;q<FN;q++)if(ROADR[q]===1&&seedOK(q)){fd[q]=0;FHp.push(0,q)}
@@ -1789,6 +1810,7 @@ layer=L0;NETSTAT.tufts=n}
 initVehicles()
 const terrain=[]
 for(let {geo,m,parent,items,layer} of batches.values()){
+items=items.filter(it=>!(it[2]&&it[2].gone));if(!items.length)continue
 let o=new T.InstancedMesh(geo,m,items.length);o.userData.masks=[];items.forEach(([matrix,col,b],i)=>{if(b){b.parts.push([o,i,matrix]);o.userData.masks[i]=b};o.setMatrixAt(i,matrix);if(col)o.setColorAt(i,col)});o.castShadow=o.receiveShadow=true;parent.add(o)
 if(parent===scene){o.computeBoundingSphere();terrain.push([o,layer,o.boundingSphere.clone()]);o.frustumCulled=false}
 }
@@ -1959,5 +1981,6 @@ renderer.render(scene,camera)
 }
 function resize(){let w=stage.clientWidth,h=canvas.clientHeight||420;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 stage.appendChild(canvas);resize()
-try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();throw e}
+try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();stage.classList.remove('loading');throw e}
+stage.classList.remove('loading')
 el('world').style.display='none';views.style.display='flex';el('mode').textContent='3D 模型';el('guide').innerHTML='斜め後ろから全編成を追尾します。ドラッグで角度を変え、拡大で先頭車に寄れます。<br>';window.renderRail=render;new ResizeObserver(resize).observe(canvas)
