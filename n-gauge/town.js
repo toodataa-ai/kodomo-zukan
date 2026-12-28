@@ -10,6 +10,15 @@ scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
 // ジオラマ風：箱の角に細い線を入れて、模型の部品のような仕上がりに（球や円すいには入れない）
 const EDGE={value:1},matPlain=mat.clone()
+// 木：ジオラマのスポンジのような、ごつごつした葉のかたまりと、すそが垂れた針葉樹
+const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.55+Math.sin(x*29+z*23+y*17)*.45,k=1+n*.11;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}g.computeVertexNormals();return g},lump=mkLump(2),lump1=mkLump(1)
+const coneJ=(()=>{let g=new T.CylinderGeometry(0,.5,1,10,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;let a=Math.atan2(z,x),sg=Math.round(a/(Math.PI/5)),tip=(sg&1)?1.16:.9,f=(.5-y);let k=1+(tip-1)*f;p.setXYZ(i,x*k,y-(y<-.4&&(sg&1)?.07:0)+Math.sin(a*3)*.02,z*k)}g.computeVertexNormals();return g})()
+const fMat=matPlain.clone();fMat.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vLP,vLN,vTW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLP=position;vLN=normal;\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\n#else\nvTW=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;\n#endif')
+sh.fragmentShader='varying vec3 vLP,vLN,vTW;\nfloat fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{float ao=.58+.42*smoothstep(-.55,.7,vLN.y),top=smoothstep(-.3,.5,vLP.y);vec3 q=floor(vLP*18.+vTW*3.);float sp=fh(q),sp2=fh(floor(vLP*7.+vTW));
+vec3 c=diffuseColor.rgb*ao*(.86+.22*sp)*(.95+.12*top);c=mix(c,c*vec3(1.12,1.07,.78),smoothstep(.55,1.,sp2)*top*.6);
+float tw=fh(floor(vTW*.37));c=mix(c,c*vec3(1.06,1.02,.88),tw*.35);diffuseColor.rgb=c;}`)}
 mat.defines={USE_UV:''}
 mat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
 sh.fragmentShader='uniform float uEdge;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec2 w=max(fwidth(vUv),vec2(1e-4));vec2 e=min(vUv,1.-vUv)/w;float k=smoothstep(.7,2.,min(e.x,e.y));diffuseColor.rgb*=mix(1.,mix(.66,1.,k)*(1.+.05*smoothstep(2.,5.,min(e.x,e.y))),uEdge);}')}
@@ -46,11 +55,11 @@ let building=null,layer=0,autoLift=false
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y*=bsc.k;w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
-let m=typeof col==='object'?col:geo===box?mat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
+let m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/32)+':'+Math.floor(z/32):'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[]})
 if(autoLift&&parent===scene)y+=groundAt(x,z)
 obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz,'YXZ');obj.updateMatrix()
-batches.get(key).items.push([obj.matrix.clone(),m===mat||m===matPlain?new T.Color(col):null,block])
+batches.get(key).items.push([obj.matrix.clone(),m===mat||m===matPlain||m===fMat?new T.Color(col):null,block])
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
@@ -354,13 +363,17 @@ forestSets.get(key).items.push([obj.matrix.clone(),col])}
 const CONI=[0x2f6640,0x37703f,0x2b5d3c,0x3d7645],BROAD=[0x5a9a3c,0x67a540,0x76ae44,0x4f8d3a,0x86b84a]
 function treeAt(x,z,k,conifer){
 let y=groundAt(x,z)
-if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=CONI[Math.floor(hash2(x,z*5)*CONI.length)]
+let r0=hash2(x*17,z*13),r1=hash2(x*5+3,z*19)
+if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=new T.Color(CONI[Math.floor(hash2(x,z*5)*CONI.length)]),w=1.25*k*(.85+r1*.3)
 if(!SOFT)forestPut('trunk',x,y+h*.12,z,.16*k,h*.26,.16*k,0x5a4632)
-forestPut('cone',x,y+h*.45,z,1.25*k,h*.62,1.25*k,c)
-forestPut('cone',x,y+h*.72,z,.85*k,h*.45,.85*k,c)}
-else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]
-if(!SOFT)forestPut('trunk',x,y+h*.2,z,.17*k,h*.42,.17*k,0x5e4a36)
-forestPut('blob',x,y+h*.7,z,1.55*k,1.45*k,1.55*k,c,hash2(x,z)*6)}}
+forestPut('cone',x,y+h*.36,z,w,h*.46,w,c.getHex(),r0*6)
+forestPut('cone',x,y+h*.58,z,w*.78,h*.4,w*.78,c.clone().offsetHSL(0,.02,.02).getHex(),r1*6)
+forestPut('cone',x,y+h*.79,z,w*.5,h*.36,w*.5,c.clone().offsetHSL(.01,.03,.045).getHex(),r0*9)}
+else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=new T.Color(BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]),w=1.5*k*(.85+r1*.3)
+if(!SOFT)forestPut('trunk',x,y+h*.17,z,.17*k,h*.36,.17*k,0x5e4a36)
+forestPut('blob',x,y+h*.56,z,w,w*.88,w,c.getHex(),r0*6)
+if(!SOFT){let a=r0*6.28;if(r1>.55)forestPut('blob',x+Math.cos(a)*w*.32,y+h*.48,z+Math.sin(a)*w*.32,w*.66,w*.58,w*.66,c.clone().offsetHSL(0,0,-.03).getHex(),r1*6)
+forestPut('blob',x-Math.cos(a+.6)*w*.2,y+h*.56+w*.36,z-Math.sin(a+.6)*w*.2,w*.6,w*.52,w*.6,c.clone().offsetHSL(.008,.02,.04).getHex(),r0*3)}}}
 const FST=SOFT?8:3.1
 for(let gx=GX0;gx<GX0+GNX*GS;gx+=FST)for(let gz=GZ0;gz<GZ0+GNZ*GS;gz+=FST){
 let x=gx+hash2(gx*13,gz*7)*FST*.84,z=gz+hash2(gx*5,gz*11)*FST*.84,y=groundAt(x,z)
@@ -374,7 +387,7 @@ if(GD[q]<6||RD[q]<3.5)continue
 let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
 for(let {kind,items} of forestSets.values()){
-let geo=kind==='trunk'?box:kind==='cone'?cone:blob,o=new T.InstancedMesh(geo,matPlain,items.length),cc=new T.Color();o.userData.masks=[]
+let geo=kind==='trunk'?box:kind==='cone'?coneJ:lump1,o=new T.InstancedMesh(geo,kind==='trunk'?matPlain:fMat,items.length),cc=new T.Color();o.userData.masks=[]
 items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
 // 追尾カメラと電車のあいだの木は一時的に消す（低い目線でも電車が見えるように）
@@ -447,12 +460,12 @@ let al=autoLift;autoLift=false;let y=groundAt(x,z);startBlock(x,z,k,2.8*k)
 B(x,y+.015,z,1.25*k,.03,1.25*k,0x557f37,0,0,0,disk)
 if(kind==='c'||kind!=='b'&&hash2(x*91,z*37)<.3){let c=new T.Color(CONI[Math.floor(hash2(x*3,z*3)*CONI.length)])
 B(x,y+.45*k,z,.15*k,.9*k,.15*k,0x5a4632)
-for(let t=0;t<3;t++)B(x,y+(1.15+t*.62)*k,z,(1.55-t*.42)*k,(1.25-t*.18)*k,(1.55-t*.42)*k,c.clone().offsetHSL(0,0,t*.025).getHex(),rand()*3,0,0,cone)}
+for(let t=0;t<4;t++)B(x,y+(1.05+t*.5)*k,z,(1.6-t*.36)*k,(1.05-t*.12)*k,(1.6-t*.36)*k,c.clone().offsetHSL(0,.01,t*.022).getHex(),rand()*3,0,0,coneJ)}
 else{let base=new T.Color(BROAD[Math.floor(hash2(x*5,z*2)*BROAD.length)])
-B(x,y+.62*k,z,.15*k,1.25*k,.15*k,0x634d37)
+B(x,y+.5*k,z,.15*k,1.0*k,.15*k,0x634d37)
 for(let i of [-1,1])B(x+i*.22*k,y+1.05*k,z,.07*k,.55*k,.07*k,0x634d37,0,i*.5)
 let n=5+Math.floor(rand()*3)
-for(let i=0;i<n;i++){let a=i/n*6.28+rand(),r=i?.42*k:0;B(x+Math.cos(a)*r,y+(1.45+rand()*.6+(i?0:.35))*k,z+Math.sin(a)*r,k*(.95+rand()*.35),k*(.8+rand()*.3),k*(.95+rand()*.35),base.clone().offsetHSL((rand()-.5)*.03,0,(rand()-.5)*.08).getHex(),rand()*3,0,0,ball)}}
+for(let i=0;i<n;i++){let a=i/n*6.28+rand(),r=i?.42*k:0;B(x+Math.cos(a)*r,y+(1.2+rand()*.5+(i?0:.35))*k,z+Math.sin(a)*r,k*(.95+rand()*.35),k*(.8+rand()*.3),k*(.95+rand()*.35),base.clone().offsetHSL((rand()-.5)*.03,0,(rand()-.5)*.08).getHex(),rand()*3,0,0,lump)}}
 block=null;autoLift=al}
 for(let i=0;i<11;i++){
 let X=rand()*5-48,Z=rand()*4+14
@@ -467,6 +480,7 @@ let city=z<-10&&f>2,variant=(Math.round((x+20)/4)+(z>0?1:3))%4,w=city?3.32:2.62+
 let stone=pick([0xe5ddca,0xd7cebf,0xc4c2bb,0xf2eada]),wood=pick([0x966c4e,0x995b3b,0x70503e]),roof=pick([0x303e48,0x44474b,0x394a54]),ink=0x283738
 startBlock(x,z,2.21,h+1)
 B(x,.05,z,3.68,.16,3.71,0xbebbb0)
+if(!city){let hc=pick([0x3f6b33,0x4a7838,0x56803c]);for(let k of [-1,1])B(x+k*1.76,.32,z,.16,.34,3.0,hc,0,0,0,lump1)}
 if(city){
 let bays=variant%2?5:4,slab=variant===1?wood:stone
 B(x,h*.5,z,w-.22,h,d-.22,slab)
@@ -740,8 +754,10 @@ stripQuad(off(i,w/2,.04),off(i,-w/2,.04),off(j,w/2,.04),off(j,-w/2,.04),ROAD_C)
 for(let k of [-1,1]){stripQuad(off(i,k*w/2,.04),off(i,k*w/2,-.14),off(j,k*w/2,.04),off(j,k*w/2,-.14),ROAD_C)
 let e=k*(w/2-.12);stripQuad(off(i,e+.0225,.05),off(i,e-.0225,.05),off(j,e+.0225,.05),off(j,e-.0225,.05),white)}
 let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)stripQuad(off(i,.03,.052),off(i,-.03,.052),off(j,.03,.052),off(j,-.03,.052),white);acc+=L}}
+const POLES=[]
 function ribbon(pts,w,rails){
 roadStrip(pts,w)
+if(pts.length>1){let P=[],acc=3,side=hash2(pts[0][0],pts[0][1])<.5?-1:1;for(let i=0;i<pts.length-1;i++){let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1);if(L<1e-3)continue;let nx=-(z2-z1)/L,nz=(x2-x1)/L;for(let t=0;t<L;t+=.5){acc+=.5;if(acc<6.5)continue;acc=0;let x=x1+(x2-x1)*t/L,z=z1+(z2-z1)*t/L,y=y1+(y2-y1)*t/L;if(y-groundAt(x,z)>.5){if(P.length>1)POLES.push(P);P=[];continue}P.push([x+nx*side*(w/2+.35),z+nz*side*(w/2+.35)])}}if(P.length>1)POLES.push(P)}
 for(let i=0;i<pts.length-1;i++){markSeg(pts[i],pts[i+1],w,[pts[i][2],pts[i+1][2]]);let [x1,z1,y1]=pts[i],[x2,z2,y2]=pts[i+1],L=Math.hypot(x2-x1,z2-z1),ry=-Math.atan2(z2-z1,x2-x1),rz=Math.atan2(y2-y1,L),mx=(x1+x2)/2,mz=(z1+z2)/2,my=(y1+y2)/2,nx=-(z2-z1)/L,nz=(x2-x1)/L,g=groundAt(mx,mz)
 let high=my-g>.7
 if(rails||high)for(let k of [-1,1]){B(mx+nx*(w/2+.05)*k,my+.2,mz+nz*(w/2+.05)*k,L+.02,.05,.05,0xdedcd3,ry,rz);if(i%2===0)B(x1+nx*(w/2+.05)*k,y1+.1,z1+nz*(w/2+.05)*k,.06,.28,.06,0x8d8d88)}
@@ -1184,6 +1200,9 @@ for(let i=0;i<10;i++)tree(18+i*.85,8.96,.42+rand()*.36)
 // Edge of town: small station shopping street, local bus and pavements
 function street(x,z,w,d){
 if(!bsc)markRect(x,z,w,d,autoLift?null:.09)
+if(!bsc&&Math.max(w,d)>5){let L=Math.max(w,d),n=Math.max(1,Math.round((L-1.2)/6.5)),side=hash2(x*3,z*7)<.5?-1:1,P=[];for(let i=0;i<=n;i++){let t=-L/2+.6+i*(L-1.2)/n;P.push(w>d?[x+t,z+side*(d/2+.5)]:[x+side*(w/2+.5),z+t])}POLES.push(P)}
+if(autoLift&&!bsc){let L=Math.max(w,d),P=[],lo=1e9,hi=-1e9;for(let t=-L/2;t<=L/2+1e-6;t+=Math.min(1,L/2)){let px=w>d?x+t:x,pz=w>d?z:z+t,g=groundAt(px,pz);lo=Math.min(lo,g);hi=Math.max(hi,g);P.push([px,pz,g+.09])}
+if(hi-lo>.12){roadStrip(P,Math.min(w,d));return}}
 B(x,.013,z,w,.148,d,0x626969)
 if(w>d){for(let i=-w/2+1;i<w/2-.35;i+=1.85)B(x+i,.094,z,.82,.014,.043,white)}
 else for(let i=-d/2+1;i<d/2-.4;i+=1.85)B(x,.094,z+i,.045,.014,.82,white)
@@ -1779,6 +1798,17 @@ const n=D.length,Y=D.map(([x,z])=>groundAt(x,z)+.06),N=D.map((p,i)=>{let a=D[Mat
 const off=(i,o)=>[D[i][0]+N[i][0]*o,Y[i],D[i][1]+N[i][1]*o]
 for(let i=0;i<n-1;i++)stripQuad(off(i,w),off(i,-w),off(i+1,w),off(i+1,-w),col)}}
 NETSTAT.places=dests.length;NETSTAT.reached=ok;NETSTAT.nearRoad=near;NETSTAT.alley=Math.round(alleyLen);NETSTAT.miss=miss.length;NETSTAT.missAt=miss.slice(0,12)
+// 電柱と電線：道の片側に立て、となりの電柱と電線でつなぐ
+{let L0=layer;layer=0;let np=0;for(let P of POLES){let prev=null
+for(let i=0;i<P.length;i++){let [x,z]=P[i],q=fIdx(x,z);let ok=q>=0&&!ROADR[q];if(ok){let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),gq=fj*GNX+fi;if(GW[gq]||GD[gq]<1.6)ok=false}
+let g=ok?groundAt(x,z):0;if(ok&&(g<SEA+.3||slopeAt(x,z)>.6))ok=false
+if(!ok){prev=null;continue}
+let o=P[i+1]||P[i-1],ry=-Math.atan2(o[1]-z,o[0]-x)+Math.PI/2
+B(x,g+1.1,z,.085,2.2,.085,0x9b978d);B(x,g+2.02,z,.56,.05,.06,0x5b5e60,ry);B(x,g+1.65,z,.05,.18,.12,0x6d7072,ry)
+if(np%3===0)B(x,g+1.78,z,.13,.2,.13,0x8e9294);np++
+if(prev){let [px,pz,pg]=prev;if(Math.hypot(px-x,pz-z)<9.5)for(let k of [-1,1]){let ox=Math.cos(-ry)*.22*k,oz=Math.sin(-ry)*.22*k;beam(new V(px+ox,pg+2.06,pz+oz),new V(x+ox,g+2.06,z+oz),.018,0x2c2c2c)}}
+prev=[x,z,g]}}
+layer=L0;NETSTAT.poles=np}
 // 道や路地にかかる森の木はよける
 {const tmp=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0);let hid=0
 for(let [o] of FOREST){let a=o.instanceMatrix.array,ch=false;for(let i=0;i<o.count;i++){let x=a[i*16+12],z=a[i*16+14];let hit=false
@@ -1825,13 +1855,13 @@ NETSTAT.stopsAt=(NETSTAT.stopsAt||[]).concat(r.stops.map(m=>{let p=routeAt(r,m);
 NETSTAT.xs=XS.map(o=>[Math.round(o.x),Math.round(o.z)]);NETSTAT.ms=Math.round(performance.now()-t0)}
 window.__net=NETSTAT
 // ジオラマ風：平野の草地に小さな草むら（植え込み）の粒をまく
-{let L0=layer;layer=0;let n=0;const GC=[0x4f7a34,0x5d8a3a,0x6f9440,0x3f6a30,0x8a9a48]
+{let L0=layer;layer=0;let n=0;const GC=[0x4f7a34,0x5d8a3a,0x6a8f3e,0x3f6a30,0x557f36]
 for(let i=0;i<16000&&n<2400;i++){let x=-110+rand()*290,z=-318+rand()*190,q=fIdx(x,z);if(q<0||ROADR[q]||BLD[q])continue
 let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),gq=fj*GNX+fi;if(GW[gq]||GD[gq]<3.5)continue
 let g=groundAt(x,z);if(g<SEA+.5||g>12||slopeAt(x,z)>.3)continue
 let ok=true;for(let di=-1;di<=1&&ok;di++)for(let dj=-1;dj<=1;dj++){let f=fIdx(x+di*1.2,z+dj*1.2);if(f>=0&&(ROADR[f]||BLD[f])){ok=false;break}}if(!ok)continue
-let k=.5+rand()*.6,c=pick(GC);B(x,g+k*.22,z,k,k*.55,k*(.8+rand()*.4),c,rand()*3,0,0,blob)
-if(rand()<.35)B(x+(rand()-.5)*.9,g+k*.15,z+(rand()-.5)*.9,k*.6,k*.4,k*.6,pick(GC),0,0,0,blob);n++}
+let k=.45+rand()*.55,c=pick(GC);B(x,g+k*.26,z,k,k*.7,k*(.8+rand()*.4),c,rand()*3,0,0,lump1)
+if(rand()<.45)B(x+(rand()-.5)*.9,g+k*.18,z+(rand()-.5)*.9,k*.6,k*.5,k*.6,pick(GC),rand()*3,0,0,lump1);n++}
 layer=L0;NETSTAT.tufts=n}
 initVehicles()
 // 道の下の地面を道より少し低くする（地面の三角形が道の上に突き出してギザギザに見えるのを防ぐ）
