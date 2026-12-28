@@ -826,8 +826,73 @@ if(Math.abs(dz)<.01&&Math.min(a[0],b[0])<8&&Math.max(a[0],b[0])>16){B(12,-.2,mz,
 for(let z of AV)road([STX[0],z],[STX.at(-1),z],z===AV[0]?3.6:3.2)
 for(let x of STX)road([x,AV[0]],[x,AV.at(-1)],x===STX[0]||x===STX.at(-1)?3.2:2.6)
 }
+// 街のビル：種類ごとに形・色・窓・屋上をかえる（f=表の向き）
+function cityBld(x,z,w,d,n,type,f=1){
+const FH=.62,H=.5+n*FH,ink=0x2b3438,gl=()=>rand()<.1?glow:pick(facadeGlass)
+startBlock(x,z,Math.hypot(w,d)*.5,H+1)
+B(x,.04,z,w+.34,.08,d+.34,0xc2bdb0)
+const roof=(top,ww,dd)=>{B(x,top+.06,z,ww+.04,.12,dd+.04,0x9c9a92);for(let k of [-1,1]){B(x+k*ww/2,top+.17,z,.05,.14,dd,0xd6d3ca);B(x,top+.17,z+k*dd/2,ww,.14,.05,0xd6d3ca)}
+let m=Math.floor(rand()*4);for(let i=0;i<m;i++)B(x+(rand()-.5)*ww*.6,top+.24,z+(rand()-.5)*dd*.6,.32,.22,.26,0xb9bcb8)
+if(rand()<.45)B(x-ww*.25,top+.42,z+dd*.2,.38,.5,.38,0x8f9aa0,0,0,0,disk)
+if(n>9&&rand()<.5)B(x+ww*.2,top+.9,z-dd*.2,.04,1.6,.04,0x666b6e)}
+if(type===0){// ガラスのオフィス
+let c=pick([0x4f7488,0x3f6a72,0x5c7f95,0x46606f,0x6b8d8f]),m=pick([0xcfd4d4,0x9aa5aa,0xe3e0d8])
+B(x,.38,z,w-.1,.76,d-.1,0x2d3d43);B(x,.8,z,w+.06,.08,d+.06,m)
+B(x,.84+(H-.84)/2,z,w,H-.84,d,c)
+for(let i=1;i<n;i++)B(x,.84+i*FH,z,w+.03,.05,d+.03,m)
+for(let t=-2;t<=2;t++){B(x+t*w/5,.84+(H-.84)/2,z,.05,H-.84,d+.04,m);B(x,.84+(H-.84)/2,z+t*d/5,w+.04,H-.84,.05,m)}
+for(let i=0;i<n;i++)if(rand()<.25)B(x+(rand()-.5)*w*.6,.84+i*FH+.3,z+f*(d/2+.02),w*.25,.36,.02,glow)
+if(n>=16){let cw=w*.7,cd=d*.7;B(x,H+.6,z,cw,1.2,cd,c);for(let k of [-1,1])B(x+k*cw/2,H+.6,z,.05,1.2,cd+.04,m);roof(H+1.2,cw,cd);if(rand()<.5)B(x,H+2.6,z,.06,2.4,.06,0xd23a2a)}else roof(H,w,d)}
+else if(type===1){// 横長窓のオフィス（コンクリート）
+let c=pick([0xd9d4c8,0xcfcabd,0xb9b4a8,0xe4e0d6,0xa9aaa2])
+B(x,H/2,z,w,H,d,c);B(x,.36,z+f*(d/2+.01),w*.9,.5,.04,0x33454b)
+for(let i=1;i<n;i++){let y=.5+i*FH;B(x,y,z,w+.03,.3,d+.03,gl())}
+roof(H,w,d)}
+else if(type===2){// マンション：表にベランダ、手すり、横はタイル
+let c=pick([0xf0ebdf,0xe7dccb,0xd8d0c2,0xeae6e0,0xc9b9a3]),rl=pick([0x8b969a,0xeeeeea,0x6c7378])
+B(x,H/2,z,w,H,d,c)
+for(let i=0;i<n;i++){let y=.5+i*FH
+B(x,y,z+f*(d/2+.01),w*.86,.34,.03,gl())
+if(i>0){B(x,y-.27,z+f*(d/2+.17),w*.96,.05,.34,c);B(x,y-.1,z+f*(d/2+.33),w*.96,.26,.03,rl)
+for(let k of [-1,1])B(x+k*w*.24,y,z+f*(d/2+.17),.04,.5,.32,c)}
+B(x+w*.5,y,z,.02,.26,d*.5,gl())}
+B(x,.3,z+f*(d/2+.02),.5,.55,.03,0x5f4a37)
+roof(H,w,d);if(rand()<.6)B(x+w*.3,H+.35,z-d*.25,.5,.4,.4,0xc7c9c4)}
+else if(type===3){// 雑居ビル：1階は店、たて看板、窓
+let c=pick([0xe9e3d3,0xd8cbb8,0xc8c4bd,0xb8a48c,0xd9d2cc,0x9fa7a6]),aw=pick([0xc8483a,0x2f7d5b,0xe0a53a,0x3a6aa5,0x8c4fa0,0xe07a3a])
+B(x,H/2,z,w,H,d,c)
+B(x,.32,z+f*(d/2+.01),w*.92,.5,.03,0x9fc6cf);B(x,.66,z+f*(d/2+.2),w,.06,.42,aw);B(x,.6,z+f*(d/2+.4),w,.14,.03,aw)
+for(let i=1;i<n;i++){let y=.5+i*FH;for(let t of [-1,1])B(x+t*w*.22,y,z+f*(d/2+.01),w*.3,.36,.03,gl())}
+let sx=x+w*.5-.08;B(sx,.9+(H-1)/2,z+f*(d/2+.12),.07,H-1.1,.22,pick([0xf4f1e6,0xd8453b,0x2c6fb0,0xf2c230]))
+for(let i=1;i<n;i++)B(sx+.04,.6+i*FH,z+f*(d/2+.12),.02,.2,.18,pick([0xd84a3a,0x3a7d5a,0x2c5ea8,0xe8b830]))
+roof(H,w,d)}
+else if(type===4){// ホテル：細長い窓の列と、上の帯
+let c=pick([0xece6da,0xd6d9dc,0xc9b8a4]),bd=pick([0x8c3a2c,0x24495e,0x3d5a3c])
+B(x,H/2,z,w,H,d,c)
+for(let i=1;i<n;i++){let y=.5+i*FH;for(let t=-2;t<=2;t++){B(x+t*w/5.2,y,z+f*(d/2+.01),w/8,.34,.03,gl());B(x+t*w/5.2,y,z-f*(d/2+.01),w/8,.34,.03,gl())}}
+B(x,H-.25,z,w+.06,.4,d+.06,bd);B(x,.4,z+f*(d/2+.25),w*.6,.08,.5,bd)
+roof(H,w,d)}
+else if(type===5){// 段々のビル：低い基壇の上に細いタワー
+let c=pick([0x6e8794,0x8a8a84,0xb7b0a2,0x55707c]),m=pick([0xdedbd2,0xaab3b6]),nb=Math.min(3,n-1),Hb=.5+nb*FH,tw=w*.68,td=d*.68
+B(x,Hb/2,z,w,Hb,d,m);for(let i=1;i<=nb;i++)B(x,.5+i*FH-.3,z,w+.03,.28,d+.03,gl())
+B(x,Hb+(H-Hb)/2,z,tw,H-Hb,td,c);for(let i=nb+1;i<n;i++)B(x,.5+i*FH,z,tw+.03,.05,td+.03,m)
+for(let k of [-1,1])B(x+k*tw/2,Hb+(H-Hb)/2,z,.06,H-Hb,td+.04,m)
+roof(H,tw,td);B(x,Hb+.06,z,w,.06,d,0x8fa36a)}
+else if(type===7){// 円筒のガラスタワー
+let c=pick([0x557a8e,0x4a6c78,0x6d8f9c]),m=0xd8dcdc,r=Math.min(w,d)
+B(x,.42,z,w,.84,d,0xd3cdbf);B(x,.42,z+f*(d/2+.01),w*.5,.6,.03,0x9fc6cf)
+B(x,.84+(H-.84)/2,z,r*.92,H-.84,r*.92,c,0,0,0,disk)
+for(let i=1;i<n;i++)B(x,.84+i*FH,z,r*.94,.05,r*.94,m,0,0,0,disk)
+for(let t=0;t<8;t++){let a=t/8*6.283;B(x+Math.cos(a)*r*.46,.84+(H-.84)/2,z+Math.sin(a)*r*.46,.05,H-.84,.05,m)}
+B(x,H+.1,z,r*.8,.2,r*.8,0xbdbdb5,0,0,0,disk);B(x,H+.5,z,r*.3,.6,r*.3,0x8f9493,0,0,0,disk)}
+else{// 低い店舗（スーパー・コンビニ・駐車場つき）
+let c=pick([0xf2efe6,0xe9e2d2,0xd5dbe0]),aw=pick([0x2f7d5b,0xd8453b,0x2c6fb0,0xe8a83a])
+let h=.5+Math.min(n,2)*FH;B(x,h/2,z-f*d*.15,w,h,d*.7,c);B(x,.35,z+f*(d*.2+.01),w*.9,.45,.03,0x9fc6cf);B(x,h-.12,z+f*(d*.2+.03),w+.02,.2,.05,aw)
+for(let k of [-1,1])B(x+k*w*.28,.12,z+f*(d*.38),.5,.18,.28,pick([0xd8d8d8,0x2c4a6e,0xb2392c,0xe7e0cf]))
+roof(h,w,d*.7)}
+block=null}
 // 高層ビル：ガラスの胴体に各階のスパンドレル（窓の帯）
-function tallBuilding(x,z,w,d,n,st){
+function tallBuilding(x,z,w,d,n,st){if(n>=6||st%3===0){let t=n<6?[3,6,2][st%3]:[0,0,5,1,4,7,5][st%7];return cityBld(x,z,w,d,Math.round(n*1.12),t,hash2(x,z)<.5?1:-1)}
 const FH=.72,top=.9+n*FH,pal=[[0x5d7a8c,0xd9dcdc],[0x3e5866,0xb9c2c6],[0x6f8a91,0xe6e1d6],[0x2f4450,0x9aa6ab],[0x8a7e70,0xd8cfbf],[0x4a6f7f,0xf0efe8],[0x7b8f86,0xcfd6cf]][st%7]
 startBlock(x,z,Math.hypot(w,d)*.5,top)
 B(x,.45,z,w,.9,d,0xd8d2c4);B(x,.42,z,w+.04,.56,d+.04,glass);B(x,.96,z,w+.34,.07,d+.34,pick([0x9a3b2e,0x2f6f5a,0x3a5f8f,0xc9a14a,0x555b60]))
@@ -1383,7 +1448,22 @@ for(let [a,b] of segs)if(b-a>=3)horiz?street((a+b)/2,fix,b-a+w,w):street(fix,(a+
 const cxm=(x0+x1)/2,czm=(z0+z1)/2
 for(let z of gz)run(z,x0,x1,true,Math.abs(z-czm)<bz*.6?2.1:1.5)
 for(let x of gx)run(x,z0,z1,false,1.5)
-for(let i=0;i<gx.length-1;i++)for(let j=0;j<gz.length-1;j++){let ax=gx[i]+1.75,bxx=gx[i+1]-1.75
+if(o.dense)for(let i=0;i<gx.length-1;i++)for(let j=0;j<gz.length-1;j++){
+let ax=gx[i]+1.15,bxx=gx[i+1]-1.15,za=gz[j]+1.2,zb=gz[j+1]-1.2,dd=(zb-za)/2-.08
+for(let [zz,f] of [[za+dd/2,-1],[zb-dd/2,1]]){let x=ax
+while(x<bxx-1.4){let w=Math.min(bxx-x,1.7+rand()*1.9);if(bxx-x-w<1.5)w=bxx-x;let cx=x+w/2;x+=w+.16
+if(!ok(cx,zz,.5)||!free(cx,zz,.45))continue
+if(rand()>o.dense){placeRot=f>0?0:pi;home(cx,zz,2);n.home++;continue}
+if(rand()<.05){B(cx,.05,zz,w-.1,.1,dd-.1,0x7ea35a);tree(cx,zz,.55,'b');continue}
+let dS=Math.hypot(cx-SX,zz-SZ),fl=Math.max(2,Math.round(Math.max(2.5,15-dS*.085)*(.55+rand()*.75))),r=rand()
+let type=fl>=9?[0,1,5,4,0,3][Math.floor(r*6)]:fl>=5?[1,2,3,4,2,0][Math.floor(r*6)]:[2,3,6,3,2,1][Math.floor(r*6)]
+markBld(cx,zz,Math.max(w,dd)/2);let pl=[cx,zz,Math.max(w,dd)/2];PLACES.push(pl);lastBlock=null
+cityBld(cx,zz,w-.12,dd-.12,fl,type,f);BUILDS.push({x:cx,z:zz,r:pl[2],b:lastBlock,pl});n.office++}}}
+if(o.dense){for(let zz=z0+1.5;zz<=z1-1.5;zz+=2.9)for(let xx=x0+1.5;xx<=x1-1.5;xx+=2.9){let cx=xx+(hash2(xx,zz)-.5)*.6,cz=zz+(hash2(zz,xx)-.5)*.6
+let sz=2.3;if(!ok(cx,cz,.2))continue;if(!free(cx,cz,1.1)){if(!free(cx,cz,.75))continue;sz=1.5}let nr=false;for(let r=1;r<=7&&!nr;r++)for(let k of [[r,0],[-r,0],[0,r],[0,-r]]){let q=fIdx(cx+k[0]*1.3,cz+k[1]*1.3);if(q>=0&&ROADR[q]===1){nr=true;break}}if(!nr)continue
+let fl=1+Math.floor(rand()*(sz>2?4:3)),type=[6,3,2,6,1,0][Math.floor(rand()*6)];markBld(cx,cz,sz/2+.1);let pl=[cx,cz,sz/2+.1];PLACES.push(pl);lastBlock=null
+cityBld(cx,cz,sz,sz,fl,type,hash2(cx,cz)<.5?1:-1);BUILDS.push({x:cx,z:cz,r:pl[2],b:lastBlock,pl});n.office++}}
+else for(let i=0;i<gx.length-1;i++)for(let j=0;j<gz.length-1;j++){let ax=gx[i]+1.75,bxx=gx[i+1]-1.75
 for(let [zz,f,rot] of [[gz[j]+1.95,-1,pi],[gz[j+1]-1.95,1,0]]){for(let x=ax+1.05;x<=bxx-1.05+.01;x+=2.35){
 if(!ok(x,zz,.9)||!free(x,zz,.65))continue
 if(hash2(x*1.7+3,zz*2.3)>dens){if(hash2(x,zz*5)<.5)tree(x,zz,.7+hash2(zz,x)*.4);continue}
@@ -1421,7 +1501,7 @@ layer=0
 {const sh=[SHIN_W-2,500,SZ-5.5,SZ+5.5],cy=[CITY[0]-2,CITY[1]+2,CITY[2]-2,CITY[3]+2],ex=[sh,cy],T={}
 const ring=[]
 // まん中（新幹線駅の街）から外へ：ビル→マンション→家の多い町→まばらな家
-const L=[[22,{p:.97,apt:.6,fl:4,shops:6}],[22,{p:.93,apt:.38,fl:2,shops:4}],[20,{p:.8,apt:.14,fl:2}],[20,{p:.6}],[18,{p:.38}]]
+const L=[[22,{dense:.97}],[22,{dense:.8}],[20,{p:.8,apt:.14,fl:2}],[20,{p:.6}],[18,{p:.38}]]
 let r0=3;L.forEach(([w,o],k)=>{let r1=r0+w,[x0,x1,z0,z1]=CITY
 for(let [nm,R] of [['n',[x0-r1,x1+r1,z0-r1,z0-r0]],['s',[x0-r1,x1+r1,z1+r0,z1+r1]],['w',[x0-r1,x0-r0,z0-r0,z1+r0]],['e',[x1+r0,x1+r1,z0-r0,z1+r0]]]){
 R[2]=Math.max(R[2],-322);if(R[3]-R[2]<8||R[1]-R[0]<8)continue;ring.push([nm+(k+1),R,{...o,maxH:4.5}])}
