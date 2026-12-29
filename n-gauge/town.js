@@ -583,10 +583,16 @@ let fork=Math.min(...[0,...starts.slice(1)].map(q=>Math.abs(signed(s-q))))<6
 B(p.x,h+.04,p.z,step+.026,.18,1.14,[BALM,pick([0x817d74,0x948e85,0x807b71])],a,gr)
 B(p.x,h+.145,p.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,3)*3)],a,gr)
 for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
+if(!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
+// 閉そく信号機（フード・灯・背板・番号札）と、速度制限・勾配の標識
+if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);for(let t=0;t<3;t++){let y=h+1.94-t*.15;B(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045,.1,.02,.1,t===2?0x4cff8a:0x2a2e30,a,pi/2,0,disk);B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
+if(i%420===90){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.35,q.z,.03,.7,.03,0x3a3d3e);B(q.x,h+.72,q.z,.02,.16,.22,0xf2f0ea,a);B(q.x,h+.72,q.z,.015,.18,.24,0x2b2f31,a)}
+if(i%420===300){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.22,q.z,.03,.44,.03,0xf2f0ea);B(q.x,h+.44,q.z,.3,.05,.03,0xf2f0ea,a,0,.1);B(q.x,h+.44,q.z,.3,.05,.03,0x2b2f31,a,0,-.1)}
+}
 // 地平の線路わき（近くで見るときだけ）：ケーブルのトラフ、線路わきの草、キロポスト
-if(!(h>.005||p.z>20)&&!cross&&!fork&&!city&&!tunnel){DETL=true;let q=p.clone().addScaledVector(n,-.92);B(q.x,h+.03,q.z,step+.02,.09,.16,0xa9a59a,a,gr);B(q.x,h+.08,q.z,step+.02,.012,.17,0x8f8b80,a,gr)
+if(Math.abs(p.y-.26-groundAt(p.x,p.z))<.2&&!cross&&!fork&&!city&&!tunnel&&!under){DETL=true;let q=p.clone().addScaledVector(n,-.92);B(q.x,h+.03,q.z,step+.02,.09,.16,0xa9a59a,a,gr);B(q.x,h+.08,q.z,step+.02,.012,.17,0x8f8b80,a,gr)
 let hw=hash2(i,11);if(hw<.45){let sd=hw<.22?1:-1,w=p.clone().addScaledVector(n,sd*(.7+hash2(i,13)*.25));B(w.x,h+.02,w.z,.18+hash2(i,17)*.2,.1,.14,[0x5a7a3a,0x6f8a42,0x8a8a4a][Math.floor(hash2(i,19)*3)],a,0,0,lump1)}
-if(i%40===5){let k2=p.clone().addScaledVector(n,1.05);B(k2.x,h+.12,k2.z,.06,.24,.06,0xf2f0ea,a);B(k2.x,h+.25,k2.z,.065,.03,.065,0x2b2f31,a)}DETL=false}
+if(i%40===5){let k2=p.clone().addScaledVector(n,-1.18);B(k2.x,h+.12,k2.z,.06,.24,.06,0xf2f0ea,a);B(k2.x,h+.25,k2.z,.065,.03,.065,0x2b2f31,a)}DETL=false}
 if(h>.005||p.z>20){
 B(p.x,h-.19,p.z,step+.054,.42,1.77,0x91918c,a,gr)
 if(!fork)for(let k of [-.83,.83]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.11,q.z,step+.046,.26,.093,0xb2b3ac,a,gr)}
@@ -839,9 +845,12 @@ for(let k of [-1,1]){
 B(-21,.29,17.36+k*.91,16.1,.18,.08,0xc8c9bb)
 for(let j=0;j<12;j++)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
 }
-for(let j=0;j<6;j++){let X=-18.7-j*1.84;if(j===2||j===3)continue;B(X,.08,15.05,1.68,.23,2.71,asphalt);B(X+.79,.206,15.05,.038,.025,2.47,white)
-if(j%2){B(X,.4,15,.5,.32,1.05,pick([0xf4f4e9,0x205075,0x9e5348]));B(X,.64,15,.44,.2,.6,glass)}}
-B(-29,.08,15.7,2.64,.22,5.1,asphalt)
+for(let j=0;j<6;j++){if(j===2||j===3)continue;if(j%2)pick([0])}
+// 踏切の両わき：線路の柵と植え込み、電柱（以前の舗装の板はやめる）
+{const r=lrng(-23.5,15.4);for(let [a,b] of [[-30.2,-25.3],[-21.7,-12.6]]){for(let x=a;x<=b;x+=.9){B(x,.32,15.55,.04,.48,.04,0x8e918f);if(x+.9<=b)for(let y of [.2,.46])B(x+.45,y,15.55,.9,.025,.025,0x9fa29a)}
+for(let x=a+.3;x<b;x+=.55)if(r()<.8)B(x+(r()-.5)*.2,.1+r()*.05,16+r()*.2,.4+r()*.25,.3+r()*.2,.38,[fMat,[0x5f8a3e,0x6e9644,0x557d38][Math.floor(r()*3)]],r()*6,0,0,lump1)}
+for(let x of [-29.6,-14.5]){B(x,1.5,16.2,.09,3,.09,0x8a8b84);B(x,2.85,16.2,.06,.06,.7,0x5a5c58);for(let t of [-.25,0,.25])B(x,2.9,16.2+t,.05,.06,.05,0xe8e6de)}}
+B(-29,.08,15.7,2.64,.22,5.1,asphalt);for(let i=0;i<4;i++)B(-30.3+i*.86,.196,15.4,.035,.012,1.2,white)
 for(let i=0;i<10;i++)if(Math.abs(i*1.73-CZ)>2)B(CX,.23,i*1.73,.044,.012,.84,white)
 for(let k of [-1,1]){
 for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,18]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
@@ -907,8 +916,11 @@ for(let i=0;i<n-1;i++){let j=i+1
 if(!stripHigh(pts[i],pts[j])&&!(i>0&&stripHigh(pts[i-1],pts[i]))&&!(j<n-1&&stripHigh(pts[j],pts[j+1]))&&!(i>1&&stripHigh(pts[i-2],pts[i-1]))&&!(j<n-2&&stripHigh(pts[j+1],pts[j+2]))){let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)DASH.push([pts[i][0],pts[i][1],pts[j][0],pts[j][1]]);acc+=L;continue}
 stripQuad(off(i,w/2,.04),off(i,-w/2,.04),off(j,w/2,.04),off(j,-w/2,.04),ROAD_C)
 for(let k of [-1,1]){stripQuad(off(i,k*w/2,.04),off(i,k*w/2,-.14),off(j,k*w/2,.04),off(j,k*w/2,-.14),ROAD_C)
-let e=k*(w/2-.12);stripQuad(off(i,e+.0225,.05),off(i,e-.0225,.05),off(j,e+.0225,.05),off(j,e-.0225,.05),white)}
-let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)stripQuad(off(i,.03,.052),off(i,-.03,.052),off(j,.03,.052),off(j,-.03,.052),white);acc+=L}}
+let e=k*(w/2-.12);stripQuad(off(i,e+.0225,.05),off(i,e-.0225,.05),off(j,e+.0225,.05),off(j,e-.0225,.05),white)
+// 側溝（コンクリートのふち）
+let gq=k*(w/2-.05);stripQuad(off(i,gq+.045,.046),off(i,gq-.045,.046),off(j,gq+.045,.046),off(j,gq-.045,.046),0x6a6d6a)}
+let L=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(Math.floor(acc/1.3)%2===1)stripQuad(off(i,.03,.052),off(i,-.03,.052),off(j,.03,.052),off(j,-.03,.052),white)
+acc+=L}}
 const POLES=[]
 function ribbon(pts,w,rails){
 roadStrip(pts,w)
@@ -2029,11 +2041,17 @@ for(let i=0;i<26;i++){let x=-58+r()*24,z=19+r()*4.4;pine(x,z,.85+r()*.4)}
 for(let i=0;i<6;i++)pine(-11.5+i*3.4+(r()-.5),23.35,.7+r()*.2)
 markB(-60,-33,18.5,23.6)
 // 小さな公園：土の広場・ブランコ・すべり台・砂場・水飲み・ベンチ・木
-B(-3.5,G+.005,21.1,13.4,.03,4.3,0xc2ae8a);for(let [cx,cz,w,d] of [[-3.5,18.93,13.5,.08],[-3.5,23.27,13.5,.08],[-10.24,21.1,.08,4.4],[3.24,21.1,.08,4.4]])B(cx,G+.03,cz,w,.07,d,0xc9c6bc);DETL=true;for(let i=0;i<60;i++)B(-10+r()*13,G+.025,19.1+r()*4,.06+r()*.1,.01,.06+r()*.1,[0xb8a47e,0xd6c39e,0xa99670][Math.floor(r()*3)],r()*3);DETL=false
+B(-3.5,G+.005,21.1,13.4,.03,4.3,0xc2ae8a);for(let [cx,cz,w,d] of [[-3.5,18.93,13.5,.08],[-3.5,23.27,13.5,.08],[-10.24,21.1,.08,4.4],[3.24,21.1,.08,4.4]])B(cx,G+.03,cz,w,.07,d,0xc9c6bc);DETL=true;for(let i=0;i<60;i++)B(-10+r()*13,G+.025,19.1+r()*4,.06+r()*.1,.01,.06+r()*.1,[0xb8a47e,0xd6c39e,0xa99670][Math.floor(r()*3)],r()*3,0,0,disk);DETL=false
 {let x=-7.6,z=20.6;for(let sd of [-.8,.8])for(let k of [-1,1])B(x+sd,G+.38,z+k*.22,.05,.8,.05,0xd04a3a,0,0,k*.28);B(x,G+.76,z,1.75,.06,.06,0xd04a3a);for(let sd of [-.4,.4]){for(let k of [-.08,.08])B(x+sd+k,G+.47,z,.012,.56,.012,0x8e918f);B(x+sd,G+.18,z,.24,.03,.1,0x2f6f9f)}}
 {let x=-3.6,z=20.2;for(let i of [-.2,.2])for(let j of [-.2,.2])B(x+i,G+.3,z+j,.05,.6,.05,0x2f6f9f);B(x,G+.6,z,.5,.04,.5,0xe0b23a);B(x,G+.82,z,.48,.03,.48,0xc8402f);for(let k=0;k<4;k++)B(x-.33,G+.1+k*.14,z,.05,.03,.4,0x2f6f9f)
 B(x+.78,G+.34,z,1.1,.04,.4,0xe0b23a,0,-.5);for(let sd of [-.2,.2])B(x+.78,G+.39,z+sd,1.1,.06,.03,0xe0b23a,0,-.5)}
 {let x=.8,z=21.9;for(let [dx,dz,w,d] of [[0,-.7,1.5,.1],[0,.7,1.5,.1],[-.7,0,.1,1.5],[.7,0,.1,1.5]])B(x+dx,G+.06,z+dz,w,.1,d,0x8a6a4a);B(x,G+.03,z,1.3,.04,1.3,0xe6d6a8)}
+// 広場のすみは芝、遊具のまわりはすり減った土、入口からの踏み跡、縁の植え込みと花壇
+for(let [cx,cz,w,d] of [[-9.2,19.6,1.9,1.2],[2.3,22.6,1.8,1.2],[-5.6,22.75,3.2,.9],[-1.2,19.5,2.2,.9]])B(cx,G+.022,cz,w,.012,d,[fMat,0x7fa055]);DETL=true
+for(let [px,pz,w,d] of [[-7.6,20.6,2.6,1.3],[-3.2,20.3,2.2,1.6]]){B(px,G+.022,pz,w,.008,d,0xb39c76,0,0,0,disk);B(px,G+.025,pz,w*.6,.008,d*.6,0xa8906a,0,0,0,disk)}
+B(-3.2,G+.023,21.75,.45,.008,3.1,0xb6a07a,.17)
+for(let x=-10;x<3.2;x+=.45){if(Math.abs(x+3.2)<.7)continue;B(x,G+.13,23.5,.42,.22,.32,[fMat,[0x4f8a3a,0x5f9a40][Math.floor(r()*2)]],r()*6,0,0,lump1)}
+for(let i=0;i<14;i++)B(-9.6+r()*.9,G+.08,22.4+r()*.6,.08,.08,.08,[0xe04a5a,0xf0d040,0xf4f2ea,0xd070c0][Math.floor(r()*4)],0,0,0,ball);DETL=false
 B(2.6,G+.2,19.7,.12,.4,.12,0xb8b5ac);B(2.6,G+.41,19.7,.2,.04,.2,0xb8b5ac)
 for(let [bx,bz,ry] of [[-10,22.6,0],[-1,22.9,0]]){B(bx,.15,bz,.72,.04,.22,wood,ry);B(bx,.29,bz+.11,.72,.16,.03,wood,ry);for(let sd of [-.3,.3])B(bx+sd,.07,bz,.04,.14,.22,iron)}
 for(let [tx,tz,k] of [[-10.2,19.4,1],[3.6,22.6,.9],[-5.4,23,.8]]){B(tx,G+.45*k,tz,.13*k,.9*k,.13*k,0x5e4a36);for(let t=0;t<3;t++){let a=r()*6.28;B(tx+Math.cos(a)*.28*k,G+(1.05+t*.18)*k,tz+Math.sin(a)*.28*k,(1-t*.2)*k,.8*k,(1-t*.2)*k,[fMat,[0x5a9a3c,0x67a540,0x4f8d3a][t]],r()*6,0,0,lump1)}}
@@ -2080,7 +2098,14 @@ if(!free(x-H,x+H,z-H,z+H))continue
 // 2.2以内に道があり、その向きに玄関を向ける
 let best=null;for(let [dx,dz,r] of [[0,1,0],[0,-1,pi],[1,0,-pi/2],[-1,0,pi/2]])for(let t=1.4;t<=6.6;t+=.4)if(roadAt(x+dx*t,z+dz*t)){if(!best||t<best[0])best=[t,r];break}
 if(!best)continue
-placeRot=best[1];home(x,z,hash2(x,z*3)<.65?2:1)
+placeRot=best[1]+(hash2(x*5,z*7)-.5)*.14
+// ところどころ家のかわりに家庭菜園・月極駐車場・空き地（同じ家がずらりと並ばないように）
+let vk=hash2(x*7+1,z*11+3);if(vk<.11&&z>-25){let r=lrng(x,z),g=groundAt(x,z)
+if(vk<.045){B(x,g+.02,z,2.1,.05,2.1,0x7a5f44,placeRot);for(let t=-.8;t<=.81;t+=.32){let c=Math.cos(placeRot),sn=Math.sin(placeRot);B(x+c*t,g+.08,z-sn*t,.16,.08+r()*.08,1.8,[fMat,[0x5f9a3c,0x7aa844,0x4f8a34][Math.floor(r()*3)]],placeRot,0,0,lump1)}
+for(let k of [-1,1])B(x+k*1.05,g+.18,z,.03,.36,2.1,0x8a6a4a,placeRot)}
+else if(vk<.08){B(x,g+.02,z,2.2,.04,2.2,0x9a978e,placeRot);let c=CAR_COLS[Math.floor(r()*CAR_COLS.length)];B(x,g+.17,z,.46,.2,.86,c,placeRot);B(x,g+.33,z+.05,.42,.16,.48,0x2b3438,placeRot)}
+else{for(let i=0;i<10;i++)B(x+(r()-.5)*2,g+.06,z+(r()-.5)*2,.3+r()*.3,.15+r()*.15,.3+r()*.3,[fMat,[0x8a9a4a,0x9aa058,0x7a8a42][Math.floor(r()*3)]],r()*6,0,0,lump1);B(x+.6,g+.3,z-.6,.04,.6,.04,0x8a6a4a);B(x+.6,g+.52,z-.6,.4,.26,.03,0xf2f0ea)}}
+else home(x,z,hash2(x,z*3)<.65?2:1)
 mark(occ,x-H,x+H,z-H,z+H);placed.push([x,z]);built++}
 // 中央ビル駅と新中央のあいだはビルで埋める
 {let tb=0;for(let [x,z] of cand){if(tb>=110)break;if(!(x>-20&&x<62&&z<-26&&z>-42.5))continue;let W=1.6+hash2(x*3,z)*.6
@@ -2441,9 +2466,15 @@ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttr
 const rm=new T.MeshStandardMaterial({color:ROAD_C,roughness:.92,metalness:0})
 rm.onBeforeCompile=sh=>{sh.vertexShader='attribute float ed;varying float vEd;varying vec3 vRW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvEd=ed;vRW=(modelMatrix*vec4(transformed,1.)).xyz;')
 sh.fragmentShader='varying float vEd;varying vec3 vRW;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{float ln=smoothstep(.07,.1,vEd)*(1.-smoothstep(.17,.2,vEd));float curb=1.-smoothstep(0.,.05,vEd);float gr=rh(floor(vRW.xz*9.));
-vec3 c=diffuseColor.rgb*(.94+.1*gr);c=mix(c,c*.78,curb);diffuseColor.rgb=mix(c,vec3(.93,.93,.9),ln*.92);}`)}
+{float ln=smoothstep(.08,.1,vEd)*(1.-smoothstep(.14,.16,vEd));float curb=1.-smoothstep(0.,.05,vEd);float gr=rh(floor(vRW.xz*9.));
+vec3 c=diffuseColor.rgb*(.94+.1*gr);vec3 gut=vec3(.52,.52,.5)*(.92+.12*gr);float gt=step(.82,fract((vRW.x+vRW.z)*.31))*step(.5,fract((vRW.x-vRW.z)*14.));gut=mix(gut,vec3(.2,.21,.21),gt*.85);c=mix(c,gut,curb);diffuseColor.rgb=mix(c,vec3(.93,.93,.9),ln*.92);}`)}
 const rmesh=new T.Mesh(g,rm);rmesh.receiveShadow=true;rmesh.userData.masks=[];scene.add(rmesh);NETSTAT.roadTris=tris
+// 道の細部（近くで見るときだけ）：マンホール、交差点の角のカーブミラー
+{DETL=true;let nm=0,nmi=0;const Fat=(u,v)=>{let a=Math.round(u*SC),b=Math.round(v*SC);return a<0||b<0||a>=W2||b>=H2?-9:F[b*W2+a]}
+for(let [q,[u,v]] of SP){let h=hash2(q,77);if(nbc(q)===2&&!J[q]&&h<.045&&DT[q]>1.6){let x=FX0+u,z=FZ0+v,y=bil(HY,u,v)+.012,o=(hash2(q,5)-.5)*.6;B(x+o,y,z+o*.3,.22,.006,.22,0x3e4244,0,0,0,disk);B(x+o,y+.002,z+o*.3,.13,.006,.13,0x505557,0,0,0,disk);nm++}
+if(nbc(q)>=3&&h<.2){for(let [du,dv] of [[1,1],[-1,1],[1,-1],[-1,-1]]){let a=u+du*1.9,b=v+dv*1.9;if(Fat(a,b)>-.15||Fat(a-du*.5,b)>-.1||Fat(a,b-dv*.5)>-.1)continue;let x=FX0+a,z=FZ0+b,gy=groundAt(x,z),fq=fIdx(Math.round(x),Math.round(z));if(fq<0||BLD[fq]||Math.abs(gy-bil(HY,u,v))>.3)continue
+let ry=Math.atan2(-du,-dv);B(x,gy+.5,z,.035,1,.035,0xe07a2a);B(x,gy+1.03,z,.21,.04,.21,0xe07a2a,ry,0,pi/2,disk);B(x+Math.sin(ry)*.012,gy+1.03,z+Math.cos(ry)*.012,.17,.04,.17,0xdfe6ea,ry,0,pi/2,disk);nmi++;break}}}
+DETL=false;NETSTAT.manholes=nm;NETSTAT.mirrors=nmi}
 // センターライン：交差点の中、道でない所、線路の近くには引かない
 const J0=new Uint8Array(FN2);for(let j=3;j<FH-3;j++)for(let i=3;i<FW-3;i++){let q=j*FW+i;if(O[q]<TH)continue;let tr=0,prev=null,first=null;for(let k=0;k<20;k++){let an=k/20*6.2832,v=bil(O,i+Math.cos(an)*2.8,j+Math.sin(an)*2.8)>TH;if(prev!==null&&v!==prev)tr++;if(first===null)first=v;prev=v}if(prev!==first)tr++;if(tr>=6)J0[q]=1}
 const near=(x,z,r)=>{for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&J[q])return true}return false}
