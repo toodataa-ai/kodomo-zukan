@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 06</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 07</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -55,6 +55,7 @@ body.ring #lens,body.map #lens{display:none}
 @media(max-width:680px){#lens{top:128px;left:7px;padding:8px;font-size:11px}#note{top:169px}}
 @media(max-height:520px){#lens{top:117px;left:7px}}
 </style><button id="lens" aria-pressed="true">模型レンズ　入</button>
+<style>#shopfront{position:fixed;right:14px;top:max(145px,calc(env(safe-area-inset-top) + 137px));background:#ffda64;color:#222e38;font-size:13px;padding:10px 14px}body.map #shopfront,body.ring #shopfront{display:none}@media(max-width:680px){#shopfront{right:8px;top:130px}}@media(max-height:520px){#shopfront{top:119px}}</style><button id="shopfront">ビル全景</button>
 <button id="openloop">山手線を一周 ↗</button>
 <div id="ring" hidden>
 <section><button id="back">← 秋葉原</button><b>山手線 一周マップ</b><button id="reverse">内回り ⇄</button></section>
@@ -229,6 +230,13 @@ function shade(cam,night){
    let edge=(u*u+v*v)*.13
    let l=(1-(night?.19:.385)*occ)*(1-ao-edge+n*(Y<.16?.088:.03))
    let c=pixels[i],r=c&255,g=c>>8&255,b=c>>16&255
+   if(Y>.045&&Y<1.03&&X<-7.97&&X>-34.44&&Z>3.91&&Z<8.71){
+    let local=X>-10?Z-4:X>-20?Z-6:X>-27?Z-6.44:X>-29.25?Z-5.88:Z-5.18
+    if(local>-.14&&local<2.35){
+     l=(1-ao*.92+Math.cos(local*8.9)*.048+n*.024)*(night?1.77:1.15)
+     if(Y>.887&&Y<.96&&r>75&&g>71&&b<r*.91){r=255;g=247;b=205;l=1.2}
+    }
+   }
    if(b>r*1.19&&r<99&&g>r*1.1&&Y>.25){
     let ref=(.5+.5*Math.sin((X+Z)*.64+Y*.4))*22
     r+=ref*.62;g+=ref*.82;b+=ref
@@ -334,6 +342,14 @@ function paintMaterial(geo,style){
  let amount=style==='road'?.27:style==='stone'?.15:style==='window'?.025:.065
  m.customProgramCacheKey=()=>style
  m.onBeforeCompile=shader=>{
+ if(!geo)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+ #include <emissivemap_fragment>
+ vec3 shopP=grainPosition;
+ if(shopP.y>.04 && shopP.y<1.01 && shopP.x< -7.97 && shopP.x> -34.44 && shopP.z>3.91 && shopP.z<8.71){
+ float dShop=shopP.z-(shopP.x> -10.0 ? 4.0 : shopP.x> -20.0 ? 6.0 : shopP.x> -27.0 ? 6.44 : shopP.x> -29.25 ? 5.88 : 5.18);
+ if(dShop>-.14 && dShop<2.35)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.58,.52,.43)*(.9+.09*cos(dShop*8.9));
+ }
+ `)
  shader.vertexShader='varying vec3 grainPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
  vec4 grainModel=vec4(transformed,1.);
  #ifdef USE_INSTANCING
@@ -422,7 +438,7 @@ function frontage(id,h){
   F(u,y,d-.034,W+.031,H+.034,.06,dark)
   label(X(u,d+.003),y,Y(u,d+.003),W,H,title,color,a)
  }
- F(0,h/2,.021,w,h,.065,wall)
+ F(0,(h+1)/2,.021,w,h-1,.065,wall)
  const N=Math.round((h-1.35)/1.02),pitch=(h-1.35)/N,bays=Math.max(1,Math.round(w/(id===217?.48:.69)))
  for(let j=0;j<N;j++){
   let y=1.35+pitch*(j+.5)
@@ -436,27 +452,187 @@ function frontage(id,h){
   F(0,y-.41,.098,w,.073,.116,id===0?0x986249:metal)
   for(let i of [-1,1])F(i*(w/2-.039),y,.099,.078,pitch,.11,id===224?cream:wall)
  }
- // Shop windows, transom, door pull and display shelves
- F(0,.54,.099,w,.99,.081,dark)
- let door=Math.min(.49,w*.55)
- F((w-door)/2-.035,.51,.16,door,.87,.056,glass)
- for(let t of [-1,1])F(w/2-door/2-.035+t*door*.44,.51,.206,.022,.87,.03,metal)
- F(w/2-door+.058,.49,.23,.019,.29,.04,cream)
- const m=w-door-.1
- for(let i=0;i<Math.floor(m/.38);i++){
-  let u=-w/2+.23+i*.38
-  F(u,.49,.16,.36,.79,.045,id===0?0x754334:0x374b57)
-  for(let j=0;j<3;j++){
-   F(u,.154+j*.212,.214,.365,.029,.14,cream)
-   for(let k=0;k<3;k++){
-    let H=.08+.026*((k+i+j)%4)
-    F(u+(k-1)*.112,.169+j*.212+H*.5,.206,.098,H,.085,[accent,cream,0xbc5340,0x407c97,light][(k+j*3+i)%5])
+ // Ground floor is open to the street. The rear partition closes the modelled shop.
+ const depth=id===184?1.55:id===0?1.87:id===217?2.35:2.21
+ const wood=id===0?0x986039:0xb28c62, lamp=0xfff8d0
+ const tint=id===224?0x29233a:id===0?0x79543f:0xe3dbbe
+ const half=w/2
+ F(0,.041,-depth/2+.036,w,.048,depth+.19,id===224?0x464259:0xcab997)
+ F(0,.525,-depth,w,.95,.09,tint)
+ F(0,.994,-depth/2,w,.047,depth+.18,0xc2bdae)
+ for(let k of [-1,1]){
+  F(k*(half-.04),.521,-depth/2,.082,.975,depth+.1,tint)
+  F(k*(half-.05),.524,.079,.109,1.027,.184,id===0?wood:dark)
+  F(k*(half-.075),.51,.177,.026,.929,.03,metal)
+ }
+ for(let i=0;i<depth/.285;i++)F(0,.065,-i*.285,w,.004,.006,0x928574)
+ for(let x=-half+.2;x<half;x+=.31)F(x,.065,-depth*.5,.005,.005,depth,0x9b8e80)
+ for(let j=0;j<3;j++){
+  let d=-(j+.3)*depth/3
+  F(0,.945,d,w*.84,.062,.127,dark)
+  F(0,.915,d,w*.817,.035,.106,lamp)
+  F(0,.937,d+.062,w*.81,.033,.018,lamp)
+ }
+ const palette=[0xc75642,0x297b87,0xf8edd2,0x4477b4,0xefa633,0x543e55,0x94af74]
+ function stock(u,d,width,levels,salt){
+  F(u,.417,d,width,.697,.047,0x3b3a39)
+  let cols=Math.max(2,Math.floor(width/(id===186?.149:.099))),unit=(width-.026)/cols
+  for(let j=0;j<levels;j++){
+   let v=.129+j*.58/levels
+   F(u,v,d+.084,width,.021,.176,wood)
+   F(u,v,d+.176,width,.019,.012,cream)
+   for(let i=0;i<cols;i++){
+    let x=u-width*.5+.013+(i+.5)*unit,H=(.66+((i*13+j*7)%4)*.064)*.58/levels
+    let C=palette[(salt+j*4+i*3)%7]
+    F(x,v+H/2+.011,d+.089,unit*.924,H,.097,id===186?dark:C)
+    if(id===186){
+     F(x,v+H*.55,d+.141,.067,.076,.036,metal)
+     F(x,v+H*.55,d+.165,.054,.061,.02,0x15202a)
+    }else if(i%3!==2)F(x,v+H*.63,d+.141,unit*.65,.021,.009,cream)
    }
   }
-  F(u,.87,.21,.335,.028,.072,light)
  }
+ function counter(u,d,W){
+  F(u,.181,d,W,.232,.238,wood)
+  F(u,.182,d+.119,W*.92,.18,.02,dark)
+  F(u,.306,d,W+.032,.026,.296,cream)
+  F(u+.09,.366,d,.104,.084,.045,dark)
+  F(u+.09,.367,d+.026,.089,.053,.011,0x77b3ba)
+ }
+ function clerk(u,d){
+  F(u,.318,d,.147,.205,.104,id===0?cream:accent)
+  F(u,.465,d,.101,.109,.099,0xf1be91)
+  F(u,.523,d,.115,.046,.113,0x332c28)
+  for(let k of [-1,1])F(u+.075*k,.302,d+.069,.044,.051,.155,0xf0b58d)
+ }
+ function miniatureTrain(x,y,d,W,stripe){
+  F(x,y,d,W,.096,.079,0xececea)
+  F(x,y+.049,d,W*.99,.018,.075,metal)
+  F(x,y-.022,d+.042,W,.014,.009,stripe)
+  for(let i=-3;i<=3;i++)F(x+i*W*.133,y+.014,d+.043,W*.104,.033,.01,0x1e3444)
+  for(let k of [-1,1])F(x+k*W*.33,y-.053,d,.067,.021,.051,dark)
+ }
+ if(id===0){
+  F(0,.49,-1.76,1.4,.65,.068,0x3c2b25)
+  sign(0,.678,-1.706,.72,.195,'COFFEE','#3d5947')
+  for(let k=-4;k<=4;k++){
+   F(k*.135,.462,-1.66,.081,.121,.089,k%2?cream:0xc7783d)
+   F(k*.135,.526,-1.66,.086,.022,.093,metal)
+  }
+  F(0,.391,-1.645,1.4,.028,.21,wood)
+  counter(-.155,-1.035,1.14);clerk(-.237,-1.318)
+  for(let k=-1;k<=1;k++){
+   let u=k*.409
+   F(u,.137,-.414,.035,.163,.035,dark)
+   F(u,.225,-.414,.182,.036,.166,0xb46c47)
+   F(u,.83,-.55,.015,.246,.015,dark)
+   F(u,.704,-.55,.151,.072,.144,0xd2a15f)
+   F(u,.661,-.55,.113,.034,.109,lamp)
+  }
+ }else if(id===224){
+  for(let i=0;i<7;i++){
+   let u=(i-3)*.455,d=i%2?-.62:-1.36
+   F(u,.375,d,.394,.608,.309,i%2?0x842456:0x236494)
+   F(u,.496,d+.159,.346,.258,.022,0x1a1638)
+   for(let j=0;j<4;j++)F(u-.11+j*.066,.439+j*.03,d+.176,.047,.057,.015,palette[j+i>6?1:j+i])
+   F(u,.343,d+.214,.397,.056,.184,dark)
+   F(u-.11,.402,d+.226,.03,.067,.029,0xf62945)
+   for(let j=0;j<3;j++)F(u+j*.045,.386,d+.246,.031,.025,.027,j%2?light:accent)
+   F(u,.678,d+.159,.36,.063,.026,i%2?0xfe87a3:0x5dddec)
+   F(u,.14,d+.49,.142,.148,.147,dark)
+   F(u,.218,d+.49,.19,.039,.173,accent)
+  }
+  sign(0,.802,-1.94,1.12,.209,'PLAY  /  100円','#622365')
+ }else if(id===57){
+  stock(0,-2.11,1.327,4,3)
+  sign(0,.841,-1.97,.884,.186,'鉄道模型','#1a465d')
+  for(let j=0;j<3;j++){
+   F(-.399,.146+j*.171,-.486,.526,.022,.266,cream)
+   miniatureTrain(-.399,.222+j*.171,-.423,.453,[0x8aca45,0x32a4d5,0xffa522][j])
+  }
+  for(let k of [-1,1])F(-.399+.26*k,.381,-.362,.021,.506,.019,metal)
+  F(-.399,.642,-.464,.549,.029,.299,dark)
+  F(-.399,.622,-.336,.523,.017,.042,lamp)
+  counter(.338,-1.3,.472);clerk(.3,-1.6)
+ }else if(id===217){
+  for(let j=0;j<4;j++)for(let i=0;i<2;i++){
+   let u=(j-1.5)*1.135,y=.31+i*.421,d=i?-1.73:-.654
+   F(u,y,d,.949,.387,.076,dark)
+   F(u,y,d+.046,.879,.328,.024,i?0x34639e:0x4594ad)
+   for(let l=0;l<8;l++){let H=.074+.126*Math.abs(Math.sin(l*2+j));F(u+(l-3.5)*.105,y-.155+H/2,d+.064,.106,H,.012,i?0x7aa59f:0x244950)}
+   F(u,y-.209,d,.985,.034,.267,cream)
+  }
+ }else{
+  let N=id===95?5:1,unit=(w-.21)/N
+  for(let j=0;j<N;j++){
+   let u=(j-(N-1)/2)*unit
+   stock(u,-depth+.104,unit-.035,id===186?3:4,j+id)
+   if(id===95){
+    sign(u,.84,-depth+.282,unit*.87,.162,['鉄道模型','玩具','総合案内','ホビー','カード'][j],'#343541')
+    if(j!==2)stock(u,-.78,unit*.71,3,j)
+   }
+  }
+  if(id===184)sign(0,.835,-depth+.231,.491,.148,'電子部品','#175749')
+  else{
+   counter(0,-1.26,.674);clerk(0,-1.56)
+   if(id===186)stock(-.484,-.56,.52,3,1)
+  }
+ }
+ for(let k of [-1,1]){
+  let u=k*(w/2-.132)
+  F(u,.511,.063,.031,.856,.047,metal)
+  F(u,.467,.103,.018,.21,.047,cream)
+  F(u,.773,.074,.132,.057,.021,accent)
+ }
+ // Wall fittings are shallow enough to leave the aisle open.
+ for(let k of [-1,1]){
+  let x=k*(half-.089)
+  F(x,.121,-depth*.5,.038,.109,depth,wood)
+  if(id===224||id===217)continue
+  for(let j=0;j<4;j++){
+   let D=-.21-.276*j
+   if(id===0){
+    F(x,.314,D,.026,.438,.036,0x513c37)
+    F(x-k*.012,.658,D,.033,.319,.234,0x392e29)
+    F(x-k*.033,.658,D,.017,.259,.184,j%2?0xb59160:0xe6d7ab)
+    for(let t=0;t<3;t++)F(x-k*.047,.607+t*.051,D,.016,.017,.125,0x6c513b)
+   }else{
+    F(x,.485,D,.027,.635,.265,metal)
+    for(let t=0;t<4;t++){
+     F(x-k*.037,.17+t*.15,D,.113,.023,.269,cream)
+     for(let q=-1;q<=1;q++){
+      F(x-k*.05,.246+t*.15,D+q*.083,.072,.119,.077,palette[(j+q+2+t*3)%7])
+      F(x-k*.089,.261+t*.15,D+q*.083,.013,.022,.052,cream)
+     }
+    }
+   }
+  }
+ }
+ if(id!==184){
+  const W=Math.min(w*.43,.84)
+  F(0,.071,-.092,W,.01,.231,id===0?0x675042:dark)
+  for(let j=-3;j<=3;j++)F(0,.078,-.092+j*.027,W*.97,.005,.009,0x586166)
+ }
+ if(id===57){
+  const u=.382,d=-.568
+  F(u,.207,d,.338,.263,.282,wood)
+  F(u,.348,d,.357,.035,.311,0x63845d)
+  for(let j of [-1,1])F(u,.372,d+j*.049,.321,.014,.018,dark)
+  miniatureTrain(u,.436,d+.036,.282,0xd14a38)
+  for(let j of [-1,1])F(u+j*.165,.442,d-.115,.013,.174,.014,metal)
+  F(u,.534,d,.348,.012,.278,cream)
+ }
+ if(id===186){
+  F(.475,.32,-.616,.402,.51,.272,dark)
+  for(let j of [-1,1]){
+   F(.475+j*.088,.64,-.616,.118,.136,.131,metal)
+   F(.475+j*.088,.641,-.616,.077,.147,.083,dark)
+  }
+  sign(.475,.415,-.466,.35,.127,'LENS','#195487')
+ }
+ F(0,.088,.083,w,.039,.072,metal)
  F(0,1.01,.225,w,.074,.4,accent)
- F(0,.96,.37,w*.96,.022,.032,light)
+ F(0,.96,.37,w*.93,.022,.032,lamp)
  sign(0,1.228,.26,w*.95,.337,name,id===95?'#ffdb32':bg)
  // Different silhouettes, not just different colours
  if([95,57,186,184].includes(id)){
@@ -519,7 +695,7 @@ function frontage(id,h){
  }else if(id===0){
   for(let i=0;i<7;i++)F(-.8+i*.115,4.56,.178,.055,6.09,.21,0x965d40)
   sign(.407,2.059,.195,.792,.384,'CAFE')
-  for(let j=0;j<4;j++)F(-.56+j*.26,.735,.354,.188,.145,.163,light)
+
  }else if(id===186){
   for(let j=0;j<4;j++)sign(0,2.03+j*1.08,.189,1.45,.48,['中古買取','レンズ','現像','修理受付'][j],j%2?bg:'#992f20')
   sign(0,6.32,.194,1.61,.73,'PHOTO')
@@ -554,11 +730,17 @@ function solid(h,p,n,water=false,id=-1){
  let best=0,face
  for(let i=0;i<v.length;i++){
   let j=(i+1)%v.length,A=top[i],D=top[j],B0=[A[0],-.05,A[2]],C=[D[0],-.05,D[2]]
+  if(row.has(id)){
+   const [l,z,r,k]=row.get(id)
+   if((id===217||D[0]>A[0])&&Math.max(A[2],D[2])<=Math.max(z,k)+(id===217?1.08:.06)){
+    B0[1]=C[1]=.99
+   }
+  }
   tri(tile,A,D,B0,wall);tri(tile,B0,D,C,wall)
   let dx=D[0]-A[0],dz=D[2]-A[2],len=Math.hypot(dx,dz)
   if(len<.65)continue
   let x=(D[0]+A[0])/2,z=(D[2]+A[2])/2,dist=Math.hypot(x,z),ang=-Math.atan2(dz,dx)
-  if(row.has(id)&&dx>0&&Math.abs(dz)<dx*.36&&z<row.get(id)[1]+(id===217?1.08:.33))continue
+  if(row.has(id)&&(id===217||dx>0&&Math.abs(dz)<dx*.36)&&z<row.get(id)[1]+(id===217?1.08:.33))continue
     if(dist<29&&len>1.05&&h>1.4){
    let count=Math.min(20,Math.max(1,Math.round(len/.76))),W=len/count
    const trim=(u,y,q,w,H,d,c)=>B(x+u*dx/len+q*dz/len,y,z+u*dz/len-q*dx/len,w,H,d,c,ang)
@@ -688,9 +870,9 @@ for(let [id,[l,z,r,k]] of row){
   let x=l+i+.03,d=z+(k-z)*i/(r-l)
   B(x,.038,d-1.34,.397,.054,.119,0xd2cfbf,yaw)
   B(x,.038,d-.69,.009,.006,1.15,0x85827b,yaw)
-  if(i>0&&i<r-l-.18&&rnd()>.26)person(x,.038,d-.55-rnd()*.62)
+  if(i>0&&i<r-l-.18&&rnd()>.26&&Math.abs(x-m)>.45)person(x,.038,d-.55-rnd()*.62)
  }
- if(r-l>1.35){
+ if(r-l>1.91){
   for(let x of [l+.175,r-.17]){
    let y=z+(x-l)*(k-z)/(r-l)-1.32
    B(x,.17,y,.054,.29,.054,0x414e52,0,0,0,disk)
@@ -1237,7 +1419,7 @@ function illuminate(on){
    mesh.instanceColor.needsUpdate=true
   }
  }
-return {root,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
+return {row,root,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
 }
 let canvas=document.querySelector('canvas'),mapView=document.querySelector('#map'),toggle=document.querySelector('#toggle')
 mapView.innerHTML=makeMap()
@@ -1318,6 +1500,58 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,300),town=dist
 scene.add(town.root)
 const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
 if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
+// Index actual LOD1 footprints by grid cell. Include projecting shutters and signs.
+const solids=new Map()
+function barrier(p,h,pad){
+ let X=p.filter((_,i)=>!(i%2)),Z=p.filter((_,i)=>i%2)
+ let box={p,h:h+pad,margin:pad*pad,x0:Math.min(...X)-pad,x1:Math.max(...X)+pad,z0:Math.min(...Z)-pad,z1:Math.max(...Z)+pad}
+ for(let i=Math.floor(box.x0/6);i<=Math.floor(box.x1/6);i++)for(let j=Math.floor(box.z0/6);j<=Math.floor(box.z1/6);j++){
+  let key=i*10000+j
+  if(!solids.has(key))solids.set(key,[])
+  solids.get(key).push(box)
+ }
+}
+for(let [h,p]of blocks)barrier(p,h,.49)
+for(let [l,z,r,k]of town.row.values())barrier([l,z,r,k,r,k+.8,l,z+.8],4,.89)
+function ceiling(x,z){
+ let top=0
+ for(let b of solids.get(Math.floor(x/6)*10000+Math.floor(z/6))||[]){
+  if(b.h<=top||x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue
+  let inside=false,p=b.p
+  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+   let X=p[i],Z=p[i+1],u=p[j]-X,v=p[j+1]-Z
+   if((Z>z)!=(p[j+1]>z)&&x<X+u*(z-Z)/v)inside=!inside
+   let t=Math.max(0,Math.min(1,((x-X)*u+(z-Z)*v)/(u*u+v*v||1)))
+   if((x-X-t*u)**2+(z-Z-t*v)**2<b.margin){inside=true;break}
+  }
+  if(inside)top=b.h
+ }
+ return top
+}
+let safePose=null
+function protect(){
+ const P=camera.position
+ if(mode===4){
+  const req=ceiling(P.x,P.z)
+  if(P.y<req){P.y=req+.8;camera.lookAt(target)}
+  return
+ }
+ if(![0,1,2,3,8].includes(mode))return
+ if(safePose){
+  const S=safePose.pt,n=Math.max(1,Math.ceil(S.distanceTo(P)/.135))
+  for(let i=1;i<=n;i++){
+   let a=i/n
+   if(ceiling(S.x+(P.x-S.x)*a,S.z+(P.z-S.z)*a)>S.y+(P.y-S.y)*a){
+    P.copy(S);target.copy(safePose.target);ax=safePose.ax;el=safePose.el;r=safePose.r;camera.lookAt(target);return
+   }
+  }
+ }else{
+  const roof=ceiling(P.x,P.z)
+  if(P.y<roof){P.y=roof+.2;camera.lookAt(target)}
+ }
+ if(!safePose||!safePose.pt.equals(P))safePose={pt:P.clone(),target:target.clone(),ax,el,r}
+}
+
 let miniature=true
 const lensBtn=document.querySelector('#lens')
 lensBtn.onclick=()=>{miniature=!miniature;lensBtn.setAttribute('aria-pressed',miniature);lensBtn.textContent='模型レンズ　'+(miniature?'入':'切')}
@@ -1343,19 +1577,30 @@ const tours=[
  ['無線店',-19.14,4.06,5.95,-1.8,.06,-4,83],
  ['模型店',-28.39,2.4,5.84,1.42,.3,-3.62,77],
  ['家電店',-31.95,3.95,5.18,2.12,.58,-3.44,98]]
-let shop=0
+let shop=5
 const tour=document.createElement('select')
 tour.id='tour';tour.setAttribute('aria-label','電気街の建物')
 tours.forEach(([title],i)=>tour.add(new Option((i+1)+' / 7　'+title,i)))
-select.after(tour);tour.onchange=()=>{shop=+tour.value;view(1)}
+select.after(tour);tour.value=shop;tour.onchange=()=>{shop=+tour.value;view(1)}
+const frontBtn=document.querySelector('#shopfront')
+let closeUp=true
+const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.46,5.88,.12],[-31.91,5.18,.29]]
 function view(n){
+ safePose=null
+ frontBtn.hidden=n!==1
+ frontBtn.textContent=closeUp?'ビル全景':'店先に寄る'
+
  tour.hidden=n!==1;select.hidden=n===1
 
  mode=n
- lensBtn.hidden=[3,5,8].includes(mode)
- camera.fov=({1:tours[shop][7]+(camera.aspect<.8?14:0),4:56,5:61,6:71,7:64,9:60})[n]||42;camera.updateProjectionMatrix()
+ lensBtn.hidden=mode===1&&closeUp||[3,5,8].includes(mode)
+ camera.fov=({1:closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0),4:56,5:61,6:71,7:64,9:60})[n]||42;camera.updateProjectionMatrix()
  let [x,y,z,dx,dy,dz]=[[-7,3.6,.4,-10,9.4,3.9],[-24,6,10,13,7,4],[-5,3,35,-9,5,1],[0,0,0,-6,89,14],[0,5,0,-10,11,3],[0,4,0,0,1,5],[0,4,0,0,1,5],[0,2,0,0,1,5],[-9,2,0,-14,21,15],[-36,1,-35,0,2,9]][n]
  if(n===1)[x,y,z,dx,dy,dz]=tours[shop].slice(1)
+ if(n===1&&closeUp){
+   const [X,Z,U]=fronts[shop]
+   x=X;y=.505;z=Z-.035;dx=U;dy=.062;dz=-1.027
+ }
  if(n===6){focus=1;select.value='1';time=-routes[1][4]-1.6}
  if(n===4||n===5)time=(focus>=6?-4.4:-10)-routes[focus][4]
  if(n===9)time=19.8
@@ -1363,12 +1608,13 @@ function view(n){
  target.set(x,y,z);r=Math.hypot(dx,dy,dz);el=Math.asin(dy/r);ax=Math.atan2(dx,dz)
  lights();btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
 }
+frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
 btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});view(1)
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-function zoom(k){r=Math.min(177,Math.max(5,r*k))}
+function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):5,r*k))}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
 canvas.onpointermove=e=>{
@@ -1382,7 +1628,7 @@ canvas.onpointermove=e=>{
  }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(.09,el+(e.y-last.y)*.006))}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
-function resize(){if(flat)return;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===1)camera.fov=tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
+function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
 window.onresize=resize;display()
 const ring=document.querySelector('#ring'),svg=ring.querySelector('svg'),out=ring.querySelector('output')
 const [stations,paths]=loop
@@ -1489,13 +1735,13 @@ function frame(now){
  requestAnimationFrame(frame);return
  }
  town.update(time)
- updateCamera()
+ updateCamera();protect()
  if(mode===4||mode===5||mode===6){
   let t=routes[focus],stop=elapsed(time,t[4])
   note.textContent=(mode===6?'② 山手線　上野方面':select.selectedOptions[0].textContent)+'　'+(focus>=6?'通過':Math.abs(stop)<3?opening(time,t[4])>.1?'ドア開':'停車':stop<0?'まもなく到着':'出発')
  }
  camera.userData.focus=mode===7?3.45:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
- camera.userData.lens=miniature&&![3,5,8].includes(mode)
+ camera.userData.lens=miniature&&!(mode===1&&closeUp)&&![3,5,8].includes(mode)
  try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
 }
 canvas.addEventListener('webglcontextlost',()=>{renderer=null;flat=true;display()})
