@@ -126,6 +126,8 @@ batches.get(key).items.push([obj.matrix.clone(),pc?new T.Color(pcol):m===mat||m=
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
 const SIGNB=[]
+// 閉そく信号機の灯（電車の位置で 赤・黄・緑 に変わる）。上から 赤・黄・緑
+var SIG=[];const SIGM={off:new T.MeshBasicMaterial({color:0x2a2e30}),on:[new T.MeshBasicMaterial({color:0xff3a2a}),new T.MeshBasicMaterial({color:0xffc02a}),new T.MeshBasicMaterial({color:0x4cff8a})]}
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;rot+=bsc.r}
 if(building&&parent===scene)parent=building
@@ -305,6 +307,8 @@ window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
+// 信号機がこの路線の線路のどこにあるか（ほかの路線だけの信号は消す）
+if(typeof SIG!=='undefined'&&SIG.length){const sm=[];for(let u=0;u<L;u+=.5){let p=track(u);sm.push([u,p.x,p.z])}for(let g of SIG){let b=null,bd=4;for(let [u,x,z] of sm){let d=(x-g.x)**2+(z-g.z)**2;if(d<bd){bd=d;b=u}}g.s=b;for(let m of g.lamps)m.visible=b!==null}}
 // ホームの中心が駅の中心からずれている駅は、止まる位置もホームの中心へずらす
 window.railShift=window.railStops.map(s0=>{let p=track(s0),h=(HALTLIST&&HALTLIST.find(h=>Math.hypot(h.X-p.x,h.Z-p.z)<3));if(!h||!h.pc)return 0;let q=track(s0+1),sg=Math.sign((q.x-p.x)*Math.cos(h.rot)-(q.z-p.z)*Math.sin(h.rot))||1;return h.pc*sg})
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1],starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U]
@@ -606,7 +610,7 @@ B(p.x,h+.145,p.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,3)
 for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
 if(!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
 // 閉そく信号機（フード・灯・背板・番号札）と、速度制限・勾配の標識
-if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);for(let t=0;t<3;t++){let y=h+1.94-t*.15;B(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045,.1,.02,.1,t===2?0x4cff8a:0x2a2e30,a,pi/2,0,disk);B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
+if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);let sg0={x:q.x,z:q.z,lamps:[],s:null};SIG.push(sg0);for(let t=0;t<3;t++){let y=h+1.94-t*.15;{let m=new T.Mesh(disk,SIGM.off);m.position.set(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045);m.scale.set(.1,.02,.1);m.rotation.set(0,a,pi/2,'YXZ');m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);sg0.lamps.push(m)};B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
 if(i%420===90){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.35,q.z,.03,.7,.03,0x3a3d3e);B(q.x,h+.72,q.z,.02,.16,.22,0xf2f0ea,a);B(q.x,h+.72,q.z,.015,.18,.24,0x2b2f31,a)}
 if(i%420===300){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.22,q.z,.03,.44,.03,0xf2f0ea);B(q.x,h+.44,q.z,.3,.05,.03,0xf2f0ea,a,0,.1);B(q.x,h+.44,q.z,.3,.05,.03,0x2b2f31,a,0,-.1)}
 }
@@ -2926,6 +2930,8 @@ if(desired!==active){changeLine(desired);value=x}
 let n=window.__NCARS||CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
 WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
+// 信号：電車のうしろの端を過ぎた信号は赤、その一つ手前の区間は黄、それより先は緑（区間の長さ 40）
+for(let g of SIG){if(g.s===null)continue;let d=signed(wrap(mid-dir*half)-g.s)*dir,st=d>=-.5&&d<40?0:d>=40&&d<80?1:2;if(g.st!==st){g.st=st;g.lamps.forEach((m,t)=>m.material=t===st?SIGM.on[t]:SIGM.off)}}
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
 life(now)
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
