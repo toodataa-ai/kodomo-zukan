@@ -2222,6 +2222,9 @@ for(let [px,pz] of TS)if((px-cx)**2+(pz-cz)**2<4.5**2){bad=true;break}
 if(bad)continue;facility(kinds[n%kinds.length],cx,cz,Math.atan2(-nx,-nz));n++;placed=true}
 if(placed)last=acc}return n}
 NETSTAT.kitayama=roadside(ARTD['東の幹線'],(x,z)=>x>236&&x<292&&z>-150&&z<-112,3.4,['house'])
+// 島の町の店と職場：東浜とみなと町の駅に近い幹線ぞいに、コンビニ・交番・ガソリンスタンド
+{const dry=(x,z)=>{for(let a=-4.5;a<=4.5;a+=1.5)for(let b=-4.5;b<=4.5;b+=1.5)if(groundAt(x+a,z+b)<SEA+.45)return false;return true}
+NETSTAT.islandShops=roadside(ARTD['汐見島東浜線'],(x,z)=>dry(x,z),5,['conbini','koban'])+roadside(ARTD['東の幹線'],(x,z)=>x>370&&x<400&&z>40&&z<66&&dry(x,z),9,['conbini'])+roadside(ARTD['東の幹線'],(x,z)=>x>340&&x<372&&z>-96&&z<-58&&dry(x,z),9,['conbini','koban','house'])}
 // 島の生活道路：外側の通りと幹線を、直角に交わる道（丁字路）で結ぶ
 const lineD=(a,b,step=1.2)=>{let L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/step)),o=[];for(let t=0;t<=n;t++)o.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]);return o}
 NETSTAT.islandLinks=0
