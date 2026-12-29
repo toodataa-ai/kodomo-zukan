@@ -1667,6 +1667,7 @@ B(x,-.61,z,w,1.12,d,col)
 }
 layer=4
 const arch=ARCH
+var ARCHI=[],JSKIP=0
 for(let [X,Z,W,D] of arch){
 if(X!==170&&X!==353&&X!==399){
 for(let side of [-1,1]){
@@ -1675,13 +1676,15 @@ if(!inner)islandRoad(X-W/2+.7,X+W/2-.3,Zr)
 for(let u=-W/2+3;u<W/2-2;u+=4.6){
 let x=X+u,z=Zr+side*2.9
 if(!separated(ocean,x,z,4.7))continue
-if(rand()<.25)plot(x,z,4.22,3.54,'veg',0)
-else {placeRot=side>0?pi:0;home(x,z,rand()<.55?1:2);tree(x+1.8,z-side*1.17,.68)}
+if(rand()<.25){block={parts:[],x,z,r:2.5,h:1};plot(x,z,4.22,3.54,'veg',0);ARCHI.push([x,z,2.2,1.85,block]);block=null}
+else {placeRot=side>0?pi:0;let lb=lastBlock;home(x,z,rand()<.55?1:2);if(lastBlock!==lb)ARCHI.push([x,z,1.5,1.4,lastBlock]);lb=lastBlock;tree(x+1.8,z-side*1.17,.68);if(lastBlock!==lb)ARCHI.push([x+1.8,z-side*1.17,.5,.5,lastBlock])}
 }
 }
 for(let k=0;k<3;k++){
 let u=X+W*.21-k*4,z=Z+D/2
 if(!separated(ocean,u,z+3,6))continue
+// 桟橋は根もとが陸、先と船のところが海のときだけ置く（海岸線が変わって陸に取り残された船をなくす）
+if(!(groundAt(u,z-.3)>SEA+.15&&groundAt(u,z+6.2)<SEA-.25&&groundAt(u+1.53,z+4)<SEA-.3&&groundAt(u+1.53,z+2.2)<SEA-.15)){JSKIP++;continue}
 B(u,-.11,z+3,.94,.29,7.1,0x896c50)
 B(u+1.53,-.51,z+4,1.6,1.17,4.12,0xf7efdf,0,0,0,ball)
 B(u+1.53,.17,z+4,.93,.58,1.58,0xdee5d9)
@@ -1691,9 +1694,10 @@ B(u+1.53,1.17,z+4,.06,1.63,.06,0x3d4847)
 for(let j=0;j<48;j++){
 let x=X+(rand()-.5)*W,z=Z+(rand()-.5)*D
 if(X===170||X===353||X===399||Math.abs(z-Z)>D*.22)continue
-if(separated(ocean,x,z,4.5)){
+if(separated(ocean,x,z,4.5)){let lb=lastBlock
 if(j%5===0)shed(x,z,.8)
 else tree(x,z,.8+rand())
+if(lastBlock!==lb)ARCHI.push([x,z,.8,.8,lastBlock])
 }}
 }
 
@@ -2481,6 +2485,10 @@ b.gone=true;let top=sh?h:h-.5,lo=v0-.45,hi=v1+.45,mid=(lo+hi)/2,cx=x+nx*mid,cz=z
 for(let v of [lo,hi]){let lx=x+nx*v,lz=z+nz*v,g=groundAt(lx,lz);B(lx,(g+top)/2,lz,sh?.9:.55,top-g,.55,sh?0xa9aca7:0x918d81,a);B(lx,g+.06,lz,sh?1.1:.75,.12,.75,0x8c897f,a)}
 B(cx,top-.2,cz,sh?1:.6,.42,sp+.5,sh?0xa9aca7:0x918d81,a);med++}
 else{b.gone=true;rm++}}NETSTAT.pierMedian=med;NETSTAT.pierRemoved=rm}
+// 島の家・畑・小屋・木：道路網ができたあとで、道や海にかかるものは置かない
+{let rm=0;for(let [x,z,hx,hz,b] of ARCHI){if(!b)continue;let bad=groundAt(x,z)<SEA+.15
+for(let a=-hx*.55;a<=hx*.55+.01&&!bad;a+=.4)for(let c=-hz*.55;c<=hz*.55+.01;c+=.4){let q=fIdx(x+a,z+c);if(q>=0&&ROADR[q]===1){bad=true;break}}
+if(bad){b.gone=true;for(let [mesh,i] of b.parts||[])if(i<0)mesh.visible=false;rm++}}NETSTAT.archRemoved=rm;NETSTAT.jettySkip=JSKIP}
 // 道路面：車が走る道のデータからひと続きの面を作る（継ぎ目・重なり・すき間が出ない。交差点は角が丸くつながる）
 {const FN2=FW*FH,occ=new Float32Array(FN2),hy=new Float32Array(FN2),O=new Float32Array(FN2),HY=new Float32Array(FN2),tmp=new Float32Array(FN2),tw=new Float32Array(FN2),KW=[.02,.22,.52,.22,.02]
 for(let q=0;q<FN2;q++){if(ROADR[q]!==1||HW[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),g=groundAt(x,z),h=ROADH[q];if(!isNaN(h)&&h-g>.45)continue;occ[q]=1;hy[q]=isNaN(h)?g+.085:h+.03}
