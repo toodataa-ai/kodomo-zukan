@@ -557,6 +557,7 @@ for(let [x,w] of [[-28,72],[42,52]])B(x,-.55,18.6,w,.95,.32,0xb8b4a2)
 for(let i=0;i<390;i++)B(rand()*90-45,SEA+.012,rand()*72-30,.15+rand()*1.2,.012,.03+rand()*.08,pick([0x7fbdc0,0x66b0b4,0x3c8295]))
 for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,z,.04+rand()*.22,.035,.1,pick([0xaaba72,0x7e9652,0x879c67]),rand()*3)}
 // Decks follow the grade. Leave the road opening free of piers.
+const PIERS=[]
 for(let id of [0,3,12]){
 setup(id)
 const count=Math.ceil(L/(id===12?.39:.29)),step=L/count
@@ -596,7 +597,7 @@ if(i%40===5){let k2=p.clone().addScaledVector(n,-1.18);B(k2.x,h+.12,k2.z,.06,.24
 if(h>.005||p.z>20){
 B(p.x,h-.19,p.z,step+.054,.42,1.77,0x91918c,a,gr)
 if(!fork)for(let k of [-.83,.83]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.11,q.z,step+.046,.26,.093,0xb2b3ac,a,gr)}
-if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){B(p.x+.73*n.x,(h-.44)/2-.45,p.z+.73*n.z,.62,Math.max(.15,h+.48),.85,0x918d81,a);B(p.x+.73*n.x,h-.52,p.z+.73*n.z,.7,.29,2.98,0x98958a,a)}
+if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){let b0=block;block={parts:[],pier:1};PIERS.push([p.x+.73*n.x,p.z+.73*n.z,a,block,h,step*12]);B(p.x+.73*n.x,(h-.44)/2-.45,p.z+.73*n.z,.62,Math.max(.15,h+.48),.85,0x918d81,a);B(p.x+.73*n.x,h-.52,p.z+.73*n.z,.7,.29,2.98,0x98958a,a);block=b0}
 }
 if(!fork&&i%25===0&&!cross&&!under&&!city&&!tunnel){let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
 beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
@@ -1162,7 +1163,7 @@ for(let x=SHIN_W;x<XE;x+=4){let X=x+2,wide=Math.abs(X-SX)<36,wd=wide?13.4:5.2
 const SY=SYx(X),tl=Math.atan2(SYx(X+2)-SYx(X-2),4)
 B(X,SY-.42,SZ,4.06,.5,wd,deck,0,tl)
 for(let k of [-1,1])B(X,SY-.02,SZ+k*(wd/2-.1),4.06,.55,.18,0xd7d9d4,0,tl)
-if((x%8===0||wide&&x%4===0)&&!nearShX(X)){let g=Math.max(SEA-1.2,groundAt(X,SZ)),h=SY-.67-g;if(h>.2){if(wide)for(let k of [-1,1])B(X,g+h/2,SZ+k*4.2,1,h,1.4,0xa9aca7);else B(X,g+h/2,SZ,1.1,h,3.2,0xa9aca7)}}
+if((x%8===0||wide&&x%4===0)&&!nearShX(X)){let g=Math.max(SEA-1.2,groundAt(X,SZ)),h=SY-.67-g;if(h>.2){if(wide){let b0=block;block={parts:[]};PIERS.push([X,SZ,0,block,SY-.67,4,2]);for(let k of [-1,1])B(X,g+h/2,SZ+k*4.2,1,h,1.4,0xa9aca7);block=b0}else{let b0=block;block={parts:[]};PIERS.push([X,SZ,0,block,SY-.67,8,1]);B(X,g+h/2,SZ,1.1,h,3.2,0xa9aca7);block=b0}}}
 if(x%12===0)for(let k of [-1,1]){let zz=SZ+k*(wd/2-.35),SY=SYx(X);B(X,SY+1.2,zz,.1,2.4,.1,0x6f777a);B(X,SY+2.3,zz-k*.9,.06,.06,1.9,0x6f777a)}}
 // レール（駅の前後では外側の副本線に分かれる）
 for(let k=0;k<4;k++){let x0=k%2?SX-35:SHIN_W,x1=k%2?SX+35:XE
@@ -2447,6 +2448,20 @@ let k=.45+rand()*.55,c=pick(GC);B(x,g+k*.26,z,k,k*.7,k*(.8+rand()*.4),c,rand()*3
 if(rand()<.45)B(x+(rand()-.5)*.9,g+k*.18,z+(rand()-.5)*.9,k*.6,k*.5,k*.6,pick(GC),rand()*3,0,0,lump1);n++}
 layer=L0;NETSTAT.tufts=n}
 initVehicles()
+// 高架の橋脚が道の上に立たないように：道が高架に沿って下を走るところは、橋脚の列を中央分離帯にする。道が高架の下を横切るところは、その橋脚を抜く（橋げたで道をまたぐ）
+{let med=0,rm=0;const R=(x,z)=>{let q=fIdx(x,z);return q>=0&&ROADR[q]===1}
+for(let [x,z,a,b,h,len,sh] of PIERS){let tx=Math.cos(a),tz=-Math.sin(a),nx=Math.sin(a),nz=Math.cos(a),hit=0
+for(let u=-.4;u<=.4;u+=.4)for(let v of sh===2?[-4.9,-4.2,-3.5,3.5,4.2,4.9]:sh?[-1.6,-.8,0,.8,1.6]:[-.5,0,.5])if(R(x+tx*u+nx*v,z+tz*u+nz*v))hit++
+if(!hit)continue
+let along=0,across=0;for(let k of [-2.4,-1.6,1.6,2.4]){if(R(x+tx*k,z+tz*k))along++;if(R(x+nx*k,z+nz*k))across++}
+if(along>=3&&(sh||h>1.2)){let v0=0,v1=0;if(!R(x,z)){let f=null;for(let v=.25;v<5&&f===null;v+=.25){if(R(x+nx*v,z+nz*v))f=v;else if(R(x-nx*v,z-nz*v))f=-v}if(f===null){continue}v0=v1=f}
+while(v0>-9&&R(x+nx*(v0-.25),z+nz*(v0-.25)))v0-=.25;while(v1<9&&R(x+nx*(v1+.25),z+nz*(v1+.25)))v1+=.25
+if(v1-v0>15){b.gone=true;rm++;continue}
+// 門型の橋脚：道の両わきに脚を立て、上の梁で高架を受ける
+b.gone=true;let top=sh?h:h-.5,lo=v0-.45,hi=v1+.45,mid=(lo+hi)/2,cx=x+nx*mid,cz=z+nz*mid,sp=hi-lo
+for(let v of [lo,hi]){let lx=x+nx*v,lz=z+nz*v,g=groundAt(lx,lz);B(lx,(g+top)/2,lz,sh?.9:.55,top-g,.55,sh?0xa9aca7:0x918d81,a);B(lx,g+.06,lz,sh?1.1:.75,.12,.75,0x8c897f,a)}
+B(cx,top-.2,cz,sh?1:.6,.42,sp+.5,sh?0xa9aca7:0x918d81,a);med++}
+else{b.gone=true;rm++}}NETSTAT.pierMedian=med;NETSTAT.pierRemoved=rm}
 // 道路面：車が走る道のデータからひと続きの面を作る（継ぎ目・重なり・すき間が出ない。交差点は角が丸くつながる）
 {const FN2=FW*FH,occ=new Float32Array(FN2),hy=new Float32Array(FN2),O=new Float32Array(FN2),HY=new Float32Array(FN2),tmp=new Float32Array(FN2),tw=new Float32Array(FN2),KW=[.02,.22,.52,.22,.02]
 for(let q=0;q<FN2;q++){if(ROADR[q]!==1||HW[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),g=groundAt(x,z),h=ROADH[q];if(!isNaN(h)&&h-g>.45)continue;occ[q]=1;hy[q]=isNaN(h)?g+.085:h+.03}
