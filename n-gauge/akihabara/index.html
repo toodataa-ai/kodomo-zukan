@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 04</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 05</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -49,6 +49,12 @@ details{position:fixed;right:12px;bottom:8px;background:#14273aee;border-radius:
 summary{cursor:pointer;padding:6px 8px}details p{margin:0 14px 14px;line-height:1.7}details a{color:#aff0dd}
 @media(max-width:680px){details{bottom:auto;top:84px}#openloop{top:80px}#ring text{font-size:35px}#ring section{gap:6px}#ring b{font-size:16px}body.ring details{display:none}}
 </style>
+<style>
+#lens{position:fixed;left:15px;top:max(151px,calc(env(safe-area-inset-top) + 139px));background:#162639e8;font-size:12px;border:1px solid #ffffff55;padding:9px 12px;color:white}
+body.ring #lens,body.map #lens{display:none}
+@media(max-width:680px){#lens{top:128px;left:7px;padding:8px;font-size:11px}#note{top:169px}}
+@media(max-height:520px){#lens{top:117px;left:7px}}
+</style><button id="lens" aria-pressed="true">模型レンズ　入</button>
 <button id="openloop">山手線を一周 ↗</button>
 <div id="ring" hidden>
 <section><button id="back">← 秋葉原</button><b>山手線 一周マップ</b><button id="reverse">内回り ⇄</button></section>
@@ -122,7 +128,7 @@ function makeMap(){
 export function soft(T){
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false}),M=new T.Matrix4(),p=new T.Matrix4()
 let cacheKey,w,h,img,z,pixels,groups=[],last=-100;const ROCK=new T.Color(0x857f70)
-function setSize(W,H){cacheKey=null;let k=Math.min(1.5,860/W);w=canvas.width=Math.round(W*k);h=canvas.height=Math.round(H*k);img=ctx.createImageData(w,h);pixels=new Uint32Array(img.data.buffer);z=new Float32Array(w*h)}
+function setSize(W,H){cacheKey=null;let k=Math.min(1.65,1080/W,1080/H);w=canvas.width=Math.round(W*k);h=canvas.height=Math.round(H*k);img=ctx.createImageData(w,h);pixels=new Uint32Array(img.data.buffer);z=new Float32Array(w*h)}
 function tri(A,B,C,color){
 let ax=A[0],ay=A[1],bx=B[0],by=B[1],cx=C[0],cy=C[1],u=bx-ax,v=by-ay,s=cx-ax,t=cy-ay,det=u*t-v*s
 if(det>=-.045)return
@@ -184,7 +190,7 @@ let save=[w,h,z,pixels];w=h=N;z=shadow;shadow.fill(0);pixels=new Uint32Array(N*N
 for(let g of groups){let {o}=g;if(!o.userData.staticTown||!o.castShadow||!o.visible||!o.parent.visible||!(o.boundingSphere?.center.length()<52))continue
 let list=g.list||(g.list=unpack(o))
 for(let item of list){
-if(item.y<.15||item.r>15)continue
+if(item.y<.06||item.r>26)continue
 for(let j=0;j<item.verts.length;j++){
 let [X,Y,Z]=item.verts[j],v=projected[j]
 v[0]=N/2+(X+.718*Y)*scale;v[1]=N/2+(Z-.522*Y)*scale;v[2]=Y+2
@@ -193,21 +199,58 @@ for(let face of item.faces)tri(projected[face[0]],projected[face[1]],projected[f
 }}
 ;[w,h,z,pixels]=save
 }
-function shade(cam){
-let a=cam.matrixWorld.elements,f=cam.projectionMatrix.elements
-for(let j=0,i=0;j<h;j++){
-let v=(1-j*2/h)/f[5],sx=a[4]*v-a[8],sy=a[5]*v-a[9],sz=a[6]*v-a[10]
-for(let k=0;k<w;k++,i++){
-if(!z[i])continue
-let d=1/z[i],u=(k*2/w-1)/f[0],X=a[12]+(sx+a[0]*u)*d,Y=a[13]+(sy+a[1]*u)*d,Z=a[14]+(sz+a[2]*u)*d
-let ix=Math.round(N/2+(X+.718*Y)*scale),iz=Math.round(N/2+(Z-.522*Y)*scale)
-if(ix<1||ix>=N-1||iz<1||iz>=N-1)continue
-let q=iz*N+ix,H=Y+2.095
-let oc=(shadow[q]>H)+(shadow[q+1]>H)+(shadow[q+N]>H)+(shadow[q+N+1]>H)
-let noise=((Math.imul((X*123)|0,13881349)^Math.imul((Z*111)|0,71309303))&255)/128-1
-let l=1-.083*oc+noise*(Y<.25?.065:.016),c=pixels[i]
-pixels[i]=0xff000000|Math.min(255,(c&255)*l)|(Math.min(255,((c>>8)&255)*l)<<8)|(Math.min(255,(c>>>16&255)*(l+.014*oc))<<16)
-}}
+let scratch
+function shade(cam,night){
+ const a=cam.matrixWorld.elements,f=cam.projectionMatrix.elements
+ const plane=cam.userData.focus||Math.max(3,1/(z[(h>>1)*w+(w>>1)]||.06))
+ const lens=cam.userData.lens!==false
+ const stride=Math.max(1,Math.round(h/270))
+ for(let j=0,i=0;j<h;j++){
+  let v=(1-j*2/h)/f[5],sx=a[4]*v-a[8],sy=a[5]*v-a[9],sz=a[6]*v-a[10]
+  for(let k=0;k<w;k++,i++){
+   if(!z[i])continue
+   let d=1/z[i],u=(k*2/w-1)/f[0],X=a[12]+(sx+a[0]*u)*d,Y=a[13]+(sy+a[1]*u)*d,Z=a[14]+(sz+a[2]*u)*d
+   let ix=Math.round(N/2+(X+.718*Y)*scale),iz=Math.round(N/2+(Z-.522*Y)*scale),occ=0
+   if(ix>1&&ix<N-2&&iz>1&&iz<N-2){
+    let q=iz*N+ix,H=Y+2.079
+    occ=((shadow[q]>H)*2+(shadow[q+1]>H)+(shadow[q-1]>H)+(shadow[q+N]>H)+(shadow[q-N]>H)+(shadow[q+N+1]>H)+(shadow[q-N-1]>H))*.125
+   }
+   let ao=0
+   if(k>6&&k<w-6&&j>6&&j<h-6){
+    let s=stride
+    for(let t=0;t<4;t++){
+     let delta=t===0?s:t===1?s*w:t===2?(w+1)*s*2:(w-1)*s*2
+     let e=z[i+delta]*d-1,b=z[i-delta]*d-1
+     if(e>.002&&e<.22&&b>-.008)ao+=Math.min(.065,e*4)
+     if(b>.002&&b<.22&&e>-.008)ao+=Math.min(.065,b*4)
+    }
+   }
+   let n=(((Math.imul(Math.floor(X*61+Y*11),13881349)^Math.imul(Math.floor(Z*67+Y*59),71309303))>>>8)&255)/127.5-1
+   let edge=(u*u+v*v)*.13
+   let l=(1-(night?.19:.385)*occ)*(1-ao-edge+n*(Y<.16?.088:.03))
+   let c=pixels[i],r=c&255,g=c>>8&255,b=c>>16&255
+   if(b>r*1.19&&r<99&&g>r*1.1&&Y>.25){
+    let ref=(.5+.5*Math.sin((X+Z)*.64+Y*.4))*22
+    r+=ref*.62;g+=ref*.82;b+=ref
+   }
+   let haze=Math.min(.42,Math.max(0,(d-25)*.009)),cool=occ*.081
+   r=r*l*(1.075-cool);g=g*l*1.032;b=b*l*(.962+cool*1.5)
+   pixels[i]=0xff000000|Math.min(255,r+(181-r)*haze)|Math.min(255,g+(201-g)*haze)<<8|Math.min(255,b+(219-b)*haze)<<16
+  }
+ }
+ if(!lens)return
+ if(!scratch||scratch.length!==pixels.length)scratch=new Uint32Array(pixels.length)
+ scratch.set(pixels)
+ for(let j=6;j<h-6;j++)for(let k=6,i=j*w+6;k<w-6;k++,i++){
+  const blur=Math.min(4,Math.max(0,Math.abs(plane*z[i]-1)-.155)*7)
+  if(blur<.45)continue
+  let s=Math.ceil(blur),t=w*s,c=scratch[i],r=(c&255)*2,g=(c>>8&255)*2,b=(c>>16&255)*2
+  for(let p=0;p<8;p++){
+   let q=scratch[i+(p===0?s:p===1?-s:p===2?t:p===3?-t:p===4?t+s:p===5?t-s:p===6?-t+s:-t-s)]
+   r+=q&255;g+=q>>8&255;b+=q>>16&255
+  }
+  pixels[i]=0xff000000|r/10|g/10<<8|b/10<<16
+ }
 }
 const o0ok=t=>t.lengthSq()>0
 function render(scene,cam){
@@ -260,7 +303,7 @@ for(let i=2;i<out.length;i++)tri(out[0],out[i-1],out[i],color)
 }
 }
 }}
-shade(cam);ctx.putImageData(img,0,0)
+shade(cam,night);ctx.putImageData(img,0,0)
 scene.traverse(o=>{
  if(!o.material?.map?.image||!o.visible)return
  let m=new T.Matrix4().multiplyMatrices(p,o.matrixWorld),a=m.elements
@@ -283,12 +326,53 @@ export const ports=[{axis:'x',ends:[-117,117],tracks:[-.6,.6],rail:5.8},{axis:'z
 export function district(){
 const root=new T.Group(),box=new T.BoxGeometry(),disk=new T.CylinderGeometry(.5,.5,1,10),pi=Math.PI
 const lighting=[];const mat=new T.MeshStandardMaterial({roughness:.81}),batches=new Map(),pose=new T.Object3D(),trains=[],signs=[]
+// Local-space procedural material grain, independent of camera motion.
+function paintMaterial(geo,style){
+ const spec={steel:[.36,.52],window:[.17,.44],stone:[.92,.01],road:[.96,0],body:[.46,.31],chalk:[.8,.03]}
+ let [roughness,metalness]=spec[style]
+ let m=new T.MeshStandardMaterial({roughness,metalness,vertexColors:geo,side:geo?T.DoubleSide:T.FrontSide})
+ let amount=style==='road'?.27:style==='stone'?.15:style==='window'?.025:.065
+ m.customProgramCacheKey=()=>style
+ m.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 grainPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ vec4 grainModel=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ grainModel=instanceMatrix*grainModel;
+ #endif
+ grainPosition=grainModel.xyz;
+ #include <project_vertex>`)
+ shader.fragmentShader='varying vec3 grainPosition;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ vec3 grid=fract(floor(grainPosition*58.)*vec3(.1031,.11369,.13787));
+ grid+=dot(grid,grid.yzx+19.19);
+ float salt=fract((grid.x+grid.y)*grid.z)-.5;
+ diffuseColor.rgb*=1.+salt*${amount.toFixed(3)}*(1.-smoothstep(25.,75.,length(vViewPosition)));
+ `)
+ }
+ return m
+}
+const materialCache=new Map()
+function styleFor(c){
+ switch(c){
+ case 0x293c4b:case 0x385464:case 0x557880:case 0x3b5769:case 0x84a1a6:case 0x385468:case 0x719199:case 0x4d6d7d:case 0x2f4959:case 0x9faeaa:case 0x294357:case 0x233d50:case 0x294253:return 'window'
+ case 0x586168:case 0x796f62:case 0x78695f:case 0x979895:case 0xd2cbbd:return 'road'
+ case 0x475667:case 0x899497:case 0x747e83:case 0x8c989c:case 0x69817d:case 0xc0bfb7:case 0x71898d:return 'steel'
+ case 0xe2e5df:case 0xced6d5:case 0xb9c0c2:return 'body'
+ case 0xadb4b4:case 0xc9c3b9:case 0xbeb9ae:case 0xc0bdb3:case 0xd0cabe:case 0xb8b5ad:return 'stone'
+ default:return 'chalk'
+ }
+}
 function B(x,y,z,w,h,d,c,ry=0,rx=0,rz=0,geo=box,parent=root){
  if(!batches.has(parent))batches.set(parent,new Map())
  let bank=batches.get(parent)
- if(!bank.has(geo))bank.set(geo,[])
+ const style=parent===root?styleFor(c):(c===0x294357||c===0x294253?'window':'body')
+ const tag=geo.uuid+style
+ if(!bank.has(tag)){
+  if(!materialCache.has(style))materialCache.set(style,paintMaterial(false,style))
+  bank.set(tag,{geo,arr:[],surface:materialCache.get(style)})
+ }
  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix()
- bank.get(geo).push([pose.matrix.clone(),new T.Color(c)])
+ bank.get(tag).arr.push([pose.matrix.clone(),new T.Color(c)])
 }
 function group(rot=0){let g=new T.Group();g.rotation.y=rot;root.add(g);return g}
 function label(x,y,z,w,h,title,bg,rot=0){
@@ -333,7 +417,32 @@ function solid(h,p,n,water=false){
   let dx=D[0]-A[0],dz=D[2]-A[2],len=Math.hypot(dx,dz)
   if(len<.65)continue
   let x=(D[0]+A[0])/2,z=(D[2]+A[2])/2,dist=Math.hypot(x,z),ang=-Math.atan2(dz,dx)
-  if(dist<49&&len>1.1){
+    if(dist<29&&len>1.05&&h>1.4){
+   let count=Math.min(20,Math.max(1,Math.round(len/.76))),W=len/count
+   const trim=(u,y,q,w,H,d,c)=>B(x+u*dx/len+q*dz/len,y,z+u*dz/len-q*dx/len,w,H,d,c,ang)
+   for(let i=0;i<count;i++){
+    let u=-len/2+(i+.5)*W
+    trim(u+W*.5,h*.5,.04,.045,h,.089,0xb3b6ac)
+    for(let y=1.79;y<h-.38;y+=1.02){
+     trim(u,y,.034,W*.87,.66,.049,[0x385468,0x719199,0x4d6d7d,0x2f4959,0x9faeaa][Math.floor(rnd()*5)])
+     trim(u,y+.07,.064,W*.86,.024,.035,0x202f38)
+     trim(u,y-.34,.079,W,.054,.139,0xb7bbb4)
+     if(i%3===1)trim(u,y+.228,.082,W*.62,.026,.025,0xe8ddc1)
+    }
+   }
+   for(let y of [1.35,h-.15,h+.04])trim(0,y,.076,len,.086,.16,0x828b86)
+   for(let i=0;i<Math.floor(len*1.4);i++)trim(-len*.45+i*.65,.61,.054,.528,.93,.06,0x273f4b)
+   if(len>2.3){
+    trim(0,1.22,.174,len,.117,.36,0x31444c)
+    for(let k=0;k<4;k++){
+     trim((k-1.5)*.32,h+.16,-.42,.296,.29,.56,0xaaa79b)
+     for(let j=0;j<4;j++)trim((k-1.5)*.32,h+.315,-.24-.112*j,.257,.014,.055,0x414f52)
+    }
+    for(let j=0;j<len;j+=.45)trim(j-len*.5,h+.24,-.087,.023,.48,.022,0x434c4f)
+    trim(0,h+.46,-.087,len,.029,.027,0x515859)
+   }
+  }
+  else if(dist<49&&len>1.1){
    const ink=new T.Color(n===1?0x254e64:0x405468)
    function at(s,y){return [A[0]+dx*s+.014*dz/len,y,A[2]+dz*s-.014*dx/len]}
    for(let y=.45;y<h-.36;y+=1.02){
@@ -392,8 +501,8 @@ for(let [h,p,n] of blocks)solid(h,p,n)
 for(let {points,colors} of tiles.values()){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- geo.computeBoundingSphere();let mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
- mesh.userData.masks=[];mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
+ geo.computeBoundingSphere();let mesh=new T.Mesh(geo,paintMaterial(true,'stone'))
+ mesh.userData.staticTown=true;mesh.boundingSphere=geo.boundingSphere;mesh.userData.masks=[];mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
 }
 const spans=[]
 for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
@@ -412,10 +521,20 @@ for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
  }
 }
 function roadAt(x,z){return spans.some(([X,Z,u,v,d,w])=>Math.abs((x-X)*u+(z-Z)*v)<d/2+.4&&Math.abs((x-X)*v-(z-Z)*u)<w/2+.33)}
+const suitShape=new T.CylinderGeometry(.5,.44,1,6),headShape=new T.IcosahedronGeometry(.5,0)
 function person(x,y,z){
- B(x,y+.19,z,.13,.21,.11,colors[Math.floor(rnd()*6)])
- B(x,y+.35,z,.115,.12,.115,0xe2ad84);B(x,y+.41,z,.13,.06,.13,steel)
- for(let k of [-1,1])B(x+k*.036,y+.05,z,.05,.15,.07,steel)
+ let a=rnd()*6.28,k=.86+rnd()*.24,swing=(rnd()-.5)*.77
+ function joint(u,v,w,W,H,D,c,rx=0,g=box){B(x+k*(u*Math.cos(a)+w*Math.sin(a)),y+v*k,z+k*(w*Math.cos(a)-u*Math.sin(a)),W*k,H*k,D*k,c,a,rx,0,g)}
+ let coat=[0x304254,0x59605b,0x9d7244,0x294355,0x675451,0xbd5242,0xdecfb8,0xe0b665,0x30363b][Math.floor(rnd()*9)]
+ for(let s of [-1,1]){
+  joint(s*.029,.105,s*swing*.09,.043,.19,.051,0x29323d,s*swing)
+  joint(s*.029,.022,s*swing*.177+.009,.047,.042,.089,0x232629)
+  joint(s*.065,.238,-s*swing*.071,.037,.154,.049,coat,-s*swing)
+ }
+ joint(0,.238,0,.129,.186,.092,coat,0,suitShape)
+ joint(0,.36,0,.104,.123,.114,0xd7a57a,0,headShape)
+ joint(0,.391,-.008,.106,.083,.122,0x302a27,0,headShape)
+ if(rnd()<.5)joint(0,.24,-.064,.09,.128,.056,0x473a31)
 }
 // Chuo-dori traffic. Positive local Z points south. East lane runs south.
 const moving=[],signals=[],walkers=[]
@@ -517,6 +636,37 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  for(let s of [-1,1]){
  beam(0,.12,s*(width/2-.06),235,.4,.1,0x747e83)
  for(let x=-116;x<117;x+=4)beam(x,.29,s*(width/2-.06),.17,.59,.17,white)
+ }
+ // Maintenance walkway, drain channel, insulators, fasteners and running surfaces.
+ for(let s of [-1,1]){
+  for(let x=-28;x<28;x+=1.4){
+   beam(x,-.51,s*(width*.5+.014),1.42,.063,.094,0x515654)
+   beam(x,-.24,s*(width*.5+.035),.071,.49,.054,0x747974)
+   beam(x,.36,s*(width*.5-.095),1.419,.032,.06,0xb8b9ac)
+  }
+  for(let x=-17;x<18;x+=1.17){
+   let off=s*(idx?1.775:1.79)
+   beam(x,1.761,off,.032,.026,1.256,0x747f80)
+   beam(x,1.748,off+s*.549,1.188,.08,.056,0x62757a)
+   beam(x,1.755,off-s*.558,1.189,.054,.082,0x6f868b)
+   beam(x,.318,off,.011,.019,1.26,0x92938c)
+   if(x<-3&&x>-11){
+    beam(x,1.806,off,.752,.082,.48,0xa8b1ae)
+    for(let k=0;k<7;k++)beam(x-.3+k*.096,1.851,off,.05,.025,.382,0x5e6869)
+   }
+  }
+ }
+ for(let t of tracks){
+  for(let s of [-1,1]){
+   beam(0,.027,t+s*.19,58,.02,.036,0xc0bfb7)
+   beam(0,-.006,t+s*.19,58,.03,.06,0x83523a)
+  }
+  for(let x=-26.9;x<27;x+=.34){
+   for(let s of [-1,1]){
+    beam(x,-.009,t+s*.25,.082,.041,.066,0x634336)
+    beam(x+rnd()*.31,-.023,t+s*(.31+.114*rnd()),.104,.059,.087,[0x837564,0x5d524b,0x736a58,0x979080][Math.floor(rnd()*4)],rnd()*.42)
+   }
+  }
  }
  for(let t of tracks){
  beam(0,-.053,t,235,.055,.81,0x796f62)
@@ -626,8 +776,8 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
 B(-1.1,1.99,2,7.15,.39,12,0xd6dad6)
 B(-3.6,.8,6.45,.1,1.56,1.05,0x223a48)
 B(-4,1.9,4,1.45,.17,7.2,0xf3f0e4)
-label(-4.75,2.23,4,4.6,.77,'秋葉原駅','#128553',-pi/2)
-for(let i=0;i<39;i++)person(-5-rnd()*3.5,0,1.4+rnd()*3.3)
+
+
 // Through tracks beyond platform 4, separated from stopping services.
 for(let t of [-4.45,-5.69,-7.16,-8.55]){
  const y=t< -6?3.52:2.89
@@ -647,7 +797,7 @@ for(let t of [-4.45,-5.69,-7.16,-8.55]){
   }
  }
 }
-for(let [x,z,a,title]of [[-5.45,3,-pi/2,'電気街口'],[8.64,-2,pi/2,'中央改札口'],[44,3.45,pi/2,'昭和通り口']]){
+for(let [x,z,a,title]of [[-5.45,1.62,-pi/2,'電気街口'],[8.64,-2,pi/2,'中央改札口'],[44,3.45,pi/2,'昭和通り口']]){
  const conc=(u,h,v,w,H,d,c)=>B(x+u*Math.cos(a)+v*Math.sin(a),h,z-u*Math.sin(a)+v*Math.cos(a),w,H,d,c,a)
  conc(0,1.65,0,5,.21,2.52,steel);conc(0,1.48,1.22,4.96,.25,.14,0x2b915b)
  for(let k of [-2,-1,0,1,2]){
@@ -655,18 +805,134 @@ for(let [x,z,a,title]of [[-5.45,3,-pi/2,'電気街口'],[8.64,-2,pi/2,'中央改
   conc(k*.55,.54,.46,.14,.025,.18,0x82dcff)
  }
  for(let u of [-2.25,2.25])conc(u,.78,0,.25,1.62,2.31,white)
- label(x+Math.sin(a)*1.33,1.39,z+Math.cos(a)*1.33,3.82,.52,title,'#167647',a)
+ if(x>0)label(x+Math.sin(a)*1.33,1.39,z+Math.cos(a)*1.33,3.82,.52,title,'#167647',a)
 }
-for(let i=0;i<16;i++){
- let x=-17+i*1.86,z=.102*x-1
- B(x,1.24,z,1.82,2.52,2.16,0x353e4a,-.102)
- B(x,1.15,z+1.24,1.85,.13,.51,colors[i%6],-.102)
- label(x,1.57,z+1.16,1.74,.51,['電子部品','ラジオ','無線機','ケーブル','工具'][i%5],panels[i%7],-.102)
- for(let k=0;k<6;k++){
-  B(x-.71+k*.27,.44,z+1.18,.25,.81,.23,0xbaa282)
-  for(let j=0;j<3;j++)B(x-.71+k*.27,.22+j*.23,z+1.33,.19,.12,.09,colors[(j+i+k)%6])
+// Model the electric town exit, the arcade and the paved pedestrian apron in local metres.
+const zinc=0x8c989c,iron=0x36414a,trim=0xd9d8ca,inkBlue=0x293c4b
+const round=new T.CylinderGeometry(.5,.5,1,12)
+function pole(x,z,h,r=.055,col=iron,base=0){B(x,base+h*.5,z,r,h,r,col,0,0,0,round)}
+function pad(x,z,w,d,c){B(x,.018,z,w,.021,d,c)}
+B(-10.95,-.016,1.62,8.75,.064,4.65,0x979895)
+for(let i=0;i<31;i++)for(let j=0;j<16;j++){
+ let x=-15.15+i*.279,z=-.54+j*.279
+ pad(x,z,.271,.272,[0xbeb9ae,0xc9c3b9,0xc0bdb3,0xd0cabe,0xb8b5ad][Math.floor(rnd()*5)])
+}
+for(let i=0;i<40;i++){
+ let x=-6.55-i*.21,z=1.84
+ pad(x,z,.205,.182,0xd5a51a)
+ for(let k of [-1,0,1])B(x,.037,z+k*.046,.197,.014,.012,0xffcf48)
+ if(i<11)pad(-11.1,z+.2*i,.18,.19,0xf4c83e)
+}
+for(let x of [-14.6,-10.45,-7.2]){
+ B(x,.036,2.9,.171,.019,.171,iron,0,0,0,round)
+ for(let k=-2;k<=2;k++)pad(x+k*.042,3.6,.027,.29,iron)
+}
+for(let i=0;i<7;i++){
+ let x=-14.62+i*.56
+ pole(x,3.5,.228,.064,0x606264,.03);pole(x,3.5,.031,.069,0xf9e6ba,.201)
+}
+function entrance(u,y,v,w,h,d,c){
+ B(-6.1-v,y,1.62+u,w,h,d,c,-pi/2)
+}
+entrance(0,1.96,-.42,5.05,1.1,1.54,0x41494a)
+entrance(0,1.93,.371,4.99,.95,.06,0xf1eee5)
+entrance(0,1.51,.52,5.31,.071,.81,iron)
+entrance(0,1.46,.55,5.32,.045,.75,0xfbf2d6)
+entrance(0,2.46,.4,5.24,.076,.24,zinc)
+for(let k=0;k<27;k++)entrance(-2.42+k*.187,2.19,.42,.036,.36,.08,0x999d9e)
+for(let u of [-2.34,2.34]){
+ entrance(u,.75,.125,.245,1.48,.71,0xbfc2c0)
+ entrance(u,.134,.125,.263,.26,.748,iron)
+ for(let i=0;i<6;i++)entrance(u,.24+i*.2,.49,.245,.012,.02,0x717975)
+}
+entrance(0,1.615,.41,4.98,.087,.05,0x1d8e53)
+for(let u=-1.96;u<2;u+=.23)entrance(u,1.425,.66,.042,.032,.43,0xabb0a9)
+label(-6.57,1.85,1.1,2.48,.429,'秋葉原駅','#146439',-pi/2)
+label(-6.58,1.85,3.06,1.32,.42,'電気街口','#252f38',-pi/2)
+label(-6.57,2.19,1.17,2.5,.208,'AKIHABARA','#293332',-pi/2)
+for(let i=0;i<7;i++){
+ entrance(i*.535-1.6,1.23,-.29,.455,.123,.1,0x222c2f)
+ entrance(i*.535-1.6,1.22,-.23,.133,.047,.02,i%3?0x60eca0:0xff6551)
+}
+for(let i=0;i<3;i++){
+ let x=-7.45-i*.38,z=3.57
+ B(x,.407,z,.37,.77,.29,[0xb63025,0x354c91,0xe6e1cd][i])
+ for(let j=0;j<3;j++){
+  B(x,.502+j*.088,z-.153,.34,.077,.015,0xe6f5ec)
+  for(let k=-3;k<=3;k++)B(x+k*.042,.505+j*.088,z-.169,.032,.054,.016,colors[(k+j+i+4)%6])
  }
- if(i===4)i=13
+ B(x,.17,z-.16,.22,.096,.01,0x252935)
+}
+// Ribbed cladding and exposed pipes on the steel viaduct.
+for(let i=-23;i<=-7;i+=1){
+ let [x,z,a]=line(0,i,2.51)
+ function girder(y,f,w,h,d,c,off=0){B(x+off*Math.cos(a)+f*Math.sin(a),y,z-off*Math.sin(a)+f*Math.cos(a),w,h,d,c,a)}
+ girder(5.58,.083,1.01,.61,.1,0x69817d)
+ for(let y of [5.3,5.84,5.96])girder(y,.153,1.015,.043,.15,0xaab7a7)
+ for(let off of [-.44,.045])girder(5.58,.17,.04,.519,.135,0x50655e,off)
+ girder(5.15,.015,1.04,.083,.09,0x8e6e56)
+ girder(5.01,-.04,1.04,.05,.088,iron)
+ for(let j=0;j<6;j++)girder(5.87,.231,.03,.023,.017,0x394f48,-.42+j*.17)
+ if(i%4===0){
+  girder(4.87,.09,.17,.73,.26,iron)
+  pole(x+.17,z+.14,4.92,.078,0x7e827b)
+  for(let k=1;k<5;k++)pole(x+.17,z+.14,.077,.11,0x393f3f,k)
+ }
+ if(i>-19){
+  girder(3.76,-.74,1.016,2.49,1.31,0xa6a79f)
+  for(let j=0;j<3;j++){
+   let off=j*.326-.329
+   girder(3.92,-.061,.317,1.27,.085,0x152e3b,off)
+   girder(3.93,-.006,.275,1.17,.052,[0x385464,0x557880,0x3b5769,0x84a1a6][Math.floor(4*rnd())],off)
+   girder(4.21,.038,.313,.045,.05,0xd2d1c4,off)
+   girder(4.49,.031,.28,.038,.018,0xf6e2ad,off)
+  }
+  for(let y of [3.2,4.62])girder(y,.035,1.01,.088,.21,0x505a60)
+  for(let m=0;m<4;m++)girder(2.76+m*.087,.005,1.02,.032,.1,0x646c68)
+ }
+}
+for(let i=0;i<6;i++){
+ let x=-17.25+i*1.78,z=.102*x-1,a=-.10165
+ function shop(u,y,v,w,h,d,c){B(x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a),w,h,d,c,a)}
+ let color=[0x22677a,0xb94628,0xcc922a,0x28548e,0x1d6461,0x99333b][i]
+ shop(0,1.32,-.07,1.77,2.55,2.66,0x525453)
+ shop(0,.66,1.31,1.72,1.25,.105,0x1d2930)
+ shop(0,1.72,1.35,1.755,.71,.2,trim)
+ for(let u of [-.827,.827])shop(u,1.16,1.42,.084,2.32,.23,0xadb2ad)
+ for(let j=0;j<10;j++)shop(-.797+j*.177,1.29,1.663,.181,.091,.59,(j%2&&i%2)?0xe4e0d4:color)
+ shop(0,1.18,1.868,1.78,.174,.064,color)
+ shop(0,1.16,1.63,1.46,.039,.069,0xffedbb)
+ label(x+Math.sin(a)*1.48,1.731,z+Math.cos(a)*1.48,1.59,.56,['無線商会','秋葉電子','模型の店','電線・工具','音響堂','電気部品'][i],['#126076','#ba3826','#ffdb32','#284773','#205554','#972919'][i],a)
+ for(let u of [-.52,.52]){
+  shop(u,.56,1.51,.53,1.09,.28,0x394147)
+  for(let k=0;k<5;k++){
+   shop(u,.17+.18*k,1.61,.54,.036,.2,0xcac4ad)
+   for(let j=0;j<5;j++){
+    let hue=[0xffe7bd,0x947c5f,0xbcbeb2,0x244667,0xb0492c,0xe7b933,0x47868a][Math.floor(7*rnd())]
+    shop(u-.206+j*.101,.239+k*.18,1.622,.091,.086+rnd()*.065,.111,hue)
+   }
+  }
+ }
+ shop(0,.56,1.398,.414,1.02,.029,0x42545a)
+ shop(.141,.49,1.431,.023,.245,.021,white)
+ if(i%2){
+  shop(-.48,.17,2.09,.48,.3,.34,0xad8457)
+  shop(-.48,.329,2.09,.47,.018,.31,0x755235)
+ }
+}
+for(let i=0;i<32;i++){
+ let x=-7.21-rnd()*9.88,z=.26+rnd()*2.97
+ if(x>-8.83&&z>3)continue
+ person(x,.035,z)
+}
+for(let i=0;i<5;i++){
+ let x=-16.61+i*.361,z=3.38
+ for(let off of [-.183,.183]){
+  B(x,.092,z+off,.032,.217,.217,0x282f37,0,0,pi/2,round)
+  B(x,.092,z+off,.038,.167,.167,0x939998,0,0,pi/2,round)
+ }
+ B(x,.172,z,.032,.068,.34,colors[i]);pole(x,z+.168,.23,.025,zinc,.069)
+ B(x,.293,z+.168,.221,.019,.033,iron);B(x,.244,z-.102,.068,.06,.105,iron)
 }
 // Escalator at the east concourse with circulating steps and two balustrades.
 const steps=[]
@@ -761,8 +1027,8 @@ for(let [idx,t,color,dir,phase,count] of routes.slice(6)){
  }
 }
 
-for(let [parent,bank] of batches)for(let [geo,arr] of bank){
- let mesh=new T.InstancedMesh(geo,mat,arr.length)
+for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
+ let mesh=new T.InstancedMesh(geo,surface,arr.length)
  arr.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  if(mesh.instanceColor){
   let indices=[]
@@ -825,27 +1091,88 @@ toggle.onclick=()=>{flat=!flat;display()}
 if(renderer){
 renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.shadowMap.enabled=true
 renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),117),new T.Plane(new T.Vector3(-1,0,0),117),new T.Plane(new T.Vector3(0,0,1),117),new T.Plane(new T.Vector3(0,0,-1),117)]
-renderer.shadowMap.type=T.PCFShadowMap
+renderer.shadowMap.type=T.PCFSoftShadowMap
+}
+// Single-pass depth-based contact shading and miniature lens for WebGL 2.
+function makeLens(renderer){
+ const size=new T.Vector2()
+ const rt=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:0})
+ const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const u={rgbTex:{value:rt.texture},depthTex:{value:rt.depthTexture},pixel:{value:new T.Vector2()},focus:{value:15},opening:{value:1}}
+ const fx=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:`
+ varying vec2 st;
+ void main(){st=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,
+ fragmentShader:`
+ varying vec2 st;
+ uniform sampler2D rgbTex,depthTex;
+ uniform vec2 pixel;
+ uniform float focus,opening;
+ float viewZ(vec2 p){return 45.0/(300.0-texture2D(depthTex,p).r*299.85);}
+ void main(){
+  float d=viewZ(st),radius=opening*min(5.,max(0.,abs(focus/d-1.)-.15)*8.);
+  vec3 col=texture2D(rgbTex,st).rgb*2.;
+  float oc=0.;
+  for(int j=0;j<12;j++){
+   float angle=float(j)*2.39996;
+   vec2 q=vec2(cos(angle),sin(angle))*pixel;
+   float f=float(j+1)/12.;
+   vec2 o=q*(2.+f*6.);
+   float a=viewZ(st+o),b=viewZ(st-o);
+   float bump=(2.*d-a-b)/max(.1,d);
+   oc+=smoothstep(.002,.026,bump)*(1.-smoothstep(.08,.24,bump));
+   col+=texture2D(rgbTex,st+q*radius*sqrt(f)).rgb;
+  }
+  col*=vec3(1.05,1.01,.94)*(1.-oc*.032)*(1.-.34*dot(st-.5,st-.5))/14.;
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`})
+ screen.add(new T.Mesh(new T.PlaneGeometry(2,2),fx))
+ return (scene,cam)=>{
+  renderer.getDrawingBufferSize(size)
+  if(rt.width!==size.x||rt.height!==size.y){rt.setSize(size.x,size.y);u.pixel.value.set(1/size.x,1/size.y)}
+  u.focus.value=cam.userData.focus;u.opening.value=cam.userData.lens?1:0
+  renderer.setRenderTarget(rt);renderer.render(scene,cam)
+  renderer.setRenderTarget(null);renderer.render(screen,ortho)
+ }
+}
+function reflections(){
+ let data=new Uint8Array(256*128*4)
+ for(let j=0;j<128;j++)for(let i=0;i<256;i++){
+  let q=4*(256*j+i),tower=Math.floor(i/9),edge=64+Math.sin(tower*42)*13
+  let v=j>edge?[184,213,235]:j<34?[70,67,60]:i%9<7&&j%4<3?[81,108,124]:[149,140,129]
+  if(j>edge&&Math.hypot(i-91,j-87)<11)v=[255,251,220]
+  data.set([...v,255],q)
+ }
+ let tex=new T.DataTexture(data,256,128)
+ tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true
+ return tex
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,300),town=district()
 scene.add(town.root)
+const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
+if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
+let miniature=true
+const lensBtn=document.querySelector('#lens')
+lensBtn.onclick=()=>{miniature=!miniature;lensBtn.setAttribute('aria-pressed',miniature);lensBtn.textContent='模型レンズ　'+(miniature?'入':'切')}
+
 const sun=new T.DirectionalLight(0xffefd2,2.1),fill=new T.HemisphereLight(0xfffcf6,0x9eaac0,1.87)
-sun.position.set(-35,64,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:165});sun.shadow.normalBias=.025
+sun.position.set(-46,64,33.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:165});sun.shadow.normalBias=.018;sun.shadow.bias=-.00009
 scene.add(sun,fill)
 let focus=1,night=false,running=true,time=0,mode=0,ax,el,r,target=new T.Vector3()
 function lights(){
  town.illuminate(night)
  scene.background=new T.Color(night?0x132643:0xc4e2f0);scene.fog=new T.Fog(scene.background,Math.max(40,r||40),Math.max(125,(r||40)*2.4))
- sun.intensity=night?.24:2.1;fill.intensity=night?.58:1.87;fill.color.set(night?0x9ab7ff:0xfffcf6)
+ scene.environmentIntensity=night?.08:.35;sun.intensity=night?.24:2.37;fill.intensity=night?.5:1.39;fill.color.set(night?0x9ab7ff:0xfffcf6)
 }
 lights()
 const btns=[...document.querySelectorAll('nav button')]
 const select=document.querySelector('#platforms'),note=document.querySelector('#note')
 function view(n){
  mode=n
+ lensBtn.hidden=[3,5,8].includes(mode)
  camera.fov=({1:58,4:56,5:61,6:71,7:64,9:60})[n]||42;camera.updateProjectionMatrix()
- let [x,y,z,dx,dy,dz]=[[-2,3,-1,-13,18,11],[-24,6,10,13,7,4],[-5,3,35,-9,5,1],[0,0,0,-6,89,14],[0,5,0,-10,11,3],[0,4,0,0,1,5],[0,4,0,0,1,5],[0,2,0,0,1,5],[-9,2,0,-14,21,15],[-36,1,-35,0,2,9]][n]
+ let [x,y,z,dx,dy,dz]=[[-7,3.6,.4,-10,9.4,3.9],[-24,6,10,13,7,4],[-5,3,35,-9,5,1],[0,0,0,-6,89,14],[0,5,0,-10,11,3],[0,4,0,0,1,5],[0,4,0,0,1,5],[0,2,0,0,1,5],[-9,2,0,-14,21,15],[-36,1,-35,0,2,9]][n]
  if(n===6){focus=1;select.value='1';time=-routes[1][4]-1.6}
  if(n===4||n===5)time=(focus>=6?-4.4:-10)-routes[focus][4]
  if(n===9)time=19.8
@@ -954,7 +1281,7 @@ function updateCamera(){
   camera.position.copy(where(-8,1.55,.858));camera.lookAt(where(-4,-1,.71));return
  }
  if(mode===7){
-  camera.position.set(-8.55,.88,6.45);camera.lookAt(-6,1.13,3.1);return
+  camera.position.set(-10.42,1.02,3.53);camera.lookAt(-6.1,1.18,1.49);return
  }
  if(mode===9){
   camera.position.set(-37.6,4,-24);camera.lookAt(-36.1,1,-34.5);return
@@ -984,7 +1311,9 @@ function frame(now){
   let t=routes[focus],stop=elapsed(time,t[4])
   note.textContent=(mode===6?'② 山手線　上野方面':select.selectedOptions[0].textContent)+'　'+(focus>=6?'通過':Math.abs(stop)<3?opening(time,t[4])>.1?'ドア開':'停車':stop<0?'まもなく到着':'出発')
  }
- try{renderer.render(scene,camera)}catch{renderer=null;flat=true;display()}requestAnimationFrame(frame)
+ camera.userData.focus=mode===7?3.45:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
+ camera.userData.lens=miniature&&![3,5,8].includes(mode)
+ try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
 }
 canvas.addEventListener('webglcontextlost',()=>{renderer=null;flat=true;display()})
 const piHalf=Math.PI/2
