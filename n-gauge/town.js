@@ -299,6 +299,8 @@ if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);
 else locs.push([(P+Q)/2,'杉山トンネル'])
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
+// 線路の曲がりぐあい（1あたりの向きの変わり方）。自動運転がカーブの手前で速度を落とすのに使う
+window.railCurve=v=>{let u=v/10-5.1,d=yaw(u+1.2)-yaw(u-1.2);d=((d+pi)%(2*pi)+2*pi)%(2*pi)-pi;return Math.abs(d)/2.4}
 }
 function track(s){
 s=wrap(s)
@@ -721,6 +723,11 @@ B(-7,.018,0,30,.12,4.3,0x575d60);B(12,.019,0,8.3,.38,4.3,0x575d60);B(20,.018,0,8
 for(let i=-21;i<23;i+=2)B(i,.22,0,1,.02,.06,0xf7eede)
 for(let k of [-1,1]){B(1,.16,k*2,46,.22,.42,0xb1b0a7);B(1,.11,k*1.68,46,.012,.05,0xf8f1d9)}
 for(let i=-20;i<=-15;i+=5){if(i===-15)continue;B(i,1.54,-2,.095,3,.095,0x686b65);B(i,3,-2,.075,.07,1,0x58534e);for(let z of [-2.38,-1.68])B(i+2.5,3.04,z,5,.017,.017,0x343332)}
+// 海浜駅の反対側（対向の電車の線路）のホーム
+{let Z=16.5;B(0,.28,Z,14,.58,2.18,0x81817b);B(0,.57,Z,14,.1,2.22,0xbdb9ac);B(0,.63,Z-.85,14,.03,.17,0xf2c332)
+for(let x=-4;x<=4;x+=2){B(x,1.45,Z+.45,.085,1.85,.085,0x435151);B(x,2.29,Z,.07,.1,2,0x50605b)}
+B(0,2.43,Z,8.5,.14,1.91,0x55787e);for(let x of [-2.5,2.5])B(x,.8,Z+.5,1.1,.16,.32,0x965d3c)
+sign('海 浜 駅',0,2.08,Z-1,2,.48,'#185349','#fff',scene,pi)}
 for(let k of [1]){
 let Z=13*k
 B(0,.28,Z-2*k,14,.58,2.18,0x81817b);B(0,.57,Z-2*k,14,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,14,.03,.17,0xf2c332)
@@ -740,6 +747,7 @@ B(12+k*4,-.53,i, .18,1.03,.976,0x8d8779)
 for(let k of [-1,1])for(let i=-44;i<-18;i++)B(12+k*4,-.53,i,.18,1.03,.976,i%5?0x8d8779:0x857f72)
 // 中央通りの下の岸：石の斜めの護岸（川の水ぎわから道の高さまで）
 for(let i=-46;i>-150;i-=2){let c=hash2(i,7)<.5?0x9a958a:0x928d81;B(15.05,-.13,i,2.45,.12,2.02,c,0,.57);B(16.25,.42,i,.18,.08,2.02,0xb3ada0)}
+const TLM=new T.MeshBasicMaterial({color:0xff3b23})
 let cars=[]
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
@@ -786,7 +794,8 @@ for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)
 for(let end of [-1,1])b(end*2.495,.38,0,.12,.12,.2,0x292d2e)
 if(i>0&&i<11){if(i%3===1)for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.39,1.78,j),.026,0x333b40,g);beam(new V(-1.39,1.78,j),new V(-1.86,2.05,j),.025,0x343a3d,g)}b(-1.86,2.05,0,.055,.035,.91,0x30393b)}
 else{let f=i===0?1:-1;b(2.451*f,.99,0,.048,.8,.784,0x182e38);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,stripe);b(2.477*f,.515,0,.073,.152,.715,0xb9c1c0)
-for(let j of [-.28,.28])b(2.514*f,.833,j,.025,.069,.123,i?0xff3b23:lit)
+// 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set(2.514*f+(k==='tail'?.004*f:0),.833,j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -1448,7 +1457,8 @@ let X=-60+rand()*3,Z=-25+rand()*28
 tree(X,Z,1.12+rand()*.68)
 }
 const HALTS=[]
-function halt(X,Z,rot,y,name,color,mask=0){
+function halt(X,Z,rot,y,name,color,mask=0,osh=0){
+HALTLIST.push({X,Z,rot,y,name,color,mask,osh})
 let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g);if(mask)HALTS.push([g,mask])
 let b=(x,h,z,w,H,d,c)=>B(x,h,z,w,H,d,c,0,0,0,box,g)
 b(0,.23,-1.86,16.6,.83,1.91,0x959892);b(0,.67,-1.86,16.6,.07,1.93,0xe3d8c3);b(0,.718,-1.112,16.5,.026,.149,amber)
@@ -1460,8 +1470,15 @@ for(let i=-15;i<16;i++)b(i*.266,2.621,-1.82,.034,.045,2.13,color)
 for(let i of [-5.4,5.4]){b(i,1.28,-2.38,.062,1.16,.072,0x333a39);b(i,1.67,-2.38,1.84,.54,.082,white);b(i,1.55,-2.38,1.83,.086,.11,color)}
 for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.06,-1.59,.09,.1,.095,0xd9b188)}
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
+// 反対側（対向の電車の線路）のホーム：土台は地面まで下ろす。小さな屋根・ベンチ・駅名
+let Z2=3.32,PL=26,O=osh;b(O,-.85,Z2,PL,2.99,1.91,0x959892);b(O,.67,Z2,PL,.07,1.93,0xe3d8c3);b(O,.718,Z2-.748,PL-.1,.026,.149,amber)
+for(let j=-2+O;j<3+O;j+=2){b(j,1.52,Z2+.42,.13,1.82,.13,0x72523c);b(j,2.26,Z2,.14,.12,1.86,0x795844)}
+b(O,2.42,Z2-.02,5.6,.17,2.1,color);b(O,2.553,Z2-.02,5.55,.1,2.08,0xc8c5bc)
+for(let i of [-1.1+O,1.1+O])b(i,.89,Z2+.25,1.12,.17,.34,0x965d3c)
+for(let i of [-5.4+O,5.4+O]){b(i,1.28,Z2+.52,.062,1.16,.072,0x333a39);b(i,1.67,Z2+.52,1.84,.54,.082,white);b(i,1.55,Z2+.52,1.83,.086,.11,color)}
+sign(name,O,2.05,Z2-.94,2.35,.57,'#153a43','#fff',g,pi)
 }
-const inkColor=0x262d33
+const inkColor=0x262d33,HALTLIST=[]
 halt(44,27,0,0,'灯 台 前',0x157c86,1)
 halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c,2)
 
@@ -2798,14 +2815,24 @@ let lo=0,hi=distances.length-1
 while(hi-lo>1){let k=(lo+hi)>>1;if(distances[k]<d)lo=k;else hi=k}
 return L*(lo+(d-distances[lo])/(distances[hi]-distances[lo]))/(distances.length-1)
 }
-let trafficTime=0,lastTraffic=0,routeId=-1,origin=0
+let trafficTime=0,lastTraffic=0,routeId=-1,origin=0,OST=[],OTR=[]
 function second(s){let a=yaw(s);return track(s).add(new V(1.46*Math.sin(a),0,1.46*Math.cos(a)))}
 function traffic(now,mid){
-if(active!==routeId){measureSecond();origin=distances[Math.round(mid/L*(distances.length-1))]+74;routeId=active;trafficTime=0}
-trafficTime+=Math.min(.17,(now-lastTraffic)/1000);lastTraffic=now
 let count=L>1200?9:L>550?6:3,warning=false
+if(active!==routeId){measureSecond();origin=distances[Math.round(mid/L*(distances.length-1))]+74;routeId=active;trafficTime=0
+// 対向の電車：駅では減速して止まり、しばらく停車してから ゆっくり発車する
+OST=window.railStops.map(s0=>{let p=track(s0),h=HALTLIST.find(h=>Math.hypot(h.X-p.x,h.Z-p.z)<4&&h.osh);if(h){let t=track(s0+1).sub(p);s0+=Math.sign(t.x*Math.cos(h.rot)-t.z*Math.sin(h.rot))*h.osh}return distances[Math.round(wrap(s0)/L*(distances.length-1))]});OTR=fleet.map((t,i)=>({d:origin+i*outerLength/count,v:6.1,w:0,last:-1}))}
+let dt=Math.min(.17,(now-lastTraffic)/1000);lastTraffic=now;trafficTime+=dt
+for(let i=0;i<count;i++){let t=OTR[i];if(t.w>0){t.w-=dt;t.v=0;continue}
+// 進む向きは d が へる向き。次の駅までの距離と、前の電車までの距離
+let ahead=1e9,si=-1;OST.forEach((ds,k)=>{if(k===t.last)return;let g=((t.d-ds)%outerLength+outerLength)%outerLength;if(g<ahead){ahead=g;si=k}})
+let front=1e9;for(let j=0;j<count;j++)if(j!==i){let g=((t.d-OTR[j].d)%outerLength+outerLength)%outerLength;if(g>0&&g<front)front=g}
+let vt=Math.min(6.1,Math.sqrt(Math.max(0,ahead-.05)*2*1.1),Math.max(0,(front-40)*.25))
+if(ahead<.25&&t.v<.9){t.d-=ahead;t.v=0;t.w=4.5;t.last=si;continue}
+t.v=t.v<vt?Math.min(vt,t.v+.55*dt):Math.max(vt,t.v-1.4*dt);t.d-=t.v*dt
+if(t.last>=0){let g=((t.d-OST[t.last])%outerLength+outerLength)%outerLength;if(g>20&&g<outerLength-20)t.last=-1}}
 fleet.forEach((train,i)=>{
-let d=origin-trafficTime*6.1+i*outerLength/count,c=outerPosition(d)
+let d=i<count?OTR[i].d:0,c=outerPosition(d)
 let approach=signed(c-C)
 if(i<count&&approach>-34&&approach<46)warning=true
 train.forEach((car,j)=>{
@@ -2852,6 +2879,7 @@ let next=locs.map(([s0,name])=>[wrap((s0-mid)*dir),name]).sort((a,b)=>a[0]-b[0])
 el('mode').textContent=warn&&Math.abs(delta)<half+22?'踏切警報・'+(g.f>=1?'遮断中':'下降中'):here?here[1]:'次は '+next[1]
 stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
+let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d}
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*2.0,t=tilt
@@ -2906,16 +2934,24 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 // さがすモード：さんぽで町を歩き、小さな情景を探す。レーダーに点がうつり、近づくと「あつい！」と教えてくれる。見つけたものはおぼえておく
 var HUNT=(()=>{const st=document.createElement('style');st.textContent=`#hunt{position:absolute;top:10px;left:10px;z-index:4;font-size:12px;min-height:34px;padding:0 12px;border-radius:18px;background:#132733d0;color:#fff;box-shadow:none;display:none}#hunt.on{background:#e8a23a;color:#172f35}#stage.full #hunt{top:max(10px,env(safe-area-inset-top))}
 #huntp{position:absolute;top:52px;left:10px;z-index:4;display:none;align-items:center;gap:8px;pointer-events:none}#stage.full #huntp{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#stage #huntp canvas,#stage.full #huntp canvas{width:96px!important;height:96px!important;flex:none;border-radius:50%;box-shadow:0 2px 10px #0006}#huntm{background:#132733d8;color:#fff;font-size:13px;font-weight:700;border-radius:14px;padding:6px 10px;max-width:150px;line-height:1.35}
-#huntt{position:absolute;left:12%;right:12%;top:34%;z-index:5;background:#fff8e6;color:#172f35;border:3px solid #e8a23a;border-radius:18px;padding:12px 18px;font-size:17px;font-weight:800;text-align:center;display:none;pointer-events:none}#huntt.show{display:block;animation:huntIn .3s}@keyframes huntIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}`;document.head.appendChild(st)
+#huntt{position:absolute;left:12%;right:12%;top:34%;z-index:5;background:#fff8e6;color:#172f35;border:3px solid #e8a23a;border-radius:18px;padding:12px 18px;font-size:17px;font-weight:800;text-align:center;display:none;pointer-events:none}#huntt.show{display:block;animation:huntIn .3s}@keyframes huntIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}#huntL{position:absolute;top:10px;left:auto;margin-left:6px;z-index:4;font-size:12px;min-height:34px;padding:0 10px;border-radius:18px;background:#132733d0;color:#fff;display:none}#stage.full #huntL{top:max(10px,env(safe-area-inset-top))}#huntb{position:absolute;left:8%;right:8%;top:12%;bottom:18%;z-index:6;background:#fff8e6;color:#172f35;border:3px solid #e8a23a;border-radius:18px;padding:12px;display:none;overflow:auto}#huntb.show{display:block}#huntb h3{margin:0 0 8px;font-size:16px;text-align:center}#huntb .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#huntb .g button{min-height:62px;border-radius:12px;background:#fff;border:2px solid #e3d3b0;color:#172f35;font-size:11px;line-height:1.3;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center}#huntb .g button b{font-size:24px;line-height:1}#huntb .g button.no b{filter:brightness(0) opacity(.35)}#huntb .r{display:flex;gap:8px;justify-content:center;margin-top:10px}#huntb .r button{min-height:36px;border-radius:18px;padding:0 14px;background:#e8a23a;color:#172f35;font-weight:700;border:0}#huntt.party{background:linear-gradient(135deg,#fff3c4,#ffd6e8,#d4f5ff);font-size:20px}`;document.head.appendChild(st)
 const btn=document.createElement('button');btn.id='hunt';const pan=document.createElement('div');pan.id='huntp';const rc=document.createElement('canvas');rc.width=rc.height=192;const msg=document.createElement('div');msg.id='huntm';pan.append(rc,msg);const toast=document.createElement('div');toast.id='huntt'
-stage.append(btn,pan,toast);btn.style.display='block'
+const lb=document.createElement('button');lb.id='huntL';lb.textContent='📖 みつけた';const box=document.createElement('div');box.id='huntb'
+stage.append(btn,pan,toast,lb,box);btn.style.display='block'
+// 情景ごとの絵（絵文字）・ひらがなの名前・遠いときと近いときのヒント
+const INFO={'電車を見る親子':['👨‍👧','でんしゃを みている おやこ','せんろの ちかくを さがそう','さくの まえで でんしゃを みているよ'],'踏切で待つ自転車':['🚲','ふみきりで まつ じてんしゃ','ふみきりの ちかくだよ','しゃだんきの よこで まっているよ'],'踏切で電車をとる人':['📷','ふみきりで でんしゃを とる ひと','ふみきりの ちかくだよ','さんきゃくと カメラを さがそう'],'鉄橋で電車をとる人':['📷','てっきょうで でんしゃを とる ひと','てっきょうの ちかくだよ','さんきゃくと カメラを さがそう'],'線路をなおす人たち':['👷','せんろを なおす ひとたち','せんろの そばだよ','せんろの よこで はたらいているよ'],'犬のさんぽ':['🐕','いぬの さんぽ','まちの みちを さがそう','あかい リードの いぬだよ'],'荷物の配達':['📦','にもつの はいたつ','いえの ちかくだよ','にもつを はこんでいるよ'],'港の漁師さん':['🎣','みなとの りょうしさん','うみの ちかくだよ','ふねの そばに いるよ'],'畑のトラクター':['🚜','はたけの トラクター','はたけの ほうだよ','トラクターが はたらいているよ'],'野菜をつんだ軽トラ':['🛻','やさいを つんだ けいトラ','はたけの ほうだよ','にだいに やさいが のっているよ'],'田んぼのトラクター':['🚜','たんぼの トラクター','たんぼの ほうだよ','トラクターが はたらいているよ'],'野菜をとる人たち':['🥬','やさいを とる ひとたち','はたけの ほうだよ','しゃがんで やさいを とっているよ']}
+const inf=q=>INFO[q.name]||['❓',q.name,'',''],fx=(q,d)=>{FREE.x=q.x;FREE.z=q.z;FREE.d=d}
 let found=new Set();try{found=new Set(JSON.parse(localStorage.getItem('ngFound')||'[]'))}catch(e){}
 const MK=new T.Group(),mm=new T.MeshBasicMaterial({color:0xffc83a}),arw=new T.Mesh(new T.CylinderGeometry(.22,0,.42,12),mm),stem=new T.Mesh(new T.CylinderGeometry(.08,.08,.3,10),mm),ring=new T.Mesh(new T.TorusGeometry(.7,.06,6,28),new T.MeshBasicMaterial({color:0xffc83a,transparent:true,opacity:.85}))
 stem.position.y=.36;ring.rotation.x=-pi/2;ring.position.y=-1.3;MK.add(arw,stem,ring);MK.visible=false;scene.add(MK)
 const H={on:false,zone:3,found},g=rc.getContext('2d'),save=()=>{try{localStorage.setItem('ngFound',JSON.stringify([...found]))}catch(e){}}
-const label=()=>{let n=SCENES.filter(q=>found.has(q.name)).length;btn.textContent=H.on?'✕ さがすをやめる':'🔍 さがす '+n+'/'+SCENES.length}
-let tt=0;const pop=t=>{toast.innerHTML=t;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),3400)}
-H.set=on=>{H.on=on;if(!on)MK.visible=false;btn.classList.toggle('on',on);pan.style.display=on?'flex':'none';label();if(on){if(mode!==7)views.children[7].click();if(SCENES.every(q=>found.has(q.name))){found.clear();save()}pop('小さな情景が '+SCENES.length+' こ かくれているよ。<br>レーダーの <b style="color:#e8692a">●</b> をめざして 町をあるこう')}}
+const label=()=>{let n=SCENES.filter(q=>found.has(q.name)).length;btn.textContent=H.on?'✕ さがすをやめる':'🔍 さがす '+n+'/'+SCENES.length;lb.style.display=H.on||n?'block':'none';lb.style.left=(btn.offsetLeft+btn.offsetWidth+6)+'px'}
+// みつけた リスト：見つけたものは絵と名前、まだのものは かげ。見つけたものを押すと そこへ行ける
+const book=()=>{let n=SCENES.filter(q=>found.has(q.name)).length;box.innerHTML='<h3>みつけた じょうけい '+n+' / '+SCENES.length+'</h3><div class="g">'+SCENES.map((q,i)=>{let f=found.has(q.name),a=inf(q);return '<button data-i="'+i+'" class="'+(f?'':'no')+'"><b>'+a[0]+'</b>'+(f?a[1]:'？？？')+'</button>'}).join('')+'</div><div class="r"><button data-a="reset">さいしょから</button><button data-a="close">とじる</button></div>';box.classList.add('show')}
+lb.onclick=()=>box.classList.contains('show')?box.classList.remove('show'):book()
+box.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close')box.classList.remove('show');else if(b.dataset.a==='reset'){found.clear();save();label();book()}else if(b.dataset.i!=null){let q=SCENES[+b.dataset.i];if(!found.has(q.name))return;box.classList.remove('show');if(!H.on)H.set(true);fx(q,14);H.last={q,t:performance.now()}}}
+let tt=0;const pop=(t,party)=>{toast.innerHTML=t;toast.classList.toggle('party',!!party);toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),party?6000:3400)}
+H.set=on=>{H.on=on;if(!on)MK.visible=false;btn.classList.toggle('on',on);pan.style.display=on?'flex':'none';label();if(on){if(mode!==7)views.children[7].click();if(SCENES.every(q=>found.has(q.name))){found.clear();save();label()}pop('小さな情景が '+SCENES.length+' こ かくれているよ。<br>レーダーの <b style="color:#e8692a">●</b> をめざして 町をあるこう')}}
 btn.onclick=()=>H.set(!H.on);label()
 H.tick=t=>{if(!H.on){MK.visible=false;return}if(mode!==7){H.set(false);MK.visible=false;return}
 const R=48,c=Math.cos(FREE.a),sn=Math.sin(FREE.a),W=192,M=W/2-6;let best=null
@@ -2932,8 +2968,9 @@ if(!best){msg.innerHTML='ぜんぶ みつけた！<br>すごい！';return}
 let d=best.d,z=d<4?0:d<10?1:d<24?2:3
 if(z<H.zone&&navigator.vibrate)navigator.vibrate(z===0?60:25);H.zone=z
 let k=1-Math.min(1,d/30);g.strokeStyle=z===0?'#ff4a2a':z===1?'#ff8a3a':'#ffd35a';g.lineWidth=4;g.globalAlpha=k;g.beginPath();g.arc(W/2,W/2,M*((t*(.0006+.003*k))%1),0,7);g.stroke();g.globalAlpha=1
-msg.innerHTML=(z===0?'🔥 すぐそこ！<br>ちかよって 見てみよう':z===1?'あつい！<br>この近くだよ':z===2?'あたたかい':'つめたい…<br>レーダーの点の ほうへ')+'<br><span style="font-weight:400;font-size:11px">のこり '+SCENES.filter(q=>!found.has(q.name)).length+' こ</span>'
-if(d<3.2&&FREE.d<30){found.add(best.q.name);H.last={q:best.q,t};save();label();H.zone=3;if(navigator.vibrate)navigator.vibrate([80,60,120]);let left=SCENES.filter(q=>!found.has(q.name)).length;pop('みつけた！<br>「'+best.q.name+'」'+(left?'<br><span style="font-size:13px">のこり '+left+' こ</span>':'<br>ぜんぶ みつけたよ！'))}}
+let a=inf(best.q),zoomOut=d<3.2&&FREE.d>=30
+msg.innerHTML='<span style="font-size:20px">'+a[0]+'</span> '+a[1]+'<br>'+(zoomOut?'🔍 ここだよ！ ゆびで ひろげて おおきく してみよう':z===0?'🔥 すぐそこ！ '+a[3]:z===1?'あつい！ '+a[3]:z===2?'あたたかい。'+a[2]:'つめたい… '+a[2])+'<br><span style="font-weight:400;font-size:11px">のこり '+SCENES.filter(q=>!found.has(q.name)).length+' こ</span>'
+if(d<3.2&&FREE.d<30){found.add(best.q.name);H.last={q:best.q,t};save();label();H.zone=3;if(navigator.vibrate)navigator.vibrate([80,60,120]);let left=SCENES.filter(q=>!found.has(q.name)).length;let a2=inf(best.q);if(left)pop('<span style="font-size:34px">'+a2[0]+'</span><br>みつけた！<br>「'+a2[1]+'」<br><span style="font-size:13px">のこり '+left+' こ</span>');else pop('🎉🎊🏆🎊🎉<br>ぜんぶ みつけたよ！ すごい！<br><span style="font-size:13px">「📖 みつけた」から もういちど あそべるよ</span>',true)}}
 return H})()
 try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();stage.classList.remove('loading');throw e}
 stage.classList.remove('loading')
