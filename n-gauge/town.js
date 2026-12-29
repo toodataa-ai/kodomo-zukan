@@ -297,7 +297,7 @@ window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
-jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
+jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1],starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
 // 線路の曲がりぐあい（1あたりの向きの変わり方）。自動運転がカーブの手前で速度を落とすのに使う
 window.railCurve=v=>{let u=v/10-5.1,d=yaw(u+1.2)-yaw(u-1.2);d=((d+pi)%(2*pi)+2*pi)%(2*pi)-pi;return Math.abs(d)/2.4}
@@ -2830,7 +2830,7 @@ if(i===2)desired&=2
 if(i>=8)desired=12
 if((i===2||i===3)&&desired===12)desired=0
 setup(desired);selection()
-let offset=[10,4,11,11,12,15,11,11,15,15,22,15][i]
+let offset=[10,4,11,11,12,15,11,11,15,15,22,15,15,15,15,15,15,15][i]
 let position=i===4&&dir<0?Q+1:jumps[i]
 x=wrap(position+5.1-dir*offset)*10
 if(auto){dwell=0;set(cruise)}
@@ -2971,6 +2971,13 @@ stage.appendChild(canvas);resize()
 {const fs=el('fs');fs.style.display='block';const set=on=>{stage.classList.toggle('full',on);document.body.classList.toggle('fsOn',on);fs.textContent=on?'✕ もどる':'⛶ 全画面';requestAnimationFrame(resize);setTimeout(resize,250)}
 fs.onclick=()=>{let on=!stage.classList.contains('full');set(on);try{if(on&&stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('full'))set(false)});addEventListener('resize',()=>setTimeout(resize,60))}
+// 画面の右上の小さなボタン：一時停止・視点を元にもどす・ボタンをかくす（かくしたあとは「ボタン」で出す）
+{const st=document.createElement('style');st.textContent=`#tools{position:absolute;top:52px;right:10px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:flex-end}#tools button,#showui{font-size:12px;min-height:32px;padding:0 11px;border-radius:16px;background:#132733d0;color:#fff;box-shadow:none}#tools #pause.on{background:#e8a23a;color:#172f35}#showui{position:absolute;right:10px;bottom:12px;z-index:6;display:none;opacity:.75}#stage.clean #views,#stage.clean #tools,#stage.clean #fs,#stage.clean #hunt,#stage.clean #huntL,#stage.clean #radar{display:none!important}#stage.clean #showui{display:block}#stage.full #tools{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#pausedMsg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);white-space:nowrap;font-size:14px;z-index:5;background:#132733d8;color:#fff;font-weight:800;padding:10px 18px;border-radius:16px;display:none;pointer-events:none}#stage.paused #pausedMsg{display:block}`;document.head.appendChild(st)
+const box=document.createElement('div');box.id='tools';box.innerHTML='<button id="pause" aria-label="一時停止">⏸ 停止</button><button id="camr" aria-label="視点を もどす">↺ 視点</button><button id="hideui" aria-label="ボタンを かくす">かくす</button>';stage.appendChild(box)
+const sh=document.createElement('button');sh.id='showui';sh.textContent='ボタン';stage.appendChild(sh);const pm=document.createElement('div');pm.id='pausedMsg';pm.textContent='⏸ 一時停止中';stage.appendChild(pm)
+el('pause').onclick=()=>{let on=!window.__paused;window.__paused=on;stage.classList.toggle('paused',on);el('pause').classList.toggle('on',on);el('pause').textContent=on?'▶ つづき':'⏸ 停止'}
+el('camr').onclick=()=>{let b=views.querySelector('.active')||views.children[0],i=[...views.children].indexOf(b);if(i===7){FREE.d=26;FREE.a=0;angle=0;tilt=.62}else b.click()}
+el('hideui').onclick=()=>stage.classList.add('clean');sh.onclick=()=>stage.classList.remove('clean')}
 // さがすモード：さんぽで町を歩き、小さな情景を探す。レーダーに点がうつり、近づくと「あつい！」と教えてくれる。見つけたものはおぼえておく
 var HUNT=(()=>{const st=document.createElement('style');st.textContent=`#hunt{position:absolute;top:10px;left:10px;z-index:4;font-size:12px;min-height:34px;padding:0 12px;border-radius:18px;background:#132733d0;color:#fff;box-shadow:none;display:none}#hunt.on{background:#e8a23a;color:#172f35}#stage.full #hunt{top:max(10px,env(safe-area-inset-top))}
 #huntp{position:absolute;top:52px;left:10px;z-index:4;display:none;align-items:center;gap:8px;pointer-events:none}#stage.full #huntp{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#stage #huntp canvas,#stage.full #huntp canvas{width:96px!important;height:96px!important;flex:none;border-radius:50%;box-shadow:0 2px 10px #0006}#huntm{background:#132733d8;color:#fff;font-size:13px;font-weight:700;border-radius:14px;padding:6px 10px;max-width:150px;line-height:1.35}
