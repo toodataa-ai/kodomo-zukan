@@ -1306,14 +1306,26 @@ if(SOFT)return
 let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now
 const gate=gateState.f>.01
 const tmid=wrap(x/10-5.1),tps=[];for(let k=-10;k<=10;k++)tps.push(track(tmid+k*2.4));const xsOn=XS.filter(o=>tps.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5))
+// 車線の上の位置（中心線から左へ lane ずらす）
+const LP=(c,ds)=>{let r=c.r,a=routeAt(r,c.s+ds-.3),b=routeAt(r,c.s+ds+.3),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2+dz/l*r.lane,(a[2]+b[2])/2-dx/l*r.lane]}
 const pos=vehicles.map(c=>{let r=c.r
 for(let q of r.rev){let d=c.s-q.s;d-=Math.round(d/r.L)*r.L;const w=.7,ln=r.lane;if(Math.abs(d)<w){let th=(d+w)/(2*w)*pi,C=Math.cos(th),S=Math.sin(th),ux=q.ux,uz=q.uz,hx=ux*w*C-uz*ln*S,hz=uz*w*C+ux*ln*S,hl=Math.hypot(hx,hz)||1;return [q.V[0]-ux*w*(1-S)+uz*ln*C,q.V[2],q.V[1]-uz*w*(1-S)-ux*ln*C,hx/hl,hz/hl,0]}}
 let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
 vehicles.forEach((c,i)=>{
-let [x,y,z,hx,hz,pt]=pos[i],block=false
-for(let j=0;j<NV&&!block;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx);if(ah>0&&ah<(c.len+vehicles[j].len)/2+.75&&lat<.5&&Math.abs(q[1]-y)<.9&&q[3]*hx+q[4]*hz>-.2)block=true}
-if(block){c.wait+=dt;if(c.wait>3.5){block=false;if(c.wait>4.5)c.wait=0}}else c.wait=0
+let [x,y,z,hx,hz,pt]=pos[i],block=false,hard=false,by=-1
+// 前の車との車間：すぐ前（ぶつかる距離）にいるときは、どんなに待っても進まない（車どうしが重ならない）
+for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
+// 交差点で横から来る車（横切る車）も、前にいれば待つ
+if((ah>0||ah>-L2&&j<i&&!side)&&ah<L2+(side?1.1:.75)&&lat<(side?.95:.55)&&Math.abs(q[1]-y)<.9&&dp>-.2){if(!block||vehicles[j].blk===i)by=j;block=true;if(ah<L2+.12)hard=true}}
+// おたがいに相手を待ってしまったら、番号の小さい車が先に行く。長く待ったときも、ぶつからない間あいがあれば少しずつ進む
+if(block&&by>=0&&vehicles[by].blk===i&&i<by)block=false
+if(block){c.wait+=dt;if(c.wait>6&&!hard)block=false}else c.wait=0
+c.blk=block?by:-1
 let target=block?0:c.r.speed
+// 交差点：横切る車と、この先で道がぶつかるなら、あとから着く車が手前で待つ
+if(!block)for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j];if(Math.abs(q[0]-x)>3.6||Math.abs(q[2]-z)>3.6||Math.abs(q[1]-y)>.9)continue;let dp=q[3]*hx+q[4]*hz;if(Math.abs(dp)>.8)continue
+let o=vehicles[j],best=9,ti=0,tj=0;for(let a=0;a<=2.4;a+=.4){let A=a?LP(c,a):[x,z];for(let b=0;b<=2.4;b+=.4){let Bq=b?LP(o,b):[q[0],q[2]],d=Math.hypot(A[0]-Bq[0],A[1]-Bq[1]);if(d<best){best=d;ti=a;tj=b}}}
+if(best<.8&&(ti>tj+.2||Math.abs(ti-tj)<=.2&&i>j)){target=Math.min(target,Math.max(0,(ti-1.1)*1.6));c.blk=j}}
 for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs(rx*hz-rz*hx)<1.6)target=Math.min(target,Math.max(0,(ah-2.6)*1.4))}
 if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
@@ -1325,7 +1337,7 @@ put(vCab,i,x-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hx,y+(c.bus?c.hgt*.62+.12:c.hg
 put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)
 {let ly=y+.12+c.hgt*(c.bus?.3:.35),fx=c.len/2+.01,lx=-hz,lz=hx
 if(c.brk!==brake){c.brk=brake;for(let k of [0,1])vTail.setColorAt(i*2+k,brake?TAIL1:TAIL0);vTail.instanceColor.needsUpdate=true}
-let ah=routeAt(c.r,c.s+2.6),bh=routeAt(c.r,c.s+3.4),ax=bh[0]-ah[0],az=bh[1]-ah[1],al=Math.hypot(ax,az)||1,turn=(hx*az-hz*ax)/al,blink=Math.abs(turn)>.4&&Math.floor(now/380)%2===0
+let ah=routeAt(c.r,c.s+2.6),bh=routeAt(c.r,c.s+3.4),ax=bh[0]-ah[0],az=bh[2]-ah[2],al=Math.hypot(ax,az)||1,turn=(hx*az-hz*ax)/al,blink=Math.abs(turn)>.4&&Math.floor(now/380)%2===0
 for(let k of [0,1]){let o=(k?1:-1)*c.wid*.32
 put(vHead,i*2+k,x+hx*fx+lx*o,ly,z+hz*fx+lz*o,.03,.07,.1,ry)
 put(vTail,i*2+k,x-hx*fx+lx*o,ly,z-hz*fx+lz*o,.03,.07,.1,ry)
