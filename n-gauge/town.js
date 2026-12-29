@@ -2600,7 +2600,7 @@ canvas.onpointermove=e=>{if(!drag)return;if(PT.has(e.pointerId))PT.set(e.pointer
 if(mode===7){if(PT.size>=2){let n=pinchOf();if(pinch){FREE.d=Math.min(160,Math.max(5,FREE.d*pinch.d/Math.max(20,n.d)));FREE.a-=n.a-pinch.a;tilt=Math.min(1.45,Math.max(.12,tilt+(n.y-pinch.y)*.006))}pinch=n}
 else{let k=FREE.d/Math.max(200,canvas.clientHeight)*1.6,dx=e.clientX-drag[0],dy=e.clientY-drag[1],c=Math.cos(FREE.a),sn=Math.sin(FREE.a);FREE.x-=(dx*c+dy*sn)*k;FREE.z-=(-dx*sn+dy*c)*k;FREE.x=Math.max(-320,Math.min(460,FREE.x));FREE.z=Math.max(-320,Math.min(210,FREE.z))}
 drag=[e.clientX,e.clientY];return}
-angle-=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
+angle+=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=e=>{PT.delete(e.pointerId);pinch=PT.size===2?pinchOf():null;drag=PT.size?[...PT.values()][0].slice():null}
 canvas.addEventListener('wheel',e=>{if(mode!==7)return;e.preventDefault();FREE.d=Math.min(160,Math.max(5,FREE.d*Math.exp(e.deltaY*.0012)))},{passive:false})
 const gateState={f:0,prev:performance.now()}
