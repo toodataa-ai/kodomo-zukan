@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 07</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 08</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -60,7 +60,7 @@ body.ring #lens,body.map #lens{display:none}
 <div id="ring" hidden>
 <section><button id="back">← 秋葉原</button><b>山手線 一周マップ</b><button id="reverse">内回り ⇄</button></section>
 <svg viewBox="-960 -553 1310 1550" aria-label="山手線の駅を選んで出発"></svg>
-<article><output></output><button id="playloop">Ⅱ 停止</button>　駅をタップして出発</article>
+<article><output></output><button id="playloop">Ⅱ 停止</button>　<button id="depart">秋葉原から3Dで発車</button></article>
 </div>
 <details><summary>出典・仕様</summary>
 <p>国土交通省 <a href="https://www.mlit.go.jp/plateau/">3D都市モデル（Project PLATEAU）</a> 2025年版の千代田区・台東区・中央区 LOD1、国土地理院 <a href="https://github.com/gsi-cyberjapan/optimal_bvmap">最適化ベクトルタイル（試験公開）</a>、国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報（鉄道データ）2024年</a> を加工して作成。建物と道路は簡略化し、線路の周囲は模型用に調整。電気街の7棟は地図上の輪郭をもとにした創作で、店舗や看板は実際と異なります。外観・列車・運行時刻はイメージです。立体表示は秋葉原周辺のみです。<a href="https://www.jreast.co.jp/estation/stations/41.html">JR東日本 秋葉原駅構内図</a>を参考にした模型で、改札・通路・通過線は簡略化しています。</p></details>
@@ -405,6 +405,41 @@ const boards=[],doorGroups=[],platformDoors=[],foliage=new T.IcosahedronGeometry
 const steel=0x475667,con=0xadb4b4,white=0xfff9e9,river=0x418b99,colors=[0xef5648,0x2484c3,0xffce35,0x20ae9e,0xf28339,0x5555ac]
 // Geometry uses the same local coordinates as the overview, 0.235 units/m.
 B(0,-.18,0,235,.28,235,0xd2cbbd)
+// Shared, low-poly figures. Keep the original five random samples per pedestrian.
+const suitShape=new T.CylinderGeometry(.5,.44,1,7),headShape=new T.SphereGeometry(.5,8,5)
+function figure(x,y,z,a,k,swing,coat,bag,staff=false){
+ const ca=Math.cos(a),sa=Math.sin(a),skin=0xe4ae85,hair=0x302829
+ function joint(u,v,w,W,H,D,c,rx=0,g=suitShape){
+  B(x+k*(u*ca+w*sa),y+v*k,z+k*(w*ca-u*sa),W*k,H*k,D*k,c,a,rx,0,g)
+ }
+ const lean=staff?.014:.008
+ for(let side of [-1,1]){
+  let stride=side*swing
+  joint(side*.023,.137,stride*.043,.043,.093,.051,0x303840,-stride)
+  joint(side*.023,.063,stride*.133,.035,.091,.041,0x272f3b,-stride)
+  joint(side*.023,.015,stride*.178+.012,.042,.03,.078,0x24232a,0,headShape)
+  const reach=staff?.034:-stride*.04
+  joint(side*.061,.254,lean+reach,.035,.096,.043,coat,staff?-.77:stride)
+  joint(side*.061,staff?.219:.18,lean+reach*2+.024,.031,.085,.035,coat,staff?-1.47:stride-.35)
+  joint(side*.061,staff?.217:.141,lean+reach*2+.044,.03,.038,.034,skin,0,headShape)
+ }
+ joint(0,.235,lean,.105,.146,.079,coat,.09)
+ joint(0,.30,lean,.132,.045,.076,coat,0,headShape)
+ joint(0,.321,lean,.038,.039,.04,skin)
+ joint(0,.361,lean+.007,.075,.09,.081,skin,.06,headShape)
+ joint(0,.382,lean-.002,.082,.064,.086,hair,-.23,headShape)
+ if(bag)joint(0,.236,-.048,.092,.128,.066,0x704835,0,headShape)
+ if(staff){
+  joint(0,.202,.052,.099,.144,.008,0x244052,0,box)
+  joint(.023,.282,.051,.034,.016,.006,0xfff6db,0,box)
+  for(let side of [-1,1])joint(side*.016,.362,.053,.006,.007,.005,hair,0,headShape)
+ }
+}
+function person(x,y,z){
+ let a=rnd()*6.28,k=.86+rnd()*.24,swing=(rnd()-.5)*.77
+ let coat=[0x304254,0x59605b,0x9d7244,0x294355,0x675451,0xbd5242,0xdecfb8,0xe0b665,0x30363b][Math.floor(rnd()*9)]
+ figure(x,y,z,a,k,swing,coat,rnd()<.5)
+}
 const names=['ラジオ会館','秋葉原UDX','ヨドバシAkiba','秋葉原ダイビル','電気の森','ゲーム館','無線堂','パーツ屋','模型百貨','AKIBA']
 const tiles=new Map()
 const panels=['#ffdb32','#12818c','#cd3433','#28659a','#2266bb','#e34632','#0a9482']
@@ -500,13 +535,13 @@ function frontage(id,h){
   F(u+.09,.367,d+.026,.089,.053,.011,0x77b3ba)
  }
  function clerk(u,d){
-  F(u,.318,d,.147,.205,.104,id===0?cream:accent)
-  F(u,.465,d,.101,.109,.099,0xf1be91)
-  F(u,.523,d,.115,.046,.113,0x332c28)
-  for(let k of [-1,1])F(u+.075*k,.302,d+.069,.044,.051,.155,0xf0b58d)
+  figure(X(u,d),.065,Y(u,d),a,1.14,0,id===0?cream:accent,false,true)
  }
  function miniatureTrain(x,y,d,W,stripe){
   F(x,y,d,W,.096,.079,0xececea)
+  for(let i of [-2,-1,1,2]){
+   F(x+i*W*.165,y+.002,d+.049,.004,.079,.003,metal)
+  }
   F(x,y+.049,d,W*.99,.018,.075,metal)
   F(x,y-.022,d+.042,W,.014,.009,stripe)
   for(let i=-3;i<=3;i++)F(x+i*W*.133,y+.014,d+.043,W*.104,.033,.01,0x1e3444)
@@ -553,6 +588,41 @@ function frontage(id,h){
   for(let k of [-1,1])F(-.399+.26*k,.381,-.362,.021,.506,.019,metal)
   F(-.399,.642,-.464,.549,.029,.299,dark)
   F(-.399,.622,-.336,.523,.017,.042,lamp)
+  // Thin panes with grazing reflections of the overhead strip lights.
+  const pane=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:`varying vec3 n,v;
+    void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;
+     n=normalMatrix*normal;gl_Position=projectionMatrix*p;}`,
+   fragmentShader:`varying vec3 n,v;
+    void main(){
+     vec3 eye=normalize(v),N=normalize(n);
+     float edge=pow(1.-abs(dot(N,eye)),3.);
+     vec3 ray=reflect(-eye,N)*mat3(viewMatrix);
+     float line=1.-smoothstep(.008,.05,abs(ray.y+.18*ray.x-.34));
+     gl_FragColor=vec4(mix(vec3(.46,.78,.84),vec3(1.,.95,.8),line),.055+.52*edge+.14*line);
+     #include <colorspace_fragment>
+    }`
+  })
+  function sheet(u,d,w,angle){
+   const m=new T.Mesh(new T.PlaneGeometry(w,.48),pane)
+   m.position.set(X(u,d),.384,Y(u,d));m.rotation.y=a+angle;root.add(m)
+  }
+  sheet(-.399,-.344,.518,0)
+  for(let k of [-1,1]){
+   sheet(-.399+k*.26,-.476,.264,k*pi/2)
+   F(-.399+k*.26,.385,-.608,.014,.49,.014,metal)
+   F(-.399+k*.012,.36,-.337,.006,.06,.009,cream)
+  }
+  F(-.399,.1,-.48,.544,.075,.28,dark)
+  F(-.399,.383,-.611,.51,.48,.012,0x344859)
+  for(let j=0;j<3;j++){
+   let y=.146+j*.171
+   F(-.399,y,-.346,.52,.02,.016,metal)
+   F(-.399,y+.017,-.399,.494,.009,.009,metal)
+   F(-.399,y+.017,-.448,.494,.009,.009,metal)
+   for(let k of [-1,1])F(-.399+k*.15,y+.027,-.423,.066,.02,.053,dark)
+  }
   counter(.338,-1.3,.472);clerk(.3,-1.6)
  }else if(id===217){
   for(let j=0;j<4;j++)for(let i=0;i<2;i++){
@@ -590,7 +660,7 @@ function frontage(id,h){
   F(x,.121,-depth*.5,.038,.109,depth,wood)
   if(id===224||id===217)continue
   for(let j=0;j<4;j++){
-   let D=-.21-.276*j
+   let D=(id===57&&k<0?-.806:-.21)-.276*j
    if(id===0){
     F(x,.314,D,.026,.438,.036,0x513c37)
     F(x-k*.012,.658,D,.033,.319,.234,0x392e29)
@@ -846,21 +916,6 @@ for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
  }
 }
 function roadAt(x,z){return spans.some(([X,Z,u,v,d,w])=>Math.abs((x-X)*u+(z-Z)*v)<d/2+.4&&Math.abs((x-X)*v-(z-Z)*u)<w/2+.33)}
-const suitShape=new T.CylinderGeometry(.5,.44,1,6),headShape=new T.IcosahedronGeometry(.5,0)
-function person(x,y,z){
- let a=rnd()*6.28,k=.86+rnd()*.24,swing=(rnd()-.5)*.77
- function joint(u,v,w,W,H,D,c,rx=0,g=box){B(x+k*(u*Math.cos(a)+w*Math.sin(a)),y+v*k,z+k*(w*Math.cos(a)-u*Math.sin(a)),W*k,H*k,D*k,c,a,rx,0,g)}
- let coat=[0x304254,0x59605b,0x9d7244,0x294355,0x675451,0xbd5242,0xdecfb8,0xe0b665,0x30363b][Math.floor(rnd()*9)]
- for(let s of [-1,1]){
-  joint(s*.029,.105,s*swing*.09,.043,.19,.051,0x29323d,s*swing)
-  joint(s*.029,.022,s*swing*.177+.009,.047,.042,.089,0x232629)
-  joint(s*.065,.238,-s*swing*.071,.037,.154,.049,coat,-s*swing)
- }
- joint(0,.238,0,.129,.186,.092,coat,0,suitShape)
- joint(0,.36,0,.104,.123,.114,0xd7a57a,0,headShape)
- joint(0,.391,-.008,.106,.083,.122,0x302a27,0,headShape)
- if(rnd()<.5)joint(0,.24,-.064,.09,.128,.056,0x473a31)
-}
 for(let [id,[l,z,r,k]] of row){
  let m=(l+r)/2,t=(z+k)/2
  if(id===0)continue
@@ -1299,6 +1354,18 @@ for(let i=0;i<23;i++){
 B(7.6,2.38,4.6,1.25,.16,1.38,con)
 label(3,.98,4.58,1.13,.36,'↑ ホーム','#16614c',-pi/2)
 
+// Rounded corners on the Yamanote cab surround and windshield.
+function roundedPanel(radius){
+ const g=new T.BoxGeometry(1,1,1,1,8,8),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  let y=p.getY(i),z=p.getZ(i),m=.5-radius
+  let Y=Math.max(-m,Math.min(m,y)),Z=Math.max(-m,Math.min(m,z))
+  let f=Math.min(1,radius/(Math.hypot(y-Y,z-Z)||1))
+  p.setXYZ(i,p.getX(i),Y+(y-Y)*f,Z+(z-Z)*f)
+ }
+ g.computeVertexNormals();return g
+}
+const bezel=roundedPanel(.16)
 const glass=0x294357,lit=0xfff4ad
 for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  const axis=group(),train=new T.Group();axis.add(train)
@@ -1342,7 +1409,20 @@ for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t+
 if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1]){B(.4+a*.18,1.72,0,.04,.42,.04,0x30363a,0,0,a*.7,box,car);B(.4-a*.18,1.92,0,.04,.42,.04,0x30363a,0,0,-a*.7,box,car)}part(.4,2.1,0,.08,.03,.62,0x30363a)}
 // 連結部（ほろ）と運転台
 for(let k of [-1,1]){
-if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
+if(k===cab&&paint===0x72c32b){
+ part(2.438*k,.965,0,.07,.924,.803,0x343e45,0,bezel)
+ part(2.48*k,1.006,0,.032,.812,.756,band,0,bezel)
+ part(2.509*k,1.115,0,.031,.534,.708,0x121e27,0,bezel)
+ part(2.528*k,1.063,0,.013,.348,.656,glass,0,bezel)
+ part(2.54*k,1.307,0,.012,.089,.414,0x0c151d)
+ for(let i=-3;i<=3;i++)part(2.55*k,1.308,i*.047,.009,.041,.03,i< -1?band:0xe4f8ed)
+ for(let t of [-1,1]){
+  part(2.544*k,1.347,t*.297,.018,.048,.082,k===dir?lit:0xe03e37)
+  part(2.545*k,.944,t*.144,.012,.014,.183,0x151e26)
+  part(2.49*k,.434,t*.234,.11,.238,.269,0x58616a)
+ }
+ part(2.54*k,.451,0,.139,.091,.137,0x23282b)
+}else if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
 for(let t of [-1,1]){part(2.48*k,.68,t*.27,.03,.07,.13,k===dir?lit:0xea3429)}
 B(2.5*k,.36,0,.12,.22,.74,0x3b4246,0,0,0,box,car);part(2.55*k,.42,0,.08,.06,.1,0x30363a)}
 else{part(2.43*k,1,0,.043,.72,.73,0x213845);part(2.47*k,.95,0,.05,.66,.5,0x2b2f31)}}
@@ -1584,7 +1664,7 @@ tours.forEach(([title],i)=>tour.add(new Option((i+1)+' / 7　'+title,i)))
 select.after(tour);tour.value=shop;tour.onchange=()=>{shop=+tour.value;view(1)}
 const frontBtn=document.querySelector('#shopfront')
 let closeUp=true
-const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.46,5.88,.12],[-31.91,5.18,.29]]
+const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
 function view(n){
  safePose=null
  frontBtn.hidden=n!==1
@@ -1663,7 +1743,7 @@ function centerText(y,size,fill){
  return label
 }
 const code=centerText(99,36,'white'),current=centerText(189,49,'#102f30'),nextStop=centerText(258,33,'#16764f')
-const dot=put('circle',{r:21,fill:'#ffbd39',stroke:'#132f3e','stroke-width':7})
+const dot=put('circle',{'pointer-events':'none',r:21,fill:'#ffbd39',stroke:'#132f3e','stroke-width':7})
 const play=document.querySelector('#playloop'),reverse=document.querySelector('#reverse')
 function showLoop(){
  let next=(step+way+30)%30,i=way===1?step:next
@@ -1675,12 +1755,26 @@ function showLoop(){
  current.style.fontSize=stations[step].length>5?'36px':'48px'
  nextStop.textContent='つぎは '+stations[next]
  nextStop.style.fontSize=stations[next].length>5?'27px':'33px'
+ labels.forEach((g,i)=>{
+  g.firstChild.setAttribute('fill',i===step?'#ffbd39':i===next?'#81cd40':'#fff')
+ })
  out.textContent=stations[step]+' → '+stations[next]
  play.textContent=going?'Ⅱ 停止':'▶ 再生'
  reverse.textContent=(way===1?'内回り':'外回り')+' ⇄'
 }
 play.onclick=()=>{going=!going;showLoop()}
-reverse.onclick=()=>{way*=-1;progress=0;showLoop()}
+reverse.onclick=()=>{
+ if(progress>.27){step=(step+way+30)%30;progress=1.27-progress}
+ way*=-1;showLoop()
+}
+document.querySelector('#depart').onclick=()=>{
+ document.querySelector('#back').click()
+ if(flat){flat=false;display()}
+ focus=way===1?1:4;select.value=String(focus)
+ view(4);time=-routes[focus][4]+.5
+ running=true;document.querySelector('#run').textContent='Ⅱ 停止'
+ step=2;progress=0
+}
 document.querySelector('#openloop').onclick=()=>{document.querySelector('details').open=false;ring.hidden=false;document.body.classList.add('ring');showLoop()}
 document.querySelector('#back').onclick=()=>{ring.hidden=true;document.body.classList.remove('ring')}
 
