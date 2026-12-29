@@ -513,12 +513,18 @@ let y=groundAt(x,z)
 let r0=hash2(x*17,z*13),r1=hash2(x*5+3,z*19)
 if(conifer){let h=(2.6+hash2(x*7,z*3)*1.6)*k,c=new T.Color(CONI[Math.floor(hash2(x,z*5)*CONI.length)]),w=1.25*k*(.85+r1*.3)
 if(!SOFT)forestPut('trunk',x,y+h*.12,z,.16*k,h*.26,.16*k,0x5a4632)
+// 形のくり返しを減らす：細い木・太い木、段の数（3か4）を木ごとに変える
+let r2=hash2(x*29+7,z*23),slim=.78+r2*.5;w*=slim;if(r2<.3&&!SOFT){h*=1.12
+forestPut('cone',x,y+h*.3,z,w*1.05,h*.36,w*1.05,c.clone().offsetHSL(0,0,-.02).getHex(),r1*4)
+forestPut('cone',x,y+h*.48,z,w*.84,h*.34,w*.84,c.getHex(),r0*6)
+forestPut('cone',x,y+h*.65,z,w*.64,h*.32,w*.64,c.clone().offsetHSL(0,.02,.02).getHex(),r1*6)
+forestPut('cone',x,y+h*.82,z,w*.42,h*.3,w*.42,c.clone().offsetHSL(.01,.03,.045).getHex(),r0*9)}else{
 forestPut('cone',x,y+h*.36,z,w,h*.46,w,c.getHex(),r0*6)
 forestPut('cone',x,y+h*.58,z,w*.78,h*.4,w*.78,c.clone().offsetHSL(0,.02,.02).getHex(),r1*6)
-forestPut('cone',x,y+h*.79,z,w*.5,h*.36,w*.5,c.clone().offsetHSL(.01,.03,.045).getHex(),r0*9)}
+forestPut('cone',x,y+h*.79,z,w*.5,h*.36,w*.5,c.clone().offsetHSL(.01,.03,.045).getHex(),r0*9)}}
 else{let h=(2+hash2(x*3,z*7)*1.1)*k,c=new T.Color(BROAD[Math.floor(hash2(x*5,z)*BROAD.length)]),w=1.5*k*(.85+r1*.3)
 if(!SOFT)forestPut('trunk',x,y+h*.17,z,.17*k,h*.36,.17*k,0x5e4a36)
-forestPut('blob',x,y+h*.56,z,w,w*.88,w,c.getHex(),r0*6)
+let tall=hash2(x*31,z*17)<.35?1.3:1;forestPut('blob',x,y+h*.56*(tall>1?1.08:1),z,w*(tall>1?.82:1),w*.88*tall,w*(tall>1?.82:1),c.getHex(),r0*6)
 if(!SOFT){let a=r0*6.28;if(r1>.55)forestPut('blob',x+Math.cos(a)*w*.32,y+h*.48,z+Math.sin(a)*w*.32,w*.66,w*.58,w*.66,c.clone().offsetHSL(0,0,-.03).getHex(),r1*6)
 forestPut('blob',x-Math.cos(a+.6)*w*.2,y+h*.56+w*.36,z-Math.sin(a+.6)*w*.2,w*.6,w*.52,w*.6,c.clone().offsetHSL(.008,.02,.04).getHex(),r0*3)}}}
 const FST=SOFT?8:3.1
@@ -529,7 +535,9 @@ let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),q=fj*GNX+fi
 if(GW[q]||GF[q]<5)continue
 let sl=slopeAt(x,z);if(sl>1.25)continue
 let dens=fbm(x/30+3,z/30-7)*.9+ss(5,25,GF[q])*.45-.42
-if(hash2(gx*3+1,gz*3+2)>dens)continue
+let hd=hash2(gx*3+1,gz*3+2)
+// 森のふち：木が生えない少し外側に低い茂みを置いて、草地へ少しずつつなぐ
+if(hd>dens){if(!SOFT&&hd<dens+.16&&GD[q]>=4&&RD[q]>=3&&sl<.9){let k=.55+hash2(x*9,z*9)*.5,c=new T.Color(BROAD[Math.floor(hash2(x*7,z*3)*BROAD.length)]).offsetHSL(0,-.04,-.05);forestPut('blob',x,y+.28*k,z,1.25*k,.75*k,1.1*k,c.getHex(),hd*20);if(hd<dens+.07)forestPut('blob',x+.6*k,y+.2*k,z-.4*k,.8*k,.5*k,.8*k,c.clone().offsetHSL(0,0,.04).getHex(),hd*9)}continue}
 if(GD[q]<6||RD[q]<3.5)continue
 let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
@@ -651,6 +659,7 @@ for(let j=0;j<bays;j++){
 let a=x+(j-(bays-1)/2)*w/bays
 B(a,y,Z,w/bays-.035,.92,.056,rand()<.11?glow:pick(facadeGlass))
 B(a,y+.28,Z+side*.035,w/bays-.042,.065,.018,0x8ca4a5)
+B(a,y-.47,Z+side*.05,w/bays-.01,.035,.1,0xb9b7ae)
 }
 B(x,y-.535,Z,w+.12,.138,variant===2?.78:.29,slab)
 if(variant===2&&i>0){B(x,y-.24,Z+side*.38,w,.38,.043,0x53676b);B(x,y-.03,Z+side*.38,w,.032,.046,ink)}
@@ -673,6 +682,8 @@ for(let k of [-1,1]){
 let Z=z+k*d*.5
 B(x-.61,.73,Z,1.28,.87,.07,ink)
 for(let j of [-1,1])B(x-.61+j*.29,.72,Z+k*.044,.54,.76,.056,pick(facadeGlass))
+// 窓台：窓の下に明るい出っぱりで奥行きを出す
+B(x-.61,.31,Z+k*.07,1.34,.035,.12,0xd8d2c4)
 B(x+.66,.63,Z,.54,1.06,.08,wood)
 for(let j=0;j<8;j++)B(x+.42+j*.069,.65,Z+.05*k,.016,1,.026,0x513f33)
 B(x,1.195,Z,w+.16,.083,.57,roof)
@@ -681,6 +692,7 @@ B(x+.66,.171,Z+k*.2,.76,.16,.54,0xababa3)
 if(h>2){
 B(x-.47,1.73,Z,1.61,.76,.085,ink)
 for(let j of [-1,0,1])B(x-.47+j*.5,1.73,Z+k*.06,.438,.65,.056,pick(facadeGlass))
+B(x-.47,1.37,Z+k*.08,1.67,.035,.12,0xd8d2c4)
 if(modern){
 B(x-.36,1.32,Z+k*.25,2.17,.11,.58,stone)
 B(x-.36,1.56,Z+k*.52,2.17,.38,.063,wood)
@@ -724,6 +736,10 @@ for(let x of [-7.6,7.6]){B(x,1,Z+k*2.31,.075,2,.075,0x434642);B(x,1.93,Z+k*2.31,
 for(let k of [-1,1])for(let i=-18;i<18;i++){
 B(12+k*4,-.53,i, .18,1.03,.976,0x8d8779)
 }
+// 町なかの川は北の橋の先まで石垣を続ける
+for(let k of [-1,1])for(let i=-44;i<-18;i++)B(12+k*4,-.53,i,.18,1.03,.976,i%5?0x8d8779:0x857f72)
+// 中央通りの下の岸：石の斜めの護岸（川の水ぎわから道の高さまで）
+for(let i=-46;i>-150;i-=2){let c=hash2(i,7)<.5?0x9a958a:0x928d81;B(15.05,-.13,i,2.45,.12,2.02,c,0,.57);B(16.25,.42,i,.18,.08,2.02,0xb3ada0)}
 let cars=[]
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
