@@ -2801,6 +2801,10 @@ else renderer.render(scene,camera)
 }
 function resize(){let w=stage.clientWidth,h=canvas.clientHeight||420;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 stage.appendChild(canvas);resize()
+// 全画面：ジオラマを画面いっぱいに広げる（iPhoneのSafariでも使えるよう、画面のしくみの全画面が使えなくても表示を広げる）
+{const fs=el('fs');fs.style.display='block';const set=on=>{stage.classList.toggle('full',on);document.body.classList.toggle('fsOn',on);fs.textContent=on?'✕ もどる':'⛶ 全画面';requestAnimationFrame(resize);setTimeout(resize,250)}
+fs.onclick=()=>{let on=!stage.classList.contains('full');set(on);try{if(on&&stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('full'))set(false)});addEventListener('resize',()=>setTimeout(resize,60))}
 try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();stage.classList.remove('loading');throw e}
 stage.classList.remove('loading')
 el('world').style.display='none';views.style.display='flex';el('mode').textContent='3D 模型';el('guide').innerHTML='斜め後ろから全編成を追尾します。ドラッグで角度を変え、拡大で先頭車に寄れます。<br>';window.renderRail=render;new ResizeObserver(resize).observe(canvas)
