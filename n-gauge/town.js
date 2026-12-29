@@ -299,6 +299,8 @@ if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);
 else locs.push([(P+Q)/2,'杉山トンネル'])
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
+// 線路の曲がりぐあい（1あたりの向きの変わり方）。自動運転がカーブの手前で速度を落とすのに使う
+window.railCurve=v=>{let u=v/10-5.1,d=yaw(u+1.2)-yaw(u-1.2);d=((d+pi)%(2*pi)+2*pi)%(2*pi)-pi;return Math.abs(d)/2.4}
 }
 function track(s){
 s=wrap(s)
@@ -740,6 +742,7 @@ B(12+k*4,-.53,i, .18,1.03,.976,0x8d8779)
 for(let k of [-1,1])for(let i=-44;i<-18;i++)B(12+k*4,-.53,i,.18,1.03,.976,i%5?0x8d8779:0x857f72)
 // 中央通りの下の岸：石の斜めの護岸（川の水ぎわから道の高さまで）
 for(let i=-46;i>-150;i-=2){let c=hash2(i,7)<.5?0x9a958a:0x928d81;B(15.05,-.13,i,2.45,.12,2.02,c,0,.57);B(16.25,.42,i,.18,.08,2.02,0xb3ada0)}
+const TLM=new T.MeshBasicMaterial({color:0xff3b23})
 let cars=[]
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
@@ -786,7 +789,8 @@ for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)
 for(let end of [-1,1])b(end*2.495,.38,0,.12,.12,.2,0x292d2e)
 if(i>0&&i<11){if(i%3===1)for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.39,1.78,j),.026,0x333b40,g);beam(new V(-1.39,1.78,j),new V(-1.86,2.05,j),.025,0x343a3d,g)}b(-1.86,2.05,0,.055,.035,.91,0x30393b)}
 else{let f=i===0?1:-1;b(2.451*f,.99,0,.048,.8,.784,0x182e38);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,stripe);b(2.477*f,.515,0,.073,.152,.715,0xb9c1c0)
-for(let j of [-.28,.28])b(2.514*f,.833,j,.025,.069,.123,i?0xff3b23:lit)
+// 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set(2.514*f+(k==='tail'?.004*f:0),.833,j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -2852,6 +2856,7 @@ let next=locs.map(([s0,name])=>[wrap((s0-mid)*dir),name]).sort((a,b)=>a[0]-b[0])
 el('mode').textContent=warn&&Math.abs(delta)<half+22?'踏切警報・'+(g.f>=1?'遮断中':'下降中'):here?here[1]:'次は '+next[1]
 stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
+let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d}
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*2.0,t=tilt
