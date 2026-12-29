@@ -2594,13 +2594,19 @@ let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
 const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null
 let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===7&&mode!==7){let c=camera.position,f=new V();camera.getWorldDirection(f);let k=c.y>2?Math.min(60,(c.y-1)/Math.max(.2,-f.y)):8;FREE.x=c.x+f.x*k;FREE.z=c.z+f.z*k;FREE.a=Math.atan2(-f.x,-f.z);FREE.d=Math.min(60,Math.max(14,k))}
 mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28,.62][i];for(let a of views.children)a.classList.toggle('active',a===b);el('guide').innerHTML=i===7?'さんぽ：1本指でドラッグすると町の中を移動します。2本指で回す・広げる/つまむで拡大縮小・上下にずらすとかたむきが変わります。<br>':el('guide').innerHTML})
-const pinchOf=()=>{let [p,q]=[...PT.values()];return {d:Math.hypot(p[0]-q[0],p[1]-q[1]),a:Math.atan2(q[1]-p[1],q[0]-p[0]),y:(p[1]+q[1])/2}}
+// 指の下の地面の点（注視点の高さの平面）。地面をつかんで回すのに使う
+const RC=new T.Raycaster(),GPL=new T.Plane(),GP=new V(),NDC=new T.Vector2(),lastTarget=new V()
+const groundPt=(cx,cy)=>{let r=canvas.getBoundingClientRect();NDC.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);RC.setFromCamera(NDC,camera);GPL.set(new V(0,1,0),-lastTarget.y);let h=RC.ray.intersectPlane(GPL,GP);if(!h||GP.distanceTo(camera.position)>600)return null;return h.clone()}
+const angAt=p=>Math.atan2(p.z-lastTarget.z,p.x-lastTarget.x)
+// 2点の位置から、地面がどれだけ回ったか（つかんだ地面が指についてくるように）
+const grabTurn=(p0,p1)=>{if(!p0||!p1)return null;if(Math.hypot(p0.x-lastTarget.x,p0.z-lastTarget.z)<.8||Math.hypot(p1.x-lastTarget.x,p1.z-lastTarget.z)<.8)return null;let d=angAt(p1)-angAt(p0);d=Math.atan2(Math.sin(d),Math.cos(d));return Math.max(-.3,Math.min(.3,d))}
+const pinchOf=()=>{let [p,q]=[...PT.values()];return {d:Math.hypot(p[0]-q[0],p[1]-q[1]),a:Math.atan2(q[1]-p[1],q[0]-p[0]),y:(p[1]+q[1])/2,p:p.slice(),q:q.slice()}}
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];PT.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);if(PT.size===2)pinch=pinchOf()}
 canvas.onpointermove=e=>{if(!drag)return;if(PT.has(e.pointerId))PT.set(e.pointerId,[e.clientX,e.clientY])
-if(mode===7){if(PT.size>=2){let n=pinchOf();if(pinch){FREE.d=Math.min(160,Math.max(5,FREE.d*pinch.d/Math.max(20,n.d)));FREE.a-=n.a-pinch.a;tilt=Math.min(1.45,Math.max(.12,tilt+(n.y-pinch.y)*.006))}pinch=n}
+if(mode===7){if(PT.size>=2){let n=pinchOf();if(pinch){FREE.d=Math.min(160,Math.max(5,FREE.d*pinch.d/Math.max(20,n.d)));{let [p,q]=[...PT.values()],g0=pinch.p&&groundPt(...pinch.p),g1=pinch.q&&groundPt(...pinch.q),h0=groundPt(...p),h1=groundPt(...q);if(g0&&g1&&h0&&h1){let d=Math.atan2(h1.z-h0.z,h1.x-h0.x)-Math.atan2(g1.z-g0.z,g1.x-g0.x);FREE.a+=Math.atan2(Math.sin(d),Math.cos(d))}else FREE.a-=n.a-pinch.a}tilt=Math.min(1.45,Math.max(.12,tilt+(n.y-pinch.y)*.006))}pinch=n}
 else{let k=FREE.d/Math.max(200,canvas.clientHeight)*1.6,dx=e.clientX-drag[0],dy=e.clientY-drag[1],c=Math.cos(FREE.a),sn=Math.sin(FREE.a);FREE.x-=(dx*c+dy*sn)*k;FREE.z-=(-dx*sn+dy*c)*k;FREE.x=Math.max(-320,Math.min(460,FREE.x));FREE.z=Math.max(-320,Math.min(210,FREE.z))}
 drag=[e.clientX,e.clientY];return}
-angle+=(e.clientX-drag[0])*.008;tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
+{let g=grabTurn(groundPt(drag[0],drag[1]),groundPt(e.clientX,e.clientY));angle+=g===null?(e.clientX-drag[0])*.008:g};tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=e=>{PT.delete(e.pointerId);pinch=PT.size===2?pinchOf():null;drag=PT.size?[...PT.values()][0].slice():null}
 canvas.addEventListener('wheel',e=>{if(mode!==7)return;e.preventDefault();FREE.d=Math.min(160,Math.max(5,FREE.d*Math.exp(e.deltaY*.0012)))},{passive:false})
 const gateState={f:0,prev:performance.now()}
@@ -2736,7 +2742,7 @@ target.copy(track(lead+dir*5.9)).add(new V(0,.32,0))
 }else camera.position.copy(target).addScaledVector(new V(Math.sin(a)*Math.cos(t),Math.sin(t),Math.cos(a)*Math.cos(t)),dist)
 EDGE.value=stage.classList.contains('diorama')?1:0;scene.fog.density=mode===1?0:stage.classList.contains('diorama')&&mode!==5?.0042:.0068
 if((mode===0||mode===7)&&!cab){let g=groundAt(camera.position.x,camera.position.z)+1.6;if(camera.position.y<g)camera.position.y=g}
-camera.lookAt(target);clearSight(cab?5:mode)
+camera.lookAt(target);lastTarget.copy(target);clearSight(cab?5:mode)
 if(!SOFT)window.treeSight(camera.position,target,(mode===0||mode===7)&&!cab)
 let overview=mode===1
 for(let [mesh,mask,b,rg] of terrain){
