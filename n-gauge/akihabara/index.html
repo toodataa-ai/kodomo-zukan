@@ -15,18 +15,19 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 08</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 09</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
 nav button{font-size:13px;padding:9px 12px}
 footer{bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px))}
-#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
+body.map #stationMenu, body.ring #stationMenu{display:none}
+#stationMenu,#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
 #note{position:fixed;top:max(145px,calc(env(safe-area-inset-top) + 138px));left:50%;transform:translateX(-50%);background:#122837ee;color:white;border-radius:9px;white-space:nowrap;font-size:12px;padding:7px 12px}
 #note:empty{display:none}
 body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #platforms,body.map #note{display:none}
-@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
-@media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#openloop{top:70px}details{bottom:56px}}
+@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
+@media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu,#openloop{top:70px}details{bottom:56px}}
 </style>
 <select id="platforms" aria-label="追跡する電車">
 <option value="1">② 山手線・上野方面</option><option value="4">③ 山手線・東京方面</option>
@@ -47,7 +48,7 @@ body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #pl
 #ring output{font-size:22px;display:block;margin-bottom:7px}
 details{position:fixed;right:12px;bottom:8px;background:#14273aee;border-radius:10px;color:white;font-size:11px;max-width:min(340px,95vw);z-index:6}
 summary{cursor:pointer;padding:6px 8px}details p{margin:0 14px 14px;line-height:1.7}details a{color:#aff0dd}
-@media(max-width:680px){details{bottom:auto;top:84px}#openloop{top:80px}#ring text{font-size:35px}#ring section{gap:6px}#ring b{font-size:16px}body.ring details{display:none}}
+@media(max-width:680px){details{bottom:112px;top:auto;max-height:52dvh;overflow:auto}#openloop{top:80px}#ring text{font-size:35px}#ring section{gap:6px}#ring b{font-size:16px}body.ring details{display:none}}
 </style>
 <style>
 #lens{position:fixed;left:15px;top:max(151px,calc(env(safe-area-inset-top) + 139px));background:#162639e8;font-size:12px;border:1px solid #ffffff55;padding:9px 12px;color:white}
@@ -63,7 +64,7 @@ body.ring #lens,body.map #lens{display:none}
 <article><output></output><button id="playloop">Ⅱ 停止</button>　<button id="depart">秋葉原から3Dで発車</button></article>
 </div>
 <details><summary>出典・仕様</summary>
-<p>国土交通省 <a href="https://www.mlit.go.jp/plateau/">3D都市モデル（Project PLATEAU）</a> 2025年版の千代田区・台東区・中央区 LOD1、国土地理院 <a href="https://github.com/gsi-cyberjapan/optimal_bvmap">最適化ベクトルタイル（試験公開）</a>、国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報（鉄道データ）2024年</a> を加工して作成。建物と道路は簡略化し、線路の周囲は模型用に調整。電気街の7棟は地図上の輪郭をもとにした創作で、店舗や看板は実際と異なります。外観・列車・運行時刻はイメージです。立体表示は秋葉原周辺のみです。<a href="https://www.jreast.co.jp/estation/stations/41.html">JR東日本 秋葉原駅構内図</a>を参考にした模型で、改札・通路・通過線は簡略化しています。</p></details>
+<p>国土交通省 <a href="https://www.mlit.go.jp/plateau/">3D都市モデル（Project PLATEAU）</a> 2025年版の千代田区・台東区・中央区 LOD1、国土地理院 <a href="https://github.com/gsi-cyberjapan/optimal_bvmap">最適化ベクトルタイル（試験公開）</a>、国土交通省 <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報（鉄道データ）2024年</a> を加工して作成。建物と道路は簡略化し、線路の周囲は模型用に調整。電気街の7棟は地図上の輪郭をもとにした創作で、店舗や看板は実際と異なります。外観・列車・運行時刻はイメージです。立体表示は秋葉原周辺のみです。<a href="https://www.jreast.co.jp/estation/stations/41.html">JR東日本 秋葉原駅構内図</a>を参考にした模型で、各階の寸法・通路・通過線は模型用に簡略化しています。駅ビルの広告は架空のデザインです。</p></details>
 <script type="module">
 import * as T from '../three.js'
 const loc=(lat,lon)=>[(lon-139.77306)*90500*.235,(35.69833-lat)*110950*.235]
@@ -237,6 +238,10 @@ function shade(cam,night){
      if(Y>.887&&Y<.96&&r>75&&g>71&&b<r*.91){r=255;g=247;b=205;l=1.2}
     }
    }
+   if(Y>.081&&X< -6&&X> -19&&Z<.102*X-3.38&&Z>.102*X-4.18&&Y<5.35){
+    l=(1-ao*.74+n*.033-edge*.43)*(night?.99:1.338)
+    if(Y<1.29&&b>r*1.14&&night){r=247;g=195;b=109;l=.85}
+   }
    if(b>r*1.19&&r<99&&g>r*1.1&&Y>.25){
     let ref=(.5+.5*Math.sin((X+Z)*.64+Y*.4))*22
     r+=ref*.62;g+=ref*.82;b+=ref
@@ -322,7 +327,7 @@ scene.traverse(o=>{
  if(A*D-B*C<25||Math.max(Math.abs(A),Math.abs(B),Math.abs(C),Math.abs(D))>w*4)return
  let ix=Math.round((1+a[12]/a[15])*w/2),iy=Math.round((1-a[13]/a[15])*h/2)
  if(ix<0||iy<0||ix>=w||iy>=h||z[iy*w+ix]>1/(a[15]-.2))return
- ctx.save();ctx.setTransform(A/512,B/512,C/192,D/192,(1+u.x)*w/2,(1-u.y)*h/2);ctx.drawImage(o.material.map.image,0,0);ctx.restore()
+ ctx.save();ctx.setTransform(A/512,B/512,C/192,D/192,(1+u.x)*w/2,(1-u.y)*h/2);ctx.drawImage(o.material.map.image,0,0,512,192);ctx.restore()
 })
 }
 return {cpu:true,domElement:canvas,setPixelRatio(){},shadowMap:{},setSize,render}
@@ -345,6 +350,9 @@ function paintMaterial(geo,style){
  if(!geo)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
  #include <emissivemap_fragment>
  vec3 shopP=grainPosition;
+ if(shopP.y>.081 && shopP.x< -6. && shopP.x> -19. && shopP.z<.102*shopP.x-3.38 && shopP.z>.102*shopP.x-4.18 && shopP.y<5.35){
+ totalEmissiveRadiance+=diffuseColor.rgb*.16;
+ }
  if(shopP.y>.04 && shopP.y<1.01 && shopP.x< -7.97 && shopP.x> -34.44 && shopP.z>3.91 && shopP.z<8.71){
  float dShop=shopP.z-(shopP.x> -10.0 ? 4.0 : shopP.x> -20.0 ? 6.0 : shopP.x> -27.0 ? 6.44 : shopP.x> -29.25 ? 5.88 : 5.18);
  if(dShop>-.14 && dShop<2.35)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.58,.52,.43)*(.9+.09*cos(dShop*8.9));
@@ -892,7 +900,7 @@ function solid(h,p,n,water=false,id=-1){
 }
 function pickRoof(){return [0xbec6c5,0xd7d9d3,0x9ea5a5,0xc9c4b7][Math.floor(rnd()*4)]}
 for(let p of water)solid(-.022,p,-1,true)
-blocks.forEach(([h,p,n],id)=>solid(h,p,n,false,id))
+blocks.forEach(([h,p,n],id)=>{if(id!==2&&id!==3)solid(h,p,n,false,id)})
 for(let {points,colors} of tiles.values()){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
@@ -1012,7 +1020,11 @@ function traffic(time){
 }
 
 // Two independent bridge decks. No supports inside the lower track envelope.
-function platformPerson(idx,off,y){let [x,z]=line(idx,rnd()*44-22,off+(rnd()-.5)*.58);return [x,y+.33,z]}
+function platformPerson(idx,off,y){
+ let p=rnd()*44-22,t=off+(rnd()-.5)*.58
+ if(Math.abs(p)<10.5)t=off+.495*Math.sign(t-off)
+ let [x,z]=line(idx,p,t);return [x,y+.33,z]
+}
 for(let [idx,{tracks,rail:y}] of ports.entries()){
  let width=idx?7.3:5.2
  function beam(x,h,z,w,b,d,c,r=0){
@@ -1024,9 +1036,22 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
   let [X,Z,a]=line(idx,x,z)
   B(X,y+h,Z,w,b,d,c,a,0,r)
  }
- beam(0,-.32,0,235,.52,width,con)
+ // Leave openings through both the deck and the platform for stair flights.
+ const halfSpan=idx?1.775:1.79
+ const wells=idx?[[-10,-6.5],[6.5,10]]:[[-5.9,-3.2],[3.2,5.9],[18.9,22.4]]
+ function strips(start,end,fn){
+  let a=start
+  for(let [l,r] of wells){if(l>a)fn((a+l)/2,l-a);a=r}
+  if(end>a)fn((a+end)/2,end-a)
+ }
+ beam(0,-.32,0,235,.52,2*halfSpan-.78,con)
+ for(let k of [-1,1]){
+  let W=width/2-halfSpan-.39
+  beam(0,-.32,k*(width/2-W/2),235,.52,W,con)
+  strips(-117.5,117.5,(u,w)=>beam(u,-.32,k*halfSpan,w,.52,.78,con))
+ }
  for(let x=-114;x<116;x+=5){
- if(Math.abs(x)<(idx?5:11)||idx&&x>=30&&x<=42||!idx&&x< -88)continue
+ if(!idx&&x>20&&x<50||Math.abs(x)<(idx?11:20)||idx&&x>=30&&x<=42||!idx&&x< -88)continue
  for(let s of [-1,1]){
  let t=s*(width/2-.44),[X,Z]=line(idx,x,t)
  if(!roadAt(X,Z)){
@@ -1049,6 +1074,7 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
    beam(x,.36,s*(width*.5-.095),1.419,.032,.06,0xb8b9ac)
   }
   for(let x=-17;x<18;x+=1.17){
+   if(idx&&Math.abs(x)<5.5)continue
    let off=s*(idx?1.775:1.79)
    beam(x,1.761,off,.032,.026,1.256,0x747f80)
    beam(x,1.748,off+s*.549,1.188,.08,.056,0x62757a)
@@ -1091,20 +1117,40 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  }
  for(let s of [-1,1]){
  let off=s*(idx?1.775:1.79)
- beam(0,.12,off,36,.36,1.39,white)
- for(let side of [-1,1]){
-  let end=idx?26:24
-  beam(side*(18+end)/2,.12,off+side*.527,(end-18),.36,.33,white)
-  beam(side*(18+end)/2,.12,off-side*.527,(end-18),.36,.33,white)
-  for(let [l,r] of side>0?[[18,19],[21.76,end]]:[[18,18.23],[21,end]])beam(side*(l+r)/2,.12,off,r-l,.36,.75,white)
+ const end=idx?26:24
+ for(let k of [-1,1]){
+  beam(0,.12,off+k*.543,end*2,.36,.31,white)
+  if(idx||k===-s)beam(0,.31,off+.58*k,2*end,.023,.09,0xffc035)
  }
- for(let k of [-1,1])beam(0,.31,off+.58*k,idx?52:48,.023,.09,0xffc035)
- for(let x=-17;x<18;x+=2){
- beam(x,.96,off,.082,1.42,.088,steel)
- beam(x,1.58,off,.11,.09,1.42,steel)
+ strips(-end,end,(x,w)=>beam(x,.12,off,w,.36,.78,white))
+ // Wider transfer landings on the outer sides of the Sobu platforms.
+ if(!idx){
+  beam(0,.071,s*3.154,12.88,.462,1.387,con)
+  beam(0,.713,s*3.82,12.88,.842,.09,0x9caaa8)
+  beam(0,1.68,s*3.141,12.954,.126,1.519,0xd9dbd4)
+  for(let x=-6;x<=6;x+=1.2){
+   beam(x,.976,s*3.79,.079,1.431,.086,steel)
+   beam(x,1.352,s*3.79,1.109,.369,.036,0x557880)
+  }
  }
- beam(0,1.69,off,36,.11,1.25,0xc5d5da)
- beam(0,1.62,off+s*.62,36,.1,.045,idx?0x78ba37:0xffc400)
+ for(let x=-21;x<22;x+=2){
+  if(wells.some(([l,r])=>x>l-.35&&x<r+.35)||idx&&Math.abs(x)<6)continue
+  beam(x,.96,off,.082,1.42,.088,steel)
+  beam(x,1.58,off,.11,.09,1.42,steel)
+ }
+ for(let k of [-1,1]){
+  const L=idx?22.6:22.87
+  let start=idx?4.92:0
+  beam(k*(start+L)/2,1.69,off,L-start,.11,1.29,0xc5d5da)
+  beam(k*(start+L)/2,1.62,off+s*.62,L-start,.1,.045,idx?0x78ba37:0xffc400)
+  if(!idx)for(let j=0;j<12;j++){
+   let x=k*(6.935+j*1.384)
+   beam(x,.931,s*2.469,1.387,1.276,.076,0xd1d3cb)
+   beam(x,1.093,s*2.514,1.22,.502,.031,0x557880)
+   beam(x,1.081,s*2.535,.031,.562,.031,steel)
+   beam(x,.717,s*2.53,1.39,.056,.06,0xe7b726)
+  }
+ }
  for(let j=0;j<58;j++)person(...platformPerson(idx,off,y))
  }
  // The island platforms are shared by adjacent services. The upper pair are side platforms.
@@ -1150,26 +1196,49 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
    beam(p,1.11,f,.18,.51,.2,0x10242b)
    beam(p-.1*dir,1.22,f,.045,.098,.097,0x5effa4)
   }
-  for(let p of [-16,0,16]){
+  for(let p of idx?[-16,0,16]:[-16,4.86,16]){
    let [X,Z,a]=line(idx,p,t+side*1.37)
    for(let k of [-1,1])label(X+k*.025*Math.cos(a),y+1.1,Z-k*.025*Math.sin(a),1.04,.3,'秋葉原','#126949',a+k*pi/2)
   }
  }
  for(let sign of [-1,1]){
   let t=sign*1.775
-  for(let x of [-21,19]){
-   for(let k=0;k<18;k++){
-    let h=(k+1)*.145
-    beam(x+k*.152,.32-h,t,.163,.145,.67,0x9aa1a0)
+  for(let [l,r] of wells){
+   const upper=!idx&&l<10,reverse=l<0
+   const drop=upper?1.19:idx?3.04:3.08,N=upper?14:24,dx=(r-l)/N
+   const start=reverse?r:l,dir=reverse?-1:1
+   for(let k=0;k<N;k++){
+    let p=start+dir*(k+.5)*dx
+    beam(p,.3-drop*(k+.5)/N,t,dx+.005,drop/N,.74,0x9b9f9c)
+    beam(p+dir*dx*.431,.305-drop*k/N,t,.017,.012,.741,0xfac850)
    }
    for(let k of [-1,1]){
-    beam(x+1.29,-.57,t+k*.36,3.79,.105,.076,steel,-.76)
-    beam(x+1.29,-.62,t+k*.36,3.79,.045,.08,0xffd531,-.76)
+    const H=.69-drop/2
+    beam((l+r)/2,H,t+k*.379,Math.hypot(r-l,drop),.045,.049,steel,-dir*Math.atan2(drop,r-l))
+    beam((l+r)/2,.479,t+k*.409,r-l,.344,.049,0x9caead)
    }
-   let [x0,z0,r0]=line(idx,x,t)
-   label(x0,y+1.2,z0,1.16,.36,x<0?'↓ 改札口':'↓ のりかえ','#ffdb32',r0-pi/2)
+   let [X,Z,a]=line(idx,start,t)
+   label(X,y+1.386,Z,1.03,.211,upper?'↓ 山手線':idx?'↓ 改札口':'↓ 昭和通り','#ffdb32',a-dir*pi/2)
+   if(!upper&&!idx){
+    // Enclosed eastern landing continues to the Showa-dori concourse.
+    beam(23.08,-2.876,t,1.41,.17,1.21,con)
+    for(let j=0;j<22;j++){
+     beam(23.81+j*.172,-2.9-j*.135,t,.18,.145,.891,0xacafab)
+    }
+    for(let k of [-1,1])beam(25.612,-3.854,t+k*.466,4.813,.052,.054,steel,-.667)
+   }
+   if(upper){
+    beam(start+dir*(r-l+.294),-.948,t,.605,.114,1.03,con)
+   }
   }
-  for(let p=-16;p<17;p+=2)beam(p,1.54,t,.97,.035,.09,0xfff8d0)
+  if(idx){
+   for(let side of [-1,1]){
+    const end=side<0?-4.5:2.33
+    for(let k=0;k<18;k++)beam(end+side*(2.78-k*.159),.35+.1*k,t,.166,.107,.66,0xb3bab5)
+    for(let k of [-1,1])beam(end+side*1.39,1.565,t+k*.334,3.39,.055,.052,steel,-side*.562)
+   }
+  }
+  for(let p=-16;p<17;p+=2)if(!idx||Math.abs(p)>5)beam(p,1.54,t,.97,.035,.09,0xfff8d0)
  }
 
  if(idx)for(let t of [-3.56,3.56]){
@@ -1177,11 +1246,18 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  for(let j=0;j<6;j++)beam(bz-4.58+j*1.833,.67,t,2.95,.15,.16,0x178775,j%2?.89:-.89)
  }
 }
-B(-1.1,1.99,2,7.15,.39,12,0xd6dad6)
-B(-3.6,.8,6.45,.1,1.56,1.05,0x223a48)
-B(-4,1.9,4,1.45,.17,7.2,0xf3f0e4)
-
-
+// Intermediate landings running across the rail corridor, below the upper platforms.
+for(let side of [-1,1]){
+ const v=side*3.39
+ for(let y of [4.84,5.063]){
+  let [x,z,a]=line(0,0,v)
+  B(x,y,z,13.31,y<5?.139:.335,1.128,0x939ea2,a)
+ }
+ for(let k of [-1,1]){
+  let [x,z,a]=line(0,k*6.186,side*2.518)
+  B(x,4.852,z,.952,.12,2.49,con,a)
+ }
+}
 // Through tracks beyond platform 4, separated from stopping services.
 for(let t of [-4.45,-5.69,-7.16,-8.55]){
  const y=t< -6?3.52:2.89
@@ -1201,72 +1277,272 @@ for(let t of [-4.45,-5.69,-7.16,-8.55]){
   }
  }
 }
-for(let [x,z,a,title]of [[-5.45,1.62,-pi/2,'電気街口'],[8.64,-2,pi/2,'中央改札口'],[44,3.45,pi/2,'昭和通り口']]){
- const conc=(u,h,v,w,H,d,c)=>B(x+u*Math.cos(a)+v*Math.sin(a),h,z-u*Math.sin(a)+v*Math.cos(a),w,H,d,c,a)
- conc(0,1.65,0,5,.21,2.52,steel);conc(0,1.48,1.22,4.96,.25,.14,0x2b915b)
- for(let k of [-2,-1,0,1,2]){
-  conc(k*.55,.24,.25,.18,.51,.81,0x9dacaf);conc(k*.55,.5,.25,.19,.07,.76,0x198856)
-  conc(k*.55,.54,.46,.14,.025,.18,0x82dcff)
- }
- for(let u of [-2.25,2.25])conc(u,.78,0,.25,1.62,2.31,white)
- if(x>0)label(x+Math.sin(a)*1.33,1.39,z+Math.cos(a)*1.33,3.82,.52,title,'#167647',a)
-}
-// Model the electric town exit, the arcade and the paved pedestrian apron in local metres.
 const zinc=0x8c989c,iron=0x36414a,trim=0xd9d8ca,inkBlue=0x293c4b
 const round=new T.CylinderGeometry(.5,.5,1,12)
 function pole(x,z,h,r=.055,col=iron,base=0){B(x,base+h*.5,z,r,h,r,col,0,0,0,round)}
 function pad(x,z,w,d,c){B(x,.018,z,w,.021,d,c)}
-B(-10.95,-.016,1.62,8.75,.064,4.65,0x979895)
-for(let i=0;i<31;i++)for(let j=0;j<16;j++){
- let x=-15.15+i*.279,z=-.54+j*.279
- pad(x,z,.271,.272,[0xbeb9ae,0xc9c3b9,0xc0bdb3,0xd0cabe,0xb8b5ad][Math.floor(rnd()*5)])
-}
-for(let i=0;i<40;i++){
- let x=-6.55-i*.21,z=1.84
- pad(x,z,.205,.182,0xd5a51a)
- for(let k of [-1,0,1])B(x,.037,z+k*.046,.197,.014,.012,0xffcf48)
- if(i<11)pad(-11.1,z+.2*i,.18,.19,0xf4c83e)
-}
-for(let x of [-14.6,-10.45,-7.2]){
- B(x,.036,2.9,.171,.019,.171,iron,0,0,0,round)
- for(let k=-2;k<=2;k++)pad(x+k*.042,3.6,.027,.29,iron)
-}
-for(let i=0;i<7;i++){
- let x=-14.62+i*.56
- pole(x,3.5,.228,.064,0x606264,.03);pole(x,3.5,.031,.069,0xf9e6ba,.201)
-}
-function entrance(u,y,v,w,h,d,c){
- B(-6.1-v,y,1.62+u,w,h,d,c,-pi/2)
-}
-entrance(0,1.96,-.42,5.05,1.1,1.54,0x41494a)
-entrance(0,1.93,.371,4.99,.95,.06,0xf1eee5)
-entrance(0,1.51,.52,5.31,.071,.81,iron)
-entrance(0,1.46,.55,5.32,.045,.75,0xfbf2d6)
-entrance(0,2.46,.4,5.24,.076,.24,zinc)
-for(let k=0;k<27;k++)entrance(-2.42+k*.187,2.19,.42,.036,.36,.08,0x999d9e)
-for(let u of [-2.34,2.34]){
- entrance(u,.75,.125,.245,1.48,.71,0xbfc2c0)
- entrance(u,.134,.125,.263,.26,.748,iron)
- for(let i=0;i<6;i++)entrance(u,.24+i*.2,.49,.245,.012,.02,0x717975)
-}
-entrance(0,1.615,.41,4.98,.087,.05,0x1d8e53)
-for(let u=-1.96;u<2;u+=.23)entrance(u,1.425,.66,.042,.032,.43,0xabb0a9)
-label(-6.57,1.85,1.1,2.48,.429,'秋葉原駅','#146439',-pi/2)
-label(-6.58,1.85,3.06,1.32,.42,'電気街口','#252f38',-pi/2)
-label(-6.57,2.19,1.17,2.5,.208,'AKIHABARA','#293332',-pi/2)
-for(let i=0;i<7;i++){
- entrance(i*.535-1.6,1.23,-.29,.455,.123,.1,0x222c2f)
- entrance(i*.535-1.6,1.22,-.23,.133,.047,.02,i%3?0x60eca0:0xff6551)
-}
-for(let i=0;i<3;i++){
- let x=-7.45-i*.38,z=3.57
- B(x,.407,z,.37,.77,.29,[0xb63025,0x354c91,0xe6e1cd][i])
- for(let j=0;j<3;j++){
-  B(x,.502+j*.088,z-.153,.34,.077,.015,0xe6f5ec)
-  for(let k=-3;k<=3;k++)B(x+k*.042,.505+j*.088,z-.169,.032,.054,.016,colors[(k+j+i+4)%6])
+// Station frame follows the Chuo-Sobu viaduct. Local +v points to Electric Town South.
+const ash=0xebe5d4,rose=0xbf9182,wine=0x873b47,frame=0x394651,litBar=0xfff8d0
+function frontage(x,z,a){
+ const c=Math.cos(a),s=Math.sin(a)
+ const point=(u,d)=>[x+c*u+s*d,z-s*u+c*d]
+ function f(u,y,d,w,h,t,col){
+  let [X,Z]=point(u,d);B(X,y,Z,w,h,t,col,a)
  }
- B(x,.17,z-.16,.22,.096,.01,0x252935)
+ f.point=point
+ f.art=(u,y,d,w,h,draw)=>{
+  let [X,Z]=point(u,d),m=label(X,y,Z,w,h,'','#ffffff',a)
+  const tex=m.material.map,cv=tex.image
+  cv.width=1024;cv.height=Math.round(Math.max(128,Math.min(1280,1024*h/w)))
+  const g=cv.getContext('2d')
+  g.scale(cv.width/1024,cv.height/(1024*h/w))
+  g.textAlign='center';g.textBaseline='middle'
+  draw(g,1024*h/w)
+  m.material.transparent=true;m.material.alphaTest=.1;tex.needsUpdate=true
+ }
+ f.text=(u,y,d,w,h,str,fg='#fff',bg='',font='bold')=>f.art(u,y,d,w,h,(g,H)=>{
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,1024,H)}
+  g.font=font+' '+H*.83+'px sans-serif';g.shadowColor='#17233299';g.shadowBlur=5;g.shadowOffsetY=4
+  g.fillStyle=fg;g.fillText(str,512,H*.54,988)
+ })
+ f.windows=(u,y,d,w,h,n)=>{
+  f(u,y,d,w,h,.081,frame)
+  for(let i=0;i<n;i++){
+   let U=u-w/2+w*(i+.5)/n
+   f(U,y,d+.053,w/n-.047,h-.056,.04,[0x385464,0x719199,0x557880,0x294357,0x4d6d7d][(i*3+2)%5])
+   f(U,y+h*.29,d+.078,w/n-.045,.032,.018,0xbed0ce)
+   f(U,y-h*.235,d+.079,w/n-.04,.03,.023,steel)
+  }
+ }
+ f.stationName=(u,y,d,k)=>{
+  f.text(u-1.461*k,y,d,.78*k,.64*k,'JR','#13ad59')
+  f.text(u+.36*k,y+.117*k,d,2.74*k,.45*k,'秋 葉 原 駅')
+  f.text(u+.36*k,y-.219*k,d,2.65*k,.247*k,'Akihabara Station')
+ }
+ return f
 }
+const A=-.10165
+const south=frontage(-12,-2.224,A),north=frontage(-12,-2.224,A+pi)
+const hall=frontage(-6.06,-1.625,-pi/2+A)
+const central=frontage(10.25,.05,pi/2+A)
+const showa=frontage(43.7,3.46,pi/2+A)
+function gate(f,name,n){
+ f(0,1.61,0,n*.5+.81,.19,1.49,frame)
+ f(0,1.48,.5,n*.5+.85,.055,.29,litBar)
+ f.text(0,1.282,.61,2.33,.36,name,'white','#116742')
+ for(let i=0;i<n;i++){
+  let u=(i-(n-1)/2)*.5
+  f(u,.259,.03,.164,.5,.86,0x99a5a9)
+  f(u,.51,.03,.17,.065,.87,0x198856)
+  f(u,.551,.27,.136,.028,.19,0x82dcff)
+  f(u,.359,.467,.104,.104,.019,i%4?0x39d987:0xf05746)
+ }
+ for(let k of [-1,1]){
+  f(k*(n*.25+.21),.81,0,.27,1.61,1.51,ash)
+  f(k*(n*.25+.21),.68,.771,.19,.79,.023,0x1d3644)
+ }
+}
+gate(hall,'電気街改札',7)
+gate(central,'中央改札',7)
+gate(showa,'昭和通り改札',5)
+// Continuous ground hall and tactile paths, with a cross-passage in front of the gates.
+south(14.15,.015,0,19,.06,5.14,0xbeb9ae)
+south(14.2,1.995,0,18.9,.21,5.15,0x979895)
+for(let i=0;i<18;i++){
+ south(5.6+i,1.86,0,.075,.068,4.87,litBar)
+ south(5.6+i,.055,0,.987,.017,.147,0xf2bd36)
+}
+for(let k of [-1,1]){
+ south(3.74,.036,k*3.97,3.36,.043,5.09,0xc9c3b9)
+ south(3.71,.072,k*3.11,.168,.022,6.16,0xf3bd32)
+ south(4.42,.073,k*1.08,1.49,.024,.17,0xf3bd32)
+}
+// Atré spans the west end. The train runs above the ceiling slab.
+south(-.57,3.52,0,12.27,3.56,5.18,ash)
+south(-.59,5.23,0,12.4,.19,5.59,0x8d9191)
+south(-1.85,.891,0,9.27,1.72,4.82,0x3c4147)
+for(let k of [-1,1]){
+ south(3.757,1.371,k*1.354,1.814,.089,.073,litBar)
+ for(let j=0;j<7;j++)south(3.88,1.328,k*(.185+j*.27),2.13,.058,.083,0xebe4cb)
+}
+for(let f of [north,south]){
+ const dir=f===north?1:-1
+ f(.57*dir,1.828,2.63,12.18,.931,.287,rose)
+ for(let j=0;j<=31;j++)f((-5.49+j*.39)*dir,1.826,2.785,.009,.924,.014,0x987268)
+ for(let y of [1.392,1.63,1.954,2.261])f(.57*dir,y,2.785,12.18,.012,.012,0x996f65)
+ for(let j=0;j<=8;j++)f(.57*dir,2.31+j*.357,2.6,12.15,.017,.021,0xc4b8aa)
+ for(let i=0;i<16;i++)f((-5.46+i*.792)*dir,3.741,2.61,.014,2.89,.018,0xc7b9a6)
+ for(let u of [-5.27,-2.31,.25,2.91,5.41,6.34]){
+  f(u*dir,.697,2.482,.319,1.382,.626,0xc8a393)
+  f(u*dir,.08,2.49,.342,.148,.636,frame)
+  for(let j=1;j<6;j++)f(u*dir,j*.227,2.802,.323,.009,.017,0x957364)
+ }
+ f(.57*dir,1.355,2.47,12.23,.077,.79,frame)
+ f(.57*dir,1.301,2.59,12.16,.038,.115,litBar)
+ f(-3.56*dir,1.25,2.09,3.18,.04,1.04,0xf6e4ba)
+ f.stationName(-3.41*dir,1.842,2.848,.945)
+ f.text(1.21*dir,1.83,2.85,2.09,.558,'atré 1','#fff6e3','','normal')
+ f.text(-3.717*dir,1.061,2.15,1.64,.246,f===north?'電気街北口':'電気街南口','#fff','#223338')
+ f(-3.71*dir,1.056,2.106,1.72,.298,.062,frame)
+ f(-4.75*dir,3.725,2.65,1.465,3.13,.145,wine)
+ for(let j=0;j<7;j++)f(-4.75*dir,2.36+j*.467,2.732,1.46,.023,.022,0x642f3c)
+ f.text(-4.75*dir,4.431,2.79,1.19,.396,'atré 1','#fff6e3','','normal')
+ f.windows(.247*dir,4.64,2.65,8.12,.638,13)
+ f(.28*dir,4.274,2.708,8.22,.056,.24,white)
+ f.windows(5.43*dir,3.73,2.711,2.076,2.973,5)
+ for(let i=0;i<5;i++)f(5.43*dir,2.52+i*.563,2.82,2.1,.046,.11,0x83999a)
+ for(let k of [-1,1]){
+  let u=.264*dir+k*2.455
+  f(u,3.246,2.676,2.36,1.686,.124,0xd1c8ba)
+  f(u,3.256,2.764,2.284,1.6,.076,white)
+  // Original railway posters, printed on recessed advertising panels.
+  f.art(u,3.257,2.814,2.19,1.519,(g,H)=>{
+   let day=k*dir>0
+   g.fillStyle=day?'#11638a':'#3d2859';g.fillRect(0,0,1024,H)
+   g.fillStyle=day?'#ffdd68':'#ff8d80';g.beginPath();g.arc(772,235,179,0,2*pi);g.fill()
+   g.fillStyle='#ffffff';g.font='bold 99px sans-serif';g.fillText(day?'山手線の旅':'夜の電気街',322,127)
+   g.font='bold 37px sans-serif';g.fillText(day?'YAMANOTE  LINE':'AKIHABARA  NIGHTS',318,220)
+   for(let j=0;j<16;j++){
+    let h=63+((j*89)%175);g.fillStyle=day?'#225062':'#161635';g.fillRect(j*66,534-h,64,h)
+    g.fillStyle='#ffd57d';for(let l=0;l<3;l++)g.fillRect(j*66+9+l*16,550-h,8,14)
+   }
+   g.transform(1,-.097,0,1,0,0);g.fillStyle='#eee9df';g.fillRect(0,515,1024,166)
+   g.fillStyle=day?'#8cba36':'#ffb12b';g.fillRect(0,618,1024,23)
+   g.fillStyle='#172638';for(let j=0;j<11;j++)g.fillRect(11+94*j,538,76,65)
+  })
+ }
+ for(let y of [2.45,3.32,4.14]){
+  f(.25*dir,y,2.68,1.99,.219,.291,ash)
+  f(.25*dir,y-.129,2.688,1.942,.041,.222,0x796d66)
+ }
+ f.windows(.25*dir,3.704,2.611,1.898,.56,4)
+ for(let j=0;j<4;j++){
+  let u=(j*1.964-.966)*dir
+  f.windows(u,.673,2.42,1.83,1.227,4)
+  f(u,1.19,2.53,1.774,.042,.081,litBar)
+  for(let h of [.236,.519])f(u,h,2.539,1.68,.066,.135,0xc5a471)
+ }
+}
+// North forecourt: paving courses, planters, pedestrian lighting and shop access.
+// Rooftop louvres and the upper glazed corner conceal the platform edge.
+north(.27,5.718,2.921,8.159,.813,.108,0x364453)
+for(let j=0;j<67;j++)north(-3.736+j*.121,5.715,2.995,.039,.824,.078,0x70818a)
+north(-4.75,5.674,2.682,1.466,.903,.15,wine)
+north(5.424,5.678,2.71,2.082,.908,.156,0x557880)
+north.windows(5.432,5.698,2.823,2.08,.879,5)
+for(let k of [-1,1]){
+ for(let j=0;j<2;j++){
+  let u=.265+2.455*k+j*.81-.405
+  north(u,4.126,2.809,.553,.069,.26,frame)
+  north(u,4.078,2.921,.517,.028,.047,litBar)
+ }
+}
+north(-1.52,.008,6.611,11.82,.057,8.047,0xc9c3b9)
+for(let i=0;i<25;i++)north(-1.52,.04,2.79+i*.319,11.82,.01,.016,0x999995)
+for(let i=0;i<20;i++)north(-7.29+i*.603,.04,6.61,.016,.01,7.987,0xa9a198)
+for(let k of [-1,1]){
+ let u=-3.695+k*2.94
+ for(let d of [4.55,8.06]){
+  north(u,.148,d,1.62,.24,.625,0x736658)
+  north(u,.287,d,1.71,.056,.71,0xb5ac98)
+  for(let j=0;j<6;j++){
+   let [X,Z]=north.point(u-.638+j*.254,d)
+   B(X,.379,Z,.368,.31+(j%2)*.086,.46,j%2?0x537547:0x729151,0,0,0,foliage)
+  }
+  north(u+.87,.92,d,.048,1.788,.05,frame)
+  north(u+.87,1.812,d,.315,.075,.135,litBar)
+ }
+}
+for(let i=0;i<34;i++){
+ let u=-6.72+(i*4.067%10.65),d=3.11+(i*1.7297%6.913)
+ if([4.55,8.06].some(t=>Math.abs(d-t)<.54)&&Math.abs(Math.abs(u+3.695)-2.94)<1.21)continue
+ let [X,Z]=north.point(u,d);figure(X,.054,Z,i*1.363,.89+(i*7%13)*.015,.29,[0x4a5058,0xb2684b,0x5f6b65,0x383d61,0x8e704d,0xd7c7b3,0x344057][i%7],i%3===0)
+}
+// Replace the long solid outlines leading to UDX with an open elevated walkway.
+const deckPath=[[-10.55,-15.89],[-10.55,-21.4],[-11.15,-26.4],[-11.95,-30],[-14.54,-37.4]]
+function bridgeBay([x,z],[X,Z]){
+ const a=-Math.atan2(Z-z,X-x),L=Math.hypot(Z-z,X-x),deck=frontage((x+X)/2,(z+Z)/2,a)
+ deck(0,1.945,0,L+.174,.211,1.57,0xb2b5ad)
+ for(let k of [-1,1]){
+  deck(0,1.822,k*.648,L+.117,.178,.136,0x536874)
+  deck(0,2.359,k*.727,L+.12,.042,.048,0x6d7679)
+  deck(0,2.181,k*.727,L+.12,.221,.022,0x8ba5ad)
+  for(let j=0;j<=Math.ceil(L/.45);j++)deck(-L/2+j*L/Math.ceil(L/.45),2.2,k*.727,.033,.347,.047,steel)
+ }
+ if(!roadAt(x,z)){
+  pole(x,z,1.84,.351,0x919fa1)
+  deck(-L/2,1.735,0,.394,.13,1.452,con)
+ }
+}
+deckPath.slice(1).forEach((b,i)=>bridgeBay(deckPath[i],b))
+bridgeBay([-11.15,-26.4],[-13.62,-26.4])
+B(-11.256,1.948,-15.84,2.974,.205,1.427,0xb2b5ad)
+for(let i=0;i<23;i++){
+ B(-12.12,2.003-i*.087,-15.08+i*.162,1.12,.09,.169,0xaea899)
+ B(-12.12,2.053-i*.087,-15.01+i*.162,1.05,.012,.03,0xfec251)
+}
+for(let k of [-1,1]){
+ B(-12.12+k*.553,1.328,-13.302,.051,.049,4.236,steel,Math.atan(.087/.162))
+ for(let j=0;j<8;j++)B(-12.12+k*.553,2.182-j*.261,-15.08+j*.486,.04,.335,.04,steel)
+}
+B(-12.12,1.806,-15.16,1.256,.231,.106,steel)
+label(-12.12,1.806,-15.097,1.24,.219,'↑ 秋葉原UDX','#23425a')
+for(let i=0;i<10;i++)figure(-10.64+.25*Math.sin(i),2.056,-16.654-i*.746,i%2*pi,.93,.24,colors[i%6],true)
+// Central exit: a glazed curtain wall in front of the through viaduct.
+central(0,2.905,.472,7.83,2.48,1.278,frame)
+central.windows(0,3.085,1.144,7.73,2.085,16)
+for(let i=0;i<17;i++)central(-3.856+i*.482,2.939,1.224,.048,2.592,.132,0xc3cecd)
+for(let y of [2.069,2.63,3.21,3.798,4.174])central(0,y,1.25,7.89,.058,.108,0x99abad)
+central(0,1.79,1.443,8.08,.618,.435,0x293b42)
+central.stationName(0,1.789,1.694,.825)
+central(0,1.479,1.75,8.282,.085,1.39,0x9ca5a6)
+central(0,1.424,2.376,8.287,.043,.079,litBar)
+central(0,4.223,.69,8.017,.131,1.57,0x788486)
+central(0,.013,2.849,8.09,.055,4.131,0xbeb9ae)
+central(0,.055,2.798,.191,.032,4.286,0xf6ca3e)
+for(let k of [-1,1]){
+ central(k*2.603,.742,1.932,.19,1.453,.188,0x929a93)
+ central.windows(k*3.273,.756,.826,1.218,1.441,4)
+ central(k*3.8,.76,.25,.205,1.511,1.45,frame)
+ central(k*3.1,2.83,.16,1.477,1.967,.16,steel)
+}
+// The Tsukuba Express connection is represented at street level only.
+const tx=frontage(12.905,-3.685,pi/2+A)
+tx(0,.052,-.872,1.75,.092,2.44,0x838f91)
+tx(0,.816,-1.98,1.66,1.487,.085,0x293c4b)
+for(let k of [-1,1]){
+ tx(k*.819,.29,-.935,.096,.557,2.293,0x9ca9aa)
+ for(let j of [-1.939,.071])tx(k*.815,.766,j,.082,1.498,.08,steel)
+}
+tx(0,1.513,-.838,1.887,.076,2.61,0x60818d)
+tx(0,1.357,.363,1.886,.259,.092,frame)
+tx.text(0,1.353,.426,1.815,.231,'TX  つくばエクスプレス ↓','#fff','#203752')
+showa(0,2.792,-.48,5.09,2.203,2.72,0xd5cbbb)
+showa.windows(0,2.95,.945,4.969,1.285,8)
+showa(0,1.771,1.268,5.26,.62,.79,0x324749)
+showa.stationName(0,1.768,1.698,.84)
+for(let k of [-1,1])showa(k*2.335,.702,1.165,.31,1.403,.62,con)
+showa(0,1.429,1.622,5.39,.069,1.395,steel)
+showa(0,.02,1.36,5.446,.052,3.952,0xbeb9ae)
+// Two side passages run to the stair landings beneath the eastern viaduct.
+south(47.58,.008,0,16.46,.05,4.913,0xc0bdb3)
+south(47.58,1.962,0,16.46,.18,4.935,con)
+for(let k of [-1,1]){
+ for(let j=0;j<6;j++){
+  let u=40.18+j*2.79
+  south(u,2.68,k*2.424,.349,5.351,.323,0x94928c)
+  south(u,5.062,k*2.312,.835,.211,.632,0x808886)
+ }
+ south(47.61,.963,k*2.467,16.489,1.92,.1,0xc1bdb5)
+ south(46.861,.043,k*1.774,15.31,.021,.163,0xedba32)
+ for(let j=0;j<15;j++){
+  south(40+j,1.846,k*1.4,.526,.024,.106,litBar)
+  south(40+j,1.042,k*2.398,.78,.637,.073,j%2?0x42617b:0x486650)
+ }
+}
+south(54.48,.048,0,.17,.019,3.689,0xe5ac32)
+south(55.069,.048,0,1.253,.018,.173,0xe5ac32)
+
 // Ribbed cladding and exposed pipes on the steel viaduct.
 for(let i=-23;i<=-7;i+=1){
  let [x,z,a]=line(0,i,2.51)
@@ -1282,51 +1558,23 @@ for(let i=-23;i<=-7;i+=1){
   pole(x+.17,z+.14,4.92,.078,0x7e827b)
   for(let k=1;k<5;k++)pole(x+.17,z+.14,.077,.11,0x393f3f,k)
  }
- if(i>-19){
-  girder(3.76,-.74,1.016,2.49,1.31,0xa6a79f)
-  for(let j=0;j<3;j++){
-   let off=j*.326-.329
-   girder(3.92,-.061,.317,1.27,.085,0x152e3b,off)
-   girder(3.93,-.006,.275,1.17,.052,[0x385464,0x557880,0x3b5769,0x84a1a6][Math.floor(4*rnd())],off)
-   girder(4.21,.038,.313,.045,.05,0xd2d1c4,off)
-   girder(4.49,.031,.28,.038,.018,0xf6e2ad,off)
-  }
-  for(let y of [3.2,4.62])girder(y,.035,1.01,.088,.21,0x505a60)
-  for(let m=0;m<4;m++)girder(2.76+m*.087,.005,1.02,.032,.1,0x646c68)
- }
 }
-for(let i=0;i<6;i++){
- let x=-17.25+i*1.78,z=.102*x-1,a=-.10165
- function shop(u,y,v,w,h,d,c){B(x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a),w,h,d,c,a)}
- let color=[0x22677a,0xb94628,0xcc922a,0x28548e,0x1d6461,0x99333b][i]
- shop(0,1.32,-.07,1.77,2.55,2.66,0x525453)
- shop(0,.66,1.31,1.72,1.25,.105,0x1d2930)
- shop(0,1.72,1.35,1.755,.71,.2,trim)
- for(let u of [-.827,.827])shop(u,1.16,1.42,.084,2.32,.23,0xadb2ad)
- for(let j=0;j<10;j++)shop(-.797+j*.177,1.29,1.663,.181,.091,.59,(j%2&&i%2)?0xe4e0d4:color)
- shop(0,1.18,1.868,1.78,.174,.064,color)
- shop(0,1.16,1.63,1.46,.039,.069,0xffedbb)
- label(x+Math.sin(a)*1.48,1.731,z+Math.cos(a)*1.48,1.59,.56,['無線商会','秋葉電子','模型の店','電線・工具','音響堂','電気部品'][i],['#126076','#ba3826','#ffdb32','#284773','#205554','#972919'][i],a)
- for(let u of [-.52,.52]){
-  shop(u,.56,1.51,.53,1.09,.28,0x394147)
-  for(let k=0;k<5;k++){
-   shop(u,.17+.18*k,1.61,.54,.036,.2,0xcac4ad)
-   for(let j=0;j<5;j++){
-    let hue=[0xffe7bd,0x947c5f,0xbcbeb2,0x244667,0xb0492c,0xe7b933,0x47868a][Math.floor(7*rnd())]
-    shop(u-.206+j*.101,.239+k*.18,1.622,.091,.086+rnd()*.065,.111,hue)
-   }
-  }
- }
- shop(0,.56,1.398,.414,1.02,.029,0x42545a)
- shop(.141,.49,1.431,.023,.245,.021,white)
- if(i%2){
-  shop(-.48,.17,2.09,.48,.3,.34,0xad8457)
-  shop(-.48,.329,2.09,.47,.018,.31,0x755235)
+south(-1.2,.015,3.659,11.82,.036,2.098,0xbeb9ae)
+for(let j=0;j<33;j++)south(-6.79+j*.32,.046,3.932,.316,.022,.166,0xf1ba36)
+// Keep the arcade in the western bays, clear of the entrance.
+for(let i=0;i<4;i++){
+ let u=-5.51+1.37*i,col=[0x22677a,0xb94628,0xc39132,0x236354][i]
+ south(u,.655,2.502,1.32,1.28,.153,frame)
+ south.text(u,1.128,2.633,1.295,.282,['無線商会','秋葉電子','模型の店','電線・工具'][i],'white','#'+col.toString(16))
+ for(let j=0;j<10;j++)south(u-.605+j*.134,.935,2.791,.133,.088,.504,j%2?ash:col)
+ for(let k=0;k<4;k++){
+  south(u,.124+k*.2,2.695,1.266,.03,.172,ash)
+  for(let l=0;l<9;l++)south(u-.532+l*.133,.21+k*.2,2.7,.114,.133,.11,colors[(l*7+k*5+i)%6])
  }
 }
 for(let i=0;i<32;i++){
  let x=-7.21-rnd()*9.88,z=.26+rnd()*2.97
- if(x>-8.83&&z>3)continue
+ if(x>-8.83&&z>3||z<.102*x+2.16)continue
  person(x,.035,z)
 }
 for(let i=0;i<5;i++){
@@ -1352,6 +1600,10 @@ for(let i=0;i<23;i++){
  steps.push(g)
 }
 B(7.6,2.38,4.6,1.25,.16,1.38,con)
+B(8.137,2.38,3.049,.703,.16,3.532,con)
+B(8.13,1.118,4.66,.277,2.25,.325,con)
+B(8.491,2.69,3.049,.064,.47,3.532,steel)
+B(7.791,2.69,2.671,.064,.47,2.63,steel)
 label(3,.98,4.58,1.13,.36,'↑ ホーム','#16614c',-pi/2)
 
 // Rounded corners on the Yamanote cab surround and windshield.
@@ -1591,7 +1843,10 @@ function barrier(p,h,pad){
   solids.get(key).push(box)
  }
 }
-for(let [h,p]of blocks)barrier(p,h,.49)
+for(let [l,r,d,e,h] of [[-18.93,-6.4,-2.81,2.83,5.37],[9.36,11.99,-3.9,3.95,4.26],[42.24,45.31,-2.62,2.62,3.95]]){
+ barrier([[l,d],[r,d],[r,e],[l,e]].flatMap(([x,z])=>line(0,x,z).slice(0,2)),h,.27)
+}
+blocks.forEach(([h,p],i)=>{if(i!==2&&i!==3)barrier(p,h,.49)})
 for(let [l,z,r,k]of town.row.values())barrier([l,z,r,k,r,k+.8,l,z+.8],4,.89)
 function ceiling(x,z){
  let top=0
@@ -1617,6 +1872,7 @@ function protect(){
   return
  }
  if(![0,1,2,3,8].includes(mode))return
+ if(mode===0&&P.y<.47){P.y=.47;camera.lookAt(target)}
  if(safePose){
   const S=safePose.pt,n=Math.max(1,Math.ceil(S.distanceTo(P)/.135))
   for(let i=1;i<=n;i++){
@@ -1649,6 +1905,23 @@ function lights(){
 lights()
 const btns=[...document.querySelectorAll('nav button')]
 const select=document.querySelector('#platforms'),note=document.querySelector('#note')
+const stationViews=[
+ ['電気街北口',-10.53,2.845,-4.82,1.01,-1.27,-9.48,57],
+ ['電気街南口',-10.109,2.141,.672,-1.18,-.86,5.131,68],
+ ['中央口',11.41,2.16,.04,6.71,-.79,-4.33,55],
+ ['昭和通り口',45.1,1.964,3.51,5.6,-.72,-1.38,54],
+ ['立体交差',-1,3,-1,-8,26,-11,56],
+ ['総武線ホーム',-2.58,6.753,-2.67,-2.04,-.062,-.224,66]
+]
+const stationMenu=document.createElement('select')
+stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
+stationViews.forEach(([title],i)=>stationMenu.add(new Option('駅前　'+title,i)))
+select.after(stationMenu);stationMenu.onchange=()=>view(0)
+function stationFov(){
+ const i=stationMenu.selectedIndex,base=stationViews[i][7]
+ if(camera.aspect>=.8)return base
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42][i]/camera.aspect)))
+}
 const tours=[
  ['ラジオ会館',-23.6,5.75,6.42,2.84,1.05,-4.77,102],
  ['ゲーム館',-16.88,3.94,5.94,2.18,.75,-4.06,92],
@@ -1670,12 +1943,16 @@ function view(n){
  frontBtn.hidden=n!==1
  frontBtn.textContent=closeUp?'ビル全景':'店先に寄る'
 
- tour.hidden=n!==1;select.hidden=n===1
+ tour.hidden=n!==1;select.hidden=n===1||n===0;stationMenu.hidden=n!==0
 
  mode=n
  lensBtn.hidden=mode===1&&closeUp||[3,5,8].includes(mode)
- camera.fov=({1:closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0),4:56,5:61,6:71,7:64,9:60})[n]||42;camera.updateProjectionMatrix()
+ camera.fov=({0:stationFov(),1:closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0),4:56,5:61,6:71,7:64,9:60})[n]||42;camera.updateProjectionMatrix()
  let [x,y,z,dx,dy,dz]=[[-7,3.6,.4,-10,9.4,3.9],[-24,6,10,13,7,4],[-5,3,35,-9,5,1],[0,0,0,-6,89,14],[0,5,0,-10,11,3],[0,4,0,0,1,5],[0,4,0,0,1,5],[0,2,0,0,1,5],[-9,2,0,-14,21,15],[-36,1,-35,0,2,9]][n]
+ if(n===0){
+  [x,y,z,dx,dy,dz]=stationViews[stationMenu.selectedIndex].slice(1)
+  if(!stationMenu.selectedIndex&&camera.aspect<.8){x+=.94;dx-=.94}
+ }
  if(n===1)[x,y,z,dx,dy,dz]=tours[shop].slice(1)
  if(n===1&&closeUp){
    const [X,Z,U]=fronts[shop]
@@ -1690,11 +1967,11 @@ function view(n){
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});view(1)
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});view(0)
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):5,r*k))}
+function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):mode===0?1.8:5,r*k))}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
 canvas.onpointermove=e=>{
@@ -1705,10 +1982,10 @@ canvas.onpointermove=e=>{
  let dx=(e.x-last.x)*r/canvas.clientHeight,dy=(e.y-last.y)*r/canvas.clientHeight
  target.x=Math.max(-96,Math.min(96,target.x-dx*Math.cos(ax)-dy*Math.sin(ax)))
  target.z=Math.max(-96,Math.min(96,target.z+dx*Math.sin(ax)-dy*Math.cos(ax)))
- }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(.09,el+(e.y-last.y)*.006))}
+ }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(mode===0?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+(e.y-last.y)*.006))}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
-function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
+function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===0)camera.fov=stationFov();if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
 window.onresize=resize;display()
 const ring=document.querySelector('#ring'),svg=ring.querySelector('svg'),out=ring.querySelector('output')
 const [stations,paths]=loop
@@ -1804,12 +2081,12 @@ function updateCamera(){
   camera.position.copy(where(-8,1.55,.858));camera.lookAt(where(-4,-1,.71));return
  }
  if(mode===7){
-  camera.position.set(-10.42,1.02,3.53);camera.lookAt(-6.1,1.18,1.49);return
+  camera.position.set(-8.79,.745,-1.97);camera.lookAt(-6.06,.815,-1.625);return
  }
  if(mode===9){
   camera.position.set(-37.6,4,-24);camera.lookAt(-36.1,1,-34.5);return
  }
- let R=r*(camera.aspect<.8?(mode===1?1.04:1.4):1)
+ let R=r*(camera.aspect<.8?(mode===1?1.04:mode===0?1.04:1.4):1)
  scene.fog.near=Math.max(42,R*.72);scene.fog.far=Math.max(130,R*1.9)
  camera.position.setFromSphericalCoords(R,piHalf-el,ax).add(target);camera.lookAt(target)
 }
@@ -1834,7 +2111,7 @@ function frame(now){
   let t=routes[focus],stop=elapsed(time,t[4])
   note.textContent=(mode===6?'② 山手線　上野方面':select.selectedOptions[0].textContent)+'　'+(focus>=6?'通過':Math.abs(stop)<3?opening(time,t[4])>.1?'ドア開':'停車':stop<0?'まもなく到着':'出発')
  }
- camera.userData.focus=mode===7?3.45:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
+ camera.userData.focus=mode===7?2.53:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
  camera.userData.lens=miniature&&!(mode===1&&closeUp)&&![3,5,8].includes(mode)
  try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
 }
