@@ -477,7 +477,7 @@ float rl=smoothstep(.04,.3,lu.b);c=mix(c,mix(vec3(.46,.43,.39),vec3(.6,.56,.5),n
 c*=1.-.6*lu.r;diffuseColor.rgb=c;}`)}
 GROUND_GEO=geo
 const ground=new T.InstancedMesh(geo,gMat,1)
-ground.userData.masks=[];ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
+ground.userData.masks=[];ground.userData.ground=true;ground.setMatrixAt(0,new T.Matrix4());ground.setColorAt(0,new T.Color(SOFT?0x86a463:0xffffff));ground.receiveShadow=true;ground.castShadow=!SOFT;ground.frustumCulled=false;scene.add(ground)
 }
 // 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
 if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)

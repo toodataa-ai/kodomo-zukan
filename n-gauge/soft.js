@@ -1,6 +1,6 @@
 export function soft(T){
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false}),M=new T.Matrix4(),p=new T.Matrix4()
-let cacheKey,w,h,img,z,pixels,groups=[],last=-100
+let cacheKey,w,h,img,z,pixels,groups=[],last=-100;const ROCK=new T.Color(0x857f70)
 function setSize(W,H){cacheKey=null;let k=Math.min(1.5,860/W);w=canvas.width=Math.round(W*k);h=canvas.height=Math.round(H*k);img=ctx.createImageData(w,h);pixels=new Uint32Array(img.data.buffer);z=new Float32Array(w*h)}
 function tri(A,B,C,color){
 let ax=A[0],ay=A[1],bx=B[0],by=B[1],cx=C[0],cy=C[1],u=bx-ax,v=by-ay,s=cx-ax,t=cy-ay,det=u*t-v*s
@@ -37,10 +37,15 @@ if(wide&&Math.hypot(...m.slice(0,11))<1.22)continue
 for(let j=0;j<pos.count;j++){v.fromBufferAttribute(pos,j).applyMatrix4(M);verts.push([v.x,v.y,v.z])}
 let col=null
 if(o.instanceColor){o.getColorAt(i,c);col=c.clone().convertLinearToSRGB()}
-let N=new T.Matrix3().getNormalMatrix(M)
+let N=new T.Matrix3().getNormalMatrix(M);const GC=o.userData.ground&&geo.attributes.color?geo.attributes.color.array:null
 for(let j=0;j<idx.length;j+=3){
 v.fromBufferAttribute(geo.attributes.normal,idx[j]).applyMatrix3(N).normalize()
-faces.push([idx[j],idx[j+1],idx[j+2],.64+.34*Math.max(0,-.52*v.x+.79*v.y+.34*v.z)+.065*v.y])
+let fc=null
+// 地面：頂点の色（草・砂・畑など）を使い、急な斜面は岩はだ、面ごとに少し色むら（大きな三角が一色に見えないように）
+if(GC){let A=idx[j],B=idx[j+1],E=idx[j+2];fc=new T.Color((GC[A*3]+GC[B*3]+GC[E*3])/3,(GC[A*3+1]+GC[B*3+1]+GC[E*3+1])/3,(GC[A*3+2]+GC[B*3+2]+GC[E*3+2])/3).convertLinearToSRGB()
+let cx=verts[A][0]+verts[B][0],cz=verts[A][2]+verts[B][2],hh=((Math.imul(Math.floor(cx*1.7),73856093)^Math.imul(Math.floor(cz*1.9),19349663))>>>0)%1000/1000,sl=v.y
+if(sl<.72)fc.lerp(ROCK,Math.min(1,(.72-sl)*2.4)*(.5+.35*hh));fc.multiplyScalar(.92+.13*hh)}
+faces.push([idx[j],idx[j+1],idx[j+2],.64+.34*Math.max(0,-.52*v.x+.79*v.y+.34*v.z)+.065*v.y,fc])
 }
 list.push(bound({mask:o.userData.masks[i],verts,faces,col}))
 }
@@ -50,11 +55,13 @@ return list
 function bound(it){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let [X,Y,Z] of it.verts){if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;if(Z<z0)z0=Z;if(Z>z1)z1=Z}
 it.x=(x0+x1)/2;it.y=(y0+y1)/2;it.z=(z0+z1)/2;it.r=Math.hypot(x1-x0,y1-y0,z1-z0)/2+.01;it.big=it.r>30;return it}
 let projected=Array.from({length:20000},()=>[0,0,0])
+let bakeSig=null
 const N=1536,shadow=new Float32Array(N*N),scale=N/80
 function bake(){
-let save=[w,h,z,pixels];w=h=N;z=shadow;pixels=new Uint32Array(N*N)
-for(let {o,list} of groups){
-if(!list||o.parent.type!=='Scene')continue
+let save=[w,h,z,pixels];w=h=N;z=shadow;shadow.fill(0);pixels=new Uint32Array(N*N)
+// 影は、いま見えている物だけから作る（路線を切りかえて消えた線路の影を残さない）
+for(let g of groups){let {o}=g;if(o.parent.type!=='Scene'||!o.castShadow||!o.visible||!o.parent.visible||!(o.boundingSphere?.center.length()<52))continue
+let list=g.list||(g.list=unpack(o))
 for(let item of list){
 if(item.y<.15||item.r>15)continue
 for(let j=0;j<item.verts.length;j++){
@@ -84,7 +91,8 @@ pixels[i]=0xff000000|Math.min(255,(c&255)*l)|(Math.min(255,((c>>8)&255)*l)<<8)|(
 function render(scene,cam){
 let key=[Math.floor(performance.now()/160),cam.position.x,cam.position.y,cam.position.z,cam.aspect,scene.background.r,w,h,document.getElementById('train').value,document.getElementById('cars').firstElementChild.getAttribute('transform')].join()
 if(key===cacheKey||performance.now()-last<40)return;cacheKey=key;last=performance.now()
-if(!groups.length){prepare(scene);for(let g of groups)if(g.o.visible&&g.o.parent.type==="Scene"&&g.o.boundingSphere?.center.length()<52)g.list=unpack(g.o);bake()}
+if(!groups.length)prepare(scene)
+{let sg=0;for(let i=0;i<groups.length;i++){let o=groups[i].o;if(o.castShadow&&o.parent.type==='Scene'&&o.visible&&o.parent.visible&&o.boundingSphere?.center.length()<52)sg=(sg*31+i+1)|0}if(sg!==bakeSig){bakeSig=sg;bake()}}
 let night=scene.background.r<.1,light=night?.52:1
 pixels.fill(night?0xff432918:0xffeddbb8);z.fill(0)
 cam.updateMatrixWorld();scene.updateMatrixWorld();p.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
