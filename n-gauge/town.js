@@ -297,6 +297,8 @@ window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
+// ホームの中心が駅の中心からずれている駅は、止まる位置もホームの中心へずらす
+window.railShift=window.railStops.map(s0=>{let p=track(s0),h=(HALTLIST&&HALTLIST.find(h=>Math.hypot(h.X-p.x,h.Z-p.z)<3));if(!h||!h.pc)return 0;let q=track(s0+1),sg=Math.sign((q.x-p.x)*Math.cos(h.rot)-(q.z-p.z)*Math.sin(h.rot))||1;return h.pc*sg})
 jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1],starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
 // 線路の曲がりぐあい（1あたりの向きの変わり方）。自動運転がカーブの手前で速度を落とすのに使う
@@ -730,7 +732,8 @@ B(0,2.43,Z,8.5,.14,1.91,0x55787e);for(let x of [-2.5,2.5])B(x,.8,Z+.5,1.1,.16,.3
 sign('海 浜 駅',0,2.08,Z-1,2,.48,'#185349','#fff',scene,pi)}
 for(let k of [1]){
 let Z=13*k
-B(0,.28,Z-2*k,14,.58,2.18,0x81817b);B(0,.57,Z-2*k,14,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,14,.03,.17,0xf2c332)
+// 6両がおさまるように、ホームを28にのばす
+B(0,.28,Z-2*k,28.6,.58,2.18,0x81817b);B(0,.57,Z-2*k,28.6,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,28.5,.03,.17,0xf2c332)
 for(let x=-6;x<=6;x+=2){B(x,1.45,Z-2.45*k,.085,1.85,.085,0x435151);B(x,2.29,Z-2*k,.07,.1,2,0x50605b)}
 B(0,2.43,Z-2*k,12.5,.14,1.91,0x55787e)
 for(let j=-40;j<=40;j++)B(j*.153,2.51,Z-2*k,.033,.04,1.94,0x7a9496)
@@ -1491,11 +1494,14 @@ let X=-60+rand()*3,Z=-25+rand()*28
 tree(X,Z,1.12+rand()*.68)
 }
 const HALTS=[]
+const PEXT={'みなと町':[-17.5,11],'稲穂':[-16,12.3],'汐見島':[-10,18.6],'杉の森':[-8,20.6],'灯台前':[-18.5,10]}
 function halt(X,Z,rot,y,name,color,mask=0,osh=0){
 HALTLIST.push({X,Z,rot,y,name,color,mask,osh})
 let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g);if(mask)HALTS.push([g,mask])
 let b=(x,h,z,w,H,d,c)=>B(x,h,z,w,H,d,c,0,0,0,box,g)
-b(0,.23,-1.86,16.6,.83,1.91,0x959892);b(0,.67,-1.86,16.6,.07,1.93,0xe3d8c3);b(0,.718,-1.112,16.5,.026,.149,amber)
+// 自分の線路のホーム：6両（約28）がおさまる長さ。道・建物・山のある側はさけて、反対側へのばす
+const PX=PEXT[name.replace(/ /g,'')]||[-14.3,14.3],PC=(PX[0]+PX[1])/2,PW=PX[1]-PX[0];HALTLIST.at(-1).pc=PC
+b(PC,.23,-1.86,PW,.83,1.91,0x959892);b(PC,-.6,-1.86,PW,.9,1.89,0x8d8f89);b(PC,.67,-1.86,PW,.07,1.93,0xe3d8c3);b(PC,.718,-1.112,PW-.1,.026,.149,amber)
 for(let k of [-1,1]){b(7.33*k,1.03,2.25,.08,1.99,.08,inkColor);b(7.33*k,2,2.25,.35,.35,.081,amber)}
 for(let j=-3;j<4;j+=2){b(j,1.52,-2.28,.13,1.82,.13,0x72523c);b(j,2.26,-1.85,.14,.12,1.86,0x795844);b(j,.89,-2.07,1.12,.17,.34,0x965d3c)}
 b(0,2.42,-1.82,8.47,.17,2.15,color)
@@ -1512,7 +1518,7 @@ for(let i of [-1.1+O,1.1+O])b(i,.89,Z2+.25,1.12,.17,.34,0x965d3c)
 for(let i of [-5.4+O,5.4+O]){b(i,1.28,Z2+.52,.062,1.16,.072,0x333a39);b(i,1.67,Z2+.52,1.84,.54,.082,white);b(i,1.55,Z2+.52,1.83,.086,.11,color)}
 sign(name,O,2.05,Z2-.94,2.35,.57,'#153a43','#fff',g,pi)
 }
-const inkColor=0x262d33,HALTLIST=[]
+var HALTLIST=[];const inkColor=0x262d33
 halt(44,27,0,0,'灯 台 前',0x157c86,1)
 halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c,2)
 
@@ -2902,7 +2908,7 @@ return -Math.atan2(v.z,v.x)
 }
 function render(value,dir,zoom,col,night){
 if(desired!==active){changeLine(desired);value=x}
-let n=CARS,half=n*SP/2
+let n=window.__NCARS||CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
 WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
@@ -2922,7 +2928,7 @@ cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d}
-let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*2.0,t=tilt
+let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
 if(nearC>0){
