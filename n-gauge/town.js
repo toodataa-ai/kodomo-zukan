@@ -403,6 +403,8 @@ if(V<H){H=V;if(dx<2.8&&z<-124.8)w=2}}
 // 高原の池と、そこから峡谷の崖まで流れる小川
 if(x>-140&&x<-112&&z>-123&&z<-90){let cx=-126+1.2*Math.sin((z+110)/5),dx=Math.abs(x-cx),e=Math.hypot((x+126)/6.5,(z+98)/5),bed=13.3
 if(e<1||z<-101&&dx<1.2){if(bed<H){H=bed;w=2}}else{let bank=bed+.15+Math.min(z<-101?dx-1.2:99,(e-1)*6)*.55;if(bank<H)H=bank}}
+// 海浜駅の海側：遊歩道の帯は平らに、防潮堤の前の砂浜は一段低く
+if(x>-62&&x<8&&!w){if(z>15&&z<27)H=-.03;else if(z>27&&z<29)H=Math.min(H,-.48)}
 GH[q]=H;GW[q]=w;GF[q]=dFlat
 }
 }
@@ -956,6 +958,14 @@ B(x+(w/2-.25)*(hash2(z,x)<.5?1:-1),y0+.12,fz+f*.12,.3,.2,.12,0xe8e8e2)
 // 裏：窓と勝手口
 B(x-w*.2,y0+.5,bz-f*.012,.5,.4,.03,winMat('home'));B(x-w*.2,y0+.28,bz-f*.03,.56,.03,.06,0xe8e4da)}
 B(x+w*.25,.42,bz-f*.012,.34,.6,.03,0x6e5a48);B(x-w*.2,.55,bz-f*.012,.4,.3,.03,winMat('home'));B(x-w*.15,.17,bz-f*.12,.3,.22,.14,0xe8e8e2)
+// 裏の生活感：雨どい・ガスメーターと配管・ごみ箱・ケース・自転車・物置（近くで見るときだけ）
+{DETL=true;let r=lrng(x,z),ex=x+w/2-.07;B(ex,h/2,bz-f*.04,.05,h,.05,0x8e918f);B(ex,.04,bz-f*.12,.07,.03,.14,0x8e918f)
+B(x+w*.05,.56,bz-f*.035,.12,.16,.05,0xd8d6cc);B(x+w*.05,.3,bz-f*.03,.025,.36,.025,0xc8b26a)
+let k=r();if(k<.7){let bx=x-w*.42;for(let t=0;t<(k<.35?2:1);t++){B(bx+t*.2,.14,bz-f*.18,.17,.26,.17,[0x2f5f8f,0x3f7a4a,0x55595c][Math.floor(r()*3)]);B(bx+t*.2,.28,bz-f*.18,.18,.03,.18,0x2b2f31)}}
+if(r()<.45){let cx=x+w*.12,cc=[0xd9a02a,0xc0392b,0x2f6f9f][Math.floor(r()*3)];for(let t=0;t<2+Math.floor(r()*3);t++)B(cx+(t%2)*.21,.06+.11*Math.floor(t/2),bz-f*.2,.2,.1,.15,cc)}
+if(r()<.4){let cx=x-w*.05,cz=bz-f*.22;for(let sd of [-.13,.13])B(cx+sd,.1,cz,.015,.18,.18,0x2b2f31,0,0,0,disk);B(cx,.17,cz,.27,.025,.02,[0xb8312a,0x2c5d9b,0xe8e6de][Math.floor(r()*3)],0,-.3);B(cx+.05,.22,cz,.08,.02,.05,0x2b2f31)}
+if(r()<.3){let cx=x+w*.36;B(cx,.22,bz-f*.24,.42,.44,.32,[0xc9c4b0,0x9aa39a,0x8a7a62][Math.floor(r()*3)]);B(cx,.45,bz-f*.24,.47,.03,.37,0x6e7478)}
+DETL=false}
 // 屋根：看板建築の平らな屋根＋立ち上がり、または瓦の下屋つき切妻
 if(ty===1){B(x,h+.02,z,w+.04,.04,d+.06,0x6e7478)
 for(let k of [-1,1])B(x,h+.26,z+k*d*.26,w+.1,.035,d*.56,[PAT.kawara,0x4a5560],0,0,k*.62)
@@ -1993,6 +2003,56 @@ else{part(2.43*k,1,0,.043,.72,.73,0x213845);part(2.47*k,.95,0,.05,.66,.5,0x2b2f3
 fleet.push(train)
 }
 
+// 海浜駅の海側：防潮堤と海辺の遊歩道、黒松の防砂林、小さな公園、駐輪場、海岸通りの先の駐車場、釣り人や散歩の人
+{const r=lrng(-8,25),X0=-60,X1=7.4,G=-.03,wood=0x9a6a44,iron=0x4c5559,white=0xf2f0ea
+const markB=(x0,x1,z0,z1)=>{for(let i=Math.floor(x0);i<=Math.ceil(x1);i++)for(let j=Math.floor(z0);j<=Math.ceil(z1);j++)BLD[(j-FZ0)*FW+(i-FX0)]=1}
+const fig=(x,z,ry,c,lg=0x34383c,y=G,s=1)=>{B(x,y+.13*s,z,.1*s,.26*s,.07*s,lg,ry);B(x,y+.35*s,z,.13*s,.2*s,.09*s,c,ry);B(x,y+.5*s,z,.085*s,.085*s,.085*s,0xe0b896,ry,0,0,ball)}
+const pine=(x,z,k)=>{let la=r()*6.28,lean=.12+r()*.18,h=2.1*k,tx=x+Math.cos(la)*Math.sin(lean)*h,tz=z+Math.sin(la)*Math.sin(lean)*h;B((x+tx)/2,G+h/2,(z+tz)/2,.08*k,h,.08*k,0x5a4632,-la,lean*Math.cos(la)*-1,lean*Math.sin(la));for(let t=0;t<4;t++){let f=.45+t*.17,a=r()*6.28,rr=.3*k;B(x+(tx-x)*f+Math.cos(a)*rr,G+h*f+.15*k,z+(tz-z)*f+Math.sin(a)*rr,(1.05-t*.16)*k,.2*k,(.85-t*.12)*k,[fMat,[0x2f5a3a,0x355f3c,0x2b5236,0x3a6440][t]],r()*6,0,0,lump1)}}
+const stair=[-31,-4]
+// 防潮堤：目地ごとに少しずつ色の違うコンクリート、笠木、水抜き穴
+for(let x=X0;x<X1;x+=2.4){let w=Math.min(2.37,X1-x),cx=x+w/2;B(cx,-.4,26.95,w,.92,.36,[0xb9b6ac,0xb2afa4,0xc0bdb2][Math.floor(r()*3)]);B(cx,.09,26.95,w+.02,.06,.42,0xc9c6bc)
+DETL=true;B(cx,-.62,27.15,w,.16,.06,0x8a8a7e);if(r()<.6)B(cx+(r()-.5)*w*.6,-.28,27.14,.06,.06,.02,0x4a4d4a);DETL=false}
+// 遊歩道：目地の見えるタイル舗装、陸側の縁石
+B((X0+X1)/2,G-.01,25.42,X1-X0,.05,2.76,0xa9a294);B((X0+X1)/2,G+.02,24.02,X1-X0,.08,.1,0xd6d3ca)
+DETL=true;for(let x=X0+.3;x<X1-.2;x+=.55)for(let j=0;j<5;j++)B(x,G+.012,24.36+j*.55,.51,.02,.51,[0xd2c8b4,0xcabfaa,0xd8cfbd,0xc4b8a2][Math.floor(r()*4)]);DETL=false
+// 手すり（階段のところは開ける）・街灯・ベンチ
+for(let x=X0+.6;x<X1;x+=1.2){if(stair.some(a=>Math.abs(x-a)<.8))continue;B(x,.32,26.82,.04,.42,.04,iron)}
+for(let x=X0;x<X1;x+=6){let a=x,b=Math.min(X1,x+6);for(let s0 of stair)if(s0>a&&s0<b){B((a+s0-.8)/2,.5,26.82,s0-.8-a,.03,.03,iron);B((a+s0-.8)/2,.3,26.82,s0-.8-a,.025,.025,iron);a=s0+.8}B((a+b)/2,.5,26.82,b-a,.03,.03,iron);B((a+b)/2,.3,26.82,b-a,.025,.025,iron)}
+for(let x=X0+3;x<X1;x+=7){B(x,.68,24.3,.06,1.4,.06,iron);B(x,1.36,24.48,.04,.04,.36,iron);B(x,1.33,24.66,.16,.05,.13,glow)
+let bx=x+3.5;if(bx<X1-.5){B(bx,.15,24.5,.72,.04,.22,wood);B(bx,.29,24.38,.72,.16,.03,wood);for(let sd of [-.3,.3])B(bx+sd,.07,24.47,.04,.14,.22,iron)}}
+// 砂浜へおりる階段
+for(let s0 of stair){for(let k=0;k<4;k++)B(s0,-.04-k*.13,27.23+k*.2,1.4,.13+k*.13,.2,0xc4c1b7,0,0,0);for(let sd of [-.72,.72])B(s0+sd,-.15,27.6,.08,.5,.8,0xb5b2a8)}
+// 河口の消波ブロック
+DETL=true;for(let i=0;i<12;i++){let x=3.6+r()*3.6,z=27.4+r()*1.2;for(let t=0;t<3;t++)B(x,-.5+r()*.08,z,.42,.12,.12,0xb3b0a6,r()*6,r()*1.5-.75,r()*1.5-.75)}DETL=false
+// 黒松の防砂林（西の家なみの南）
+for(let i=0;i<26;i++){let x=-58+r()*24,z=19+r()*4.4;pine(x,z,.85+r()*.4)}
+for(let i=0;i<6;i++)pine(-11.5+i*3.4+(r()-.5),23.35,.7+r()*.2)
+markB(-60,-33,18.5,23.6)
+// 小さな公園：土の広場・ブランコ・すべり台・砂場・水飲み・ベンチ・木
+B(-3.5,G+.005,21.1,13.4,.03,4.3,0xc2ae8a);for(let [cx,cz,w,d] of [[-3.5,18.93,13.5,.08],[-3.5,23.27,13.5,.08],[-10.24,21.1,.08,4.4],[3.24,21.1,.08,4.4]])B(cx,G+.03,cz,w,.07,d,0xc9c6bc);DETL=true;for(let i=0;i<60;i++)B(-10+r()*13,G+.025,19.1+r()*4,.06+r()*.1,.01,.06+r()*.1,[0xb8a47e,0xd6c39e,0xa99670][Math.floor(r()*3)],r()*3);DETL=false
+{let x=-7.6,z=20.6;for(let sd of [-.8,.8])for(let k of [-1,1])B(x+sd,G+.38,z+k*.22,.05,.8,.05,0xd04a3a,0,0,k*.28);B(x,G+.76,z,1.75,.06,.06,0xd04a3a);for(let sd of [-.4,.4]){for(let k of [-.08,.08])B(x+sd+k,G+.47,z,.012,.56,.012,0x8e918f);B(x+sd,G+.18,z,.24,.03,.1,0x2f6f9f)}}
+{let x=-3.6,z=20.2;for(let i of [-.2,.2])for(let j of [-.2,.2])B(x+i,G+.3,z+j,.05,.6,.05,0x2f6f9f);B(x,G+.6,z,.5,.04,.5,0xe0b23a);B(x,G+.82,z,.48,.03,.48,0xc8402f);for(let k=0;k<4;k++)B(x-.33,G+.1+k*.14,z,.05,.03,.4,0x2f6f9f)
+B(x+.78,G+.34,z,1.1,.04,.4,0xe0b23a,0,-.5);for(let sd of [-.2,.2])B(x+.78,G+.39,z+sd,1.1,.06,.03,0xe0b23a,0,-.5)}
+{let x=.8,z=21.9;for(let [dx,dz,w,d] of [[0,-.7,1.5,.1],[0,.7,1.5,.1],[-.7,0,.1,1.5],[.7,0,.1,1.5]])B(x+dx,G+.06,z+dz,w,.1,d,0x8a6a4a);B(x,G+.03,z,1.3,.04,1.3,0xe6d6a8)}
+B(2.6,G+.2,19.7,.12,.4,.12,0xb8b5ac);B(2.6,G+.41,19.7,.2,.04,.2,0xb8b5ac)
+for(let [bx,bz,ry] of [[-10,22.6,0],[-1,22.9,0]]){B(bx,.15,bz,.72,.04,.22,wood,ry);B(bx,.29,bz+.11,.72,.16,.03,wood,ry);for(let sd of [-.3,.3])B(bx+sd,.07,bz,.04,.14,.22,iron)}
+for(let [tx,tz,k] of [[-10.2,19.4,1],[3.6,22.6,.9],[-5.4,23,.8]]){B(tx,G+.45*k,tz,.13*k,.9*k,.13*k,0x5e4a36);for(let t=0;t<3;t++){let a=r()*6.28;B(tx+Math.cos(a)*.28*k,G+(1.05+t*.18)*k,tz+Math.sin(a)*.28*k,(1-t*.2)*k,.8*k,(1-t*.2)*k,[fMat,[0x5a9a3c,0x67a540,0x4f8d3a][t]],r()*6,0,0,lump1)}}
+// 駐輪場（屋根つき）
+{let x=4.4,z=19.2;B(x,G+.02,z,5.4,.03,1.4,0x9a9a94);for(let sd of [-2.5,2.5])for(let k of [-.55])B(x+sd,G+.4,z+k,.05,.8,.05,iron);B(x,G+.82,z-.1,5.4,.03,1.25,0x9fb3b8,0,0,.08)
+for(let i=0;i<13;i++){if(r()<.2)continue;let bx=x-2.3+i*.38,c=[0xb8312a,0x2c5d9b,0xe8e6de,0x3a3d40,0xe0b23a,0x7a8f9a][Math.floor(r()*6)];DETL=true;for(let sd of [-.14,.14])B(bx,G+.1,z+sd,.015,.18,.18,0x2b2f31,pi/2,0,0,disk);B(bx,G+.17,z,.02,.025,.29,c);B(bx,G+.24,z-.1,.03,.02,.06,0x2b2f31);DETL=false}}
+markB(-11,8,18.4,23.8)
+// 海岸通りの行き止まりは海辺の駐車場に
+B(-23.5,G+.03,20.45,2.2,.04,4.7,0x55585a);B(-23.5,G+.03,23.35,7.4,.04,1.3,0x55585a);for(let sd of [-1.15,1.15])B(-23.5+sd,G+.05,20.6,.1,.08,4.2,0xd6d3ca);for(let i=0;i<=6;i++)B(-26.75+i*1.08,G+.052,23.4,.04,.004,1.,white)
+for(let i of [0,2,3,5]){let cx=-26.2+i*1.08,c=CAR_COLS[Math.floor(r()*CAR_COLS.length)];B(cx,G+.17,23.45,.46,.2,.86,c);B(cx,G+.33,23.5,.42,.16,.48,0x2b3438);B(cx,G+.42,23.5,.4,.02,.46,c);DETL=true;for(let sd of [-.24,.24])for(let k of [-.28,.28])B(cx+sd,G+.08,23.45+k,.05,.14,.14,0x1d2124,0,0,pi/2,disk);DETL=false}
+markB(-27.5,-19.5,21.3,24);markB(-24.6,-22.4,18,21.3)
+// 人：釣り人（竿と糸）、犬の散歩、ベンチの二人、公園の親子、浜を歩く人
+fig(-44,26.55,pi,0x3f6e4c);B(-44,.95,27.5,.02,.02,1.9,0x3a3d40,0,0,-.9);B(-44,-.2,28.4,.006,1.1,.006,0xe8e8e8);B(-43.7,G+.08,26.5,.3,.16,.2,0x2c5d9b)
+fig(-38.6,26.5,pi,0xb8312a);B(-38.6,.95,27.5,.02,.02,1.9,0x3a3d40,0,0,-.85)
+fig(-17,25.1,pi/2,0xe8e6de,0x3f4a5a);B(-16.3,G+.1,25.1,.3,.14,.12,0xc89a5a,pi/2);B(-16.65,.15,25.1,.4,.01,.01,0xb8312a)
+fig(-28.5,24.6,0,0x2c5d9b,0x34383c,.08);fig(-27.9,24.6,0,0xd06a2a,0x34383c,.08)
+fig(-6.8,21.4,1,0xe0b23a);fig(-7.4,20.6,0,0xd04a8a,0x34383c,G+.12,.6);fig(-3.1,21.2,2,0x7ca23c,0x2c3a40,G,.62);fig(.6,22.3,0,0x6a8fc8,0x34383c,G,.55);fig(1.1,21.5,3,0xe8a8b8,0x34383c,G,.55)
+fig(-20,27.9,-.4,0xf4f2ea,0x2c5d9b,-.5);fig(-19.6,28.1,-.4,0xe0b23a,0x34383c,-.5,.65)
+}
 // 図鑑版：町のすき間に家を建てこむ（道に面して、線路・川・道路・ほかの建物をよける）
 {
 const OX=-66,OZ=-46,R=.5,NX=Math.ceil(136/R),NZ=Math.ceil(69/R),occ=new Uint8Array(NX*NZ),road=new Uint8Array(NX*NZ)
