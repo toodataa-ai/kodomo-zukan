@@ -1267,9 +1267,14 @@ for(let [a,b,w] of CITY_ROADS){let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)
 for(let k of [-1,1])walks.push([a[0]+dx/L*e+nx*o*k,a[1]+dz/L*e+nz*o*k,b[0]-dx/L*e+nx*o*k,b[1]-dz/L*e+nz*o*k,.13,1])}
 for(let k of [-1,1])walks.push([SX-22,SZ+k*4.55,SX+22,SZ+k*4.55,SY+.19,1],[SX-22,SZ+k*4.95,SX+22,SZ+k*4.95,SY+.19,1])
 walks.push([SX-14,AV[0]+3.2,SX+14,AV[0]+3.2,.12,1],[SX-14,AV[0]+3.6,SX+14,AV[0]+3.6,.12,1])
-walks.push([27,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
+walks.push([27,32.7,37.3,32.7,.09],[42,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
 const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1]),0)
 for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15):Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
+// 歩道が建物や水にかかる所は歩かせない：通れるいちばん長い区間だけを使う（最初の描画のときに決める）
+function walkSpan(w){let L=Math.hypot(w[2]-w[0],w[3]-w[1]);if(w[4]!==.13)return [0,L];let best=[0,0],st=-1
+for(let t=0;t<=L+.01;t+=.5){let x=w[0]+(w[2]-w[0])*t/L,z=w[1]+(w[3]-w[1])*t/L,q=fIdx(x,z),ok=q>=0&&!BLD[q]&&(groundAt(x,z)>SEA+.05||ROADR[q]===1)
+if(ok&&st<0)st=t;if((!ok||t+.5>L+.01)&&st>=0){let e=ok?Math.min(t,L):t-.5;if(e-st>best[1]-best[0])best=[st,e];st=-1}}
+return best[1]-best[0]>=2?best:[0,0]}
 const NP=people.length,pLeg=new T.InstancedMesh(box,mat,NP*2),pTop=new T.InstancedMesh(box,mat,NP),pHead=new T.InstancedMesh(ball,matPlain,NP)
 people.forEach((p,i)=>{pTop.setColorAt(i,new T.Color(p.top));pHead.setColorAt(i,new T.Color(pick([0xe8c3a0,0xd7a982,0xc28f6b])));for(let k of [0,1])pLeg.setColorAt(i*2+k,new T.Color(p.leg))})
 for(let m of [pLeg,pTop,pHead]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
@@ -1297,9 +1302,11 @@ put(vCab,i,x-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hx,y+(c.bus?c.hgt*.62+.12:c.hg
 put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)})
 for(let m of [vBody,vCab,vTyre])m.instanceMatrix.needsUpdate=true
 people.forEach((p,i)=>{
+if(!p.w.ab)p.w.ab=walkSpan(p.w);if(!p.ab){p.ab=p.w.ab;if(p.ab[1]>p.ab[0])p.u=p.ab[0]+(p.u/p.L)*(p.ab[1]-p.ab[0])}
+if(p.ab[1]<=p.ab[0]){put(pTop,i,0,-60,0,.01,.01,.01,0);put(pHead,i,0,-60,0,.01,.01,.01,0);for(let k of [0,1])put(pLeg,i*2+k,0,-60,0,.01,.01,.01,0);return}
 let pw=p.w,pu=p.u+p.d*p.sp*dt,zz0=pw[1]+(pw[3]-pw[1])*p.u/p.L,zz1=pw[1]+(pw[3]-pw[1])*pu/p.L,xx=pw[0]+(pw[2]-pw[0])*p.u/p.L,stopX=gate&&Math.abs(xx-CX)<3&&Math.abs(zz0-CZ)>=2.7&&Math.abs(zz1-CZ)<2.7
 if(stopX){p.pause=Math.max(p.pause,.3)}
-if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<0||p.u>p.L){p.d*=-1;p.u=Math.max(0,Math.min(p.L,p.u));if(rand()<(p.w[5]?.04:.3))p.pause=1+rand()*3}}
+if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<p.ab[0]||p.u>p.ab[1]){p.d*=-1;p.u=Math.max(p.ab[0],Math.min(p.ab[1],p.u));if(rand()<(p.w[5]?.04:.3))p.pause=1+rand()*3}}
 let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.5,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
 for(let k of [0,1]){let a=k?sw:-sw,ox=Math.sin(a)*.11,oy=-Math.cos(a)*.11,sz=(k?.045:-.045)
 put(pLeg,i*2+k,x+(ox*Math.cos(ry)+sz*Math.sin(ry))*.64,y+(.23+oy)*.64+bob,z+(-ox*Math.sin(ry)+sz*Math.cos(ry))*.64,.045,.15,.05,ry,a)}
