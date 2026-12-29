@@ -159,7 +159,7 @@ ${[1, 2].map((p) => `<div class="page"><a href="../previews/${t.slug}-${p}.jpg" 
 }
 mkdirSync(join(ROOT, 'train'), { recursive: true });
 data.trains.forEach((t, i) => writeFileSync(join(ROOT, 'train', `${t.slug}.html`), trainPage(t, i)));
-const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'rosenzu.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
+const urls = ['', ...data.trains.map((t) => `train/${t.slug}.html`), 'credits.html', 'ouchi.html', 'quiz.html', 'n-gauge/', 'rosenzu.html', 'stamp-book.html', 'shinkansen-sheet.html', 'nurie.html', ...data.trains.filter((t) => t.nurie).map((t) => `nurie/${t.slug}.pdf`), 'sheets/shinkansen-sheet.pdf', 'sheets/stamp-book.pdf'];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}${pretty(u)}</loc><lastmod>${data.checkedAt}</lastmod></url>`).join('\n')}
@@ -912,6 +912,7 @@ ${FILTER}
 ${FILTER_JS}
 <a class="sheet" href="rosenzu.html" style="border-color:#21382a;box-shadow:0 5px 0 #0f1f15"><span class="ic">🗺️</span><span><b>ふりがな ろせんず</b><small>とうきょう・かながわ・さいたま・ちばの えきに ふりがな。えきを タッチ！</small></span></a>
 <a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
+<a class="sheet" href="n-gauge/" style="border-color:#157c86;box-shadow:0 5px 0 #0c5158"><span class="ic">🚃</span><span><b>Nゲージで あそぼう</b><small>でんしゃを うんてんして、うみと やまの 4つの えきに とまろう！</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>

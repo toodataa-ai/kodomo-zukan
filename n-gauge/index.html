@@ -1,0 +1,122 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>海辺のNゲージ</title>
+<style>#stage.loading #world{visibility:hidden}#loading{display:none}#stage.loading #loading{display:flex;position:absolute;inset:0;z-index:3;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#b5dae6 0 46%,#8fb46a 46% 100%);overflow:hidden}#loading .ld-sky{position:absolute;left:8%;top:14%;width:34%;height:22%;border-radius:50% 50% 0 0;background:#7fa36a;opacity:.7;box-shadow:52vw 2vh 0 -1vh #6f955e}#loading .ld-table{position:relative;width:78%;height:22%;margin-top:6%;border-radius:12px;background:#9cc070;box-shadow:0 10px 0 #7a5a3c,0 14px 18px #0004}#loading .ld-rail{position:absolute;left:6%;right:6%;top:46%;height:12px;background:repeating-linear-gradient(90deg,#7b6a58 0 6px,#5c5048 6px 10px);border-top:2px solid #b9b2a6;border-bottom:2px solid #b9b2a6}#loading .ld-train{position:absolute;top:-14px;left:0;display:flex;gap:3px;animation:ld 2.6s linear infinite}#loading .ld-train i{width:34px;height:15px;border-radius:5px 5px 3px 3px;background:linear-gradient(#f2f0e6 0 55%,#3a9a4a 55% 72%,#f2f0e6 72%);box-shadow:inset 0 -2px #0002}@keyframes ld{from{left:-30%}to{left:100%}}#loading p{position:relative;margin-top:7%;color:#173238;font-size:17px;background:#fffd;padding:6px 16px;border-radius:20px}#tilt{position:absolute;inset:0;pointer-events:none;z-index:1}#tilt i{position:absolute;left:0;right:0;-webkit-backdrop-filter:blur(var(--b));backdrop-filter:blur(var(--b))}
+#tilt .t1{top:0;height:30%;--b:.7px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}#tilt .t2{top:0;height:14%;--b:1.6px;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+#tilt .b1{bottom:0;height:22%;--b:.7px;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}#tilt .b2{bottom:0;height:10%;--b:1.6px;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%)}
+#stage.diorama canvas{filter:saturate(1.32) contrast(1.07) brightness(1.03)}#stage:not(.diorama) #tilt,#stage.cabview #tilt{display:none}#views{z-index:2}
+
+*{box-sizing:border-box}body{background:#112830;color:#faffef;margin:auto;padding:14px;max-width:780px;font:bold 15px system-ui}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:9px}header{font-size:20px;margin:4px 0 14px}small{color:#efc86f;font-size:14px}svg{width:100%;display:block;border-radius:18px;background:#80d1dc}main{margin-top:12px;padding:14px;border-radius:18px;background:#29444e}section{background:#10272b;border-radius:12px;padding:9px 13px;color:#baf5ce}b{font: bold 34px monospace}button,select{font:inherit;color:inherit;background:#41626f;border:none;border-radius:12px;min-height:48px;flex:1;box-shadow:0 3px #102932;touch-action:manipulation;cursor:pointer}button:active{transform:translateY(3px);background:#83969a}nav{margin-top:12px}#stop{background:#ca4935}#go{background:#11815d}input{width:100%;height:36px;accent-color:#fac752;margin:10px 0 0}select{padding:6px;min-width:0}p{text-align:center;color:#bfd5d7;font-size:13px}#msg{font-size:14px}#world{transition:filter .3s}.night{filter:brightness(.64) hue-rotate(22deg)}
+</style>
+<header>海辺のNゲージ <span id="mode">じゅんび中</span><small id="star">★ 0</small></header>
+<style>/* 全画面：ジオラマを画面いっぱいに */#fs{position:absolute;top:10px;right:10px;z-index:4;font-size:12px;min-height:34px;padding:0 12px;border-radius:18px;background:#132733d0;color:#fff;box-shadow:none;display:none}#stage.full{position:fixed;inset:0;z-index:60;border-radius:0;max-width:none;margin:0}#stage.full canvas{height:100dvh!important;height:100vh}#stage.full canvas{height:100dvh!important}#stage.full #fs{top:max(10px,env(safe-area-inset-top))}#stage.full #views{bottom:max(11px,env(safe-area-inset-bottom))}body.fsOn{overflow:hidden}</style><style>body{max-width:1080px}#stage{position:relative;border-radius:18px;overflow:hidden}canvas{display:block;width:100%;height:clamp(285px,55svh,680px);touch-action:none}#views{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);background:#132733df;border-radius:24px;padding:4px;display:none;white-space:nowrap}#views button{font-size:13px;min-height:36px;border-radius:22px;background:transparent;box-shadow:none;padding:0 14px}#views .active{background:#f5e9ca;color:#172f35}main{margin:10px auto;max-width:760px}p{margin:9px 0}header{font-size:18px}#mode{font-size:12px;color:#aad2cd;margin-left:auto;margin-right:14px}@media(max-width:600px){body{padding:9px}canvas{height:44svh}main{padding:10px}button,select{min-height:43px}}</style><div id="stage" class="diorama loading"><div id="loading" aria-live="polite"><div class="ld-sky"></div><div class="ld-table"><div class="ld-rail"><span class="ld-train"><i></i><i></i><i></i></span></div></div><p>ジオラマを くみたて中…</p></div><div id="tilt" aria-hidden="true"><i class="t1"></i><i class="t2"></i><i class="b1"></i><i class="b2"></i></div><button id="fs" aria-label="全画面">⛶ 全画面</button><div id="views"><button class="active">追尾</button><button>全景</button><button>高架駅</button><button>踏切</button><button>鉄橋</button><button>運転席</button><button>陸橋</button><button>さんぽ</button></div><svg id="world" viewBox="0 0 640 450" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="sea" width="48" height="23" patternUnits="userSpaceOnUse"><rect width="48" height="23" fill="#6cc8d7"/><path d="M4 7h13m11 10h8" stroke="#b4ebeb" stroke-width="2"/></pattern>
+<g id="tree"><ellipse rx="14" ry="6" fill="#558550"/><path d="M0 0V-22" stroke="#785638" stroke-width="6"/><circle cy="-21" r="16" fill="#367956"/><circle cx="-4" cy="-26" r="13" fill="#60a45e"/><circle cx="-7" cy="-31" r="7" fill="#93c860"/></g>
+<g id="home"><path d="M0 0h45l12-10H10" fill="#6c9859"/><path d="M0 0v-26h44V0" fill="#fff3d3"/><path d="M44 0l10-9v-26l-10 9" fill="#d6bf98"/><path d="M-4-26L6-42H45L56-35L47-26" fill="currentColor"/><path d="M-4-26H47" stroke="#543832" stroke-width="3"/><path d="M7-14h12m7 0h10" stroke="#527586" stroke-width="10"/></g>
+<g id="car"><rect x="-24" y="-9" width="49" height="29" rx="5" opacity=".3"/><rect x="-24" y="-14" width="48" height="30" rx="5" fill="#f8faf2" stroke="#304556" stroke-width="2"/><path d="M-23 10H23" stroke="currentColor" stroke-width="6"/><path d="M-20 2h40" stroke="#244459" stroke-width="8" stroke-dasharray="6 2"/><path d="M-19-8h38" stroke="#c5cfd4" stroke-width="7"/><path d="M-14-8h10m8 0h10" stroke="#8d9fa5" stroke-width="5"/></g>
+</defs>
+<rect width="640" height="450" fill="url(#sea)"/><path d="M0 0H640V363Q530 395 440 382T230 395T0 382Z" fill="#f5dbaa"/><path d="M0 0H640V345Q530 380 440 366T230 380T0 368Z" fill="#abcd7f"/>
+<path d="M0 65L80-13L130 30L210-24L290 36L359-10L439 40L540-15L640 65V0H0" fill="#609c65"/>
+<path d="M443 0Q490 100 444 195T454 410" stroke="url(#sea)" stroke-width="58" fill="none"/>
+<path d="M110 301V145M110 227H392V0" fill="none" stroke="#889391" stroke-width="24"/><path d="M110 301V145M110 227H392V0" fill="none" stroke="#fff4cc" stroke-width="2" stroke-dasharray="10 8"/>
+<g id="town"></g>
+<path d="M395 345H501M409 85H508" stroke="#b44632" stroke-width="42"/>
+<path id="rail" d="M160 345H480a130 130 0 0 0 0-260H160a130 130 0 0 0 0 260" fill="none" stroke="#948f81" stroke-width="31"/>
+<g id="tracks"></g>
+<path d="M180 374H367M274 56H460" stroke="#e4e0c9" stroke-width="24"/><path d="M180 365H367M274 65H460" stroke="#ffcb36" stroke-width="5"/>
+<path d="M346 372l14-20 14 20ZM266 58l14 20 14-20Z" fill="#ffb50e" stroke="white" stroke-width="3"/>
+<g fill="#fffef1" stroke="#276f5d" stroke-width="3"><rect x="220" y="371" width="94" height="29" rx="5"/><rect x="318" y="29" width="110" height="29" rx="5"/></g>
+<g font-size="18" font-weight="bold" text-anchor="middle" fill="#143941"><text x="267" y="392">海浜駅</text><text x="373" y="50">山の手駅</text></g>
+<g id="cars" color="#88c730"><g><use href="#car"/><rect x="16" y="-10" width="7" height="19" rx="2" fill="#234258"/><circle cx="21" cy="4" r="3" fill="#ffec84"/></g><g><use href="#car"/><path d="M-8-8L0-17L8-8L0-3Z" fill="none" stroke="#49505d" stroke-width="2"/></g><g><use href="#car"/><circle cx="-20" cy="5" r="3" fill="#f85b40"/></g></g>
+<path d="M395 361l17-20 17 20 17-20 17 20 17-20 19 20H395M410 101l16-20 16 20 16-20 16 20 16-20 17 20H410" stroke="#d45337" stroke-width="4" fill="none"/>
+<path d="M516 413H567L554 425H529ZM540 410V378L564 410Z" fill="ivory"/><path d="M536 410H518L536 386Z" fill="#ef7950"/>
+</svg></div>
+<style>#views{width:max-content;max-width:100%;padding:3px}#views button{padding:0 clamp(3px,1.15vw,14px);font-size:clamp(10px,3.06vw,14px)}#mode{font-size:12px;margin-right:5px}header{font-size:clamp(14px,4.35vw,20px)}#auto.on{background:#22845f}#jump{max-width:60%}</style>
+<style>#notches,#trip,#grip,#notches *,#trip *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}</style><style>#lineInfo{font-size:12px;color:#ffdf9f;flex:1;text-align:center}#route{font-size:14px;min-height:39px;background:#20404b}#line{margin:0 0 9px}</style><main><nav id="line"><select id="route" aria-label="コース"><option value="12" selected>大環状線（海と山の旅）</option><option value="0">本線</option><option value="1">灯台まわり</option><option value="2">森林まわり</option><option value="3">大周回</option></select><span id="lineInfo">コース選択</span></nav><style>#trip{margin:9px 7px 12px;position:relative;height:3px;background:#759299}#trip i,#trip b{position:absolute;transform:translate(-50%,-50%);top:50%;height:9px;width:9px;border-radius:100%;background:white}#trip b{height:13px;width:13px;background:#ffc650;border:2px solid #273e42}#trip{touch-action:none;cursor:pointer}#trip::before{content:'';position:absolute;left:-10px;right:-10px;top:-16px;bottom:-16px}#trip.scrub b{height:19px;width:19px}#tripText{display:flex;justify-content:space-between;font-size:12px;color:#e4f4eb}</style><div id="tripText"><span id="nextStop"></span><span id="length"></span></div><div id="trip"></div><style>#cab{display:flex;gap:10px;align-items:stretch}#cabL{flex:1;min-width:0;display:flex;flex-direction:column}#cabL nav{margin-top:10px;gap:6px}#cabL nav>*{flex:1;min-width:0}#cabL section{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}#mascon{position:relative;width:clamp(84px,24vw,110px);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}#mcHead{text-align:center;font-size:11px;color:#cfe3dc;margin-bottom:4px}#mcHead b{display:block;font-size:19px;color:#ffd45a}#notches{flex:1;display:flex;flex-direction:column;gap:2px;touch-action:none;padding:5px;border-radius:14px;background:#1d3035;position:relative}#notches .lab{position:absolute;left:4px;width:34%;transform:translateY(-50%);font-size:12px;font-weight:bold;text-align:right;color:#c7d6d1}#notches .lab.b{color:#f0a196}#notches .lab.eb{color:#ff6d5c}#notches .lab.p{color:#9fe0b8}#notches .lab.on{color:#ffd45a}#notches .tick{position:absolute;left:40%;width:12%;height:2px;background:#5d7378;transform:translateY(-50%)}#slot{position:absolute;left:58%;width:9px;top:10px;bottom:10px;border-radius:5px;background:#0b1719;box-shadow:inset 0 1px 3px #000}#grip{position:absolute;left:48%;width:46%;height:30px;transform:translateY(-50%);transition:top .08s;pointer-events:none}#grip i{position:absolute;inset:0;border-radius:9px;background:linear-gradient(#f4f6f5,#b9c2c4 55%,#8d989b);box-shadow:0 3px 6px #0009,inset 0 1px 0 #fff}#grip b{position:absolute;left:12%;right:12%;top:46%;height:4px;border-radius:2px;background:#2b3a3e}#mascon.auto #grip i{background:linear-gradient(#e2f6ee,#9fd8c3 60%,#6fae98)}#stop{display:none}.mcEnd{text-align:center;font-size:11px;color:#cfe3dc;margin:3px 0}#hapL{position:absolute;left:0;top:0;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}</style><style>#cab{display:block}#cabL section{flex:none}#mascon{width:100%;max-width:400px;margin:12px auto 0;height:min(330px,46vh)}#mcHead{display:flex;justify-content:center;align-items:baseline;gap:10px;font-size:13px}#mcHead b{display:inline;font-size:22px}.mcEnd{font-size:13px}#notches{padding:8px;border-radius:18px}#notches .lab{left:6%;width:24%;font-size:17px}#notches .tick{left:33%;width:13%;height:3px}#slot{left:52%;width:16px;margin-left:-8px}#grip{left:30%;width:62%;height:48px}#grip i{border-radius:12px}#grip b{height:6px}</style><style>/* 3D描画（WebGL）では、ジオラマ風の色とぼかしは奥行きを使う処理で行うので、画面の色調整と上下の固定ぼかしは使わない */#stage.gl.diorama canvas{filter:none}#stage.gl #tilt{display:none!important}</style><style>/* 速さとマスコンを横にならべ、マスコンは小さめにして1画面に収める */#cabL{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,40vw,190px);column-gap:12px;align-items:center}#cabL>section{grid-column:1;grid-row:1;align-self:center;text-align:center;padding:14px 8px}#cabL>section b{font-size:clamp(34px,11vw,52px)}#mascon{grid-column:2;grid-row:1;width:100%;max-width:none;margin:4px 0 0;height:min(250px,31svh)}#cabL>nav{grid-column:1/-1}#mcHead{gap:6px;font-size:11px;margin-bottom:0}#mcHead b{font-size:16px}.mcEnd{font-size:11px;margin:0;line-height:1.3}#notches{padding:4px}#notches .lab{left:2%;width:31%;font-size:11px;line-height:1}#notches .tick{left:36%;width:10%;height:2px}#slot{left:71%;width:12px;margin-left:-6px}#grip{left:50%;width:44%;height:26px}#grip i{border-radius:9px}#grip b{height:4px}</style><div id="cab"><div id="cabL"><section><div><b id="speed">72</b> km/h</div><span id="msg">起動中</span></section><div id="mascon"><div id="mcHead">マスコン<b id="notch">自動</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="slot"></div><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL"><input type="checkbox" switch id="hap"></label></div>
+<nav><button id="rev">⇄ 逆走</button><button id="horn">汽笛</button><button id="night">夜景</button></nav>
+<nav><select id="train" aria-label="車両"><option value="#88c730">山手線 6両</option><option value="#ed7527">中央線快速 6両</option><option value="#ffcb22">総武線各停 6両</option><option value="#41bbee">京浜東北線 6両</option><option value="#da3938">赤い電車 6両</option><option value="#9060cc">半蔵門線 6両</option></select><button id="zoom">拡大</button><button id="dio" class="on">ジオラマ風 ON</button></nav>
+<nav><select id="jump" aria-label="場所を選ぶ"><option value="">場所を選ぶ</option><option value="0">海浜駅</option><option value="1">赤い鉄橋</option><option value="2">道路陸橋</option><option value="3">中央ビル駅</option><option value="4">杉山トンネル</option><option value="5">海岸通り踏切</option><option value="6">灯台前駅</option><option value="7">杉の森駅</option><option value="8">青海岬駅</option><option value="9">白樺高原駅</option><option value="10">深緑峡大橋</option><option value="11">新中央駅</option></select><button id="auto" class="on">自動停車 ON</button></nav></div></div></main>
+<p><span id="guide"></span>マスコンを下（手前）に引くと加速、上（奥）に押すとブレーキ。駅で「今だ！」が出たらブレーキで止めて星を集めよう！</p>
+<script>
+const $=id=>document.getElementById(id),r=$('rail'),L=r.getTotalLength(),wrap=s=>(s%L+L)%L,pt=s=>r.getPointAtLength(wrap(s));
+let x=178,v=72,dir=1,prev=performance.now(),stars=0,locked=false,zoom=false,ac;
+function set(n){v=+n;$('speed').textContent=Math.round(v);statusText()}
+// マスコン：非常・B5〜B1・切・P1〜P5（km/h毎秒）
+const NOTCH=[['非常',-26,'eb'],['B5',-13,'b'],['B4',-10,'b'],['B3',-8,'b'],['B2',-6,'b'],['B1',-4,'b'],['切',-.8,'n'],['P1',3,'p'],['P2',5,'p'],['P3',7,'p'],['P4',9,'p'],['P5',12,'p']]
+let notch=null
+const notchY=i=>'calc(10px + (100% - 20px) * '+(i/(NOTCH.length-1))+')'
+NOTCH.forEach(([t,,c],i)=>{let l=document.createElement('span');l.textContent=t;l.className='lab '+c;l.style.top=notchY(i);$('notches').appendChild(l);let k=document.createElement('span');k.className='tick';k.style.top=notchY(i);$('notches').appendChild(k)})
+function showNotch(){let n=notch===null?6:notch;[...$('notches').querySelectorAll('.lab')].forEach((b,i)=>b.classList.toggle('on',i===n));$('grip').style.top=notchY(n);$('notches').setAttribute('aria-valuetext',NOTCH[n][0]);$('notch').textContent=notch===null?'自動':NOTCH[notch][0];$('mascon').classList.toggle('auto',notch===null)}
+function pickNotch(e){let r=$('notches').getBoundingClientRect(),i=Math.max(0,Math.min(NOTCH.length-1,Math.round((e.clientY-r.top-10)/(r.height-20)*(NOTCH.length-1))));if(i!==notch){if(notch===null)resetAuto();notch=i;showNotch();buzz(i)}}
+// 手応え：Androidは振動、iPhoneはスイッチの触覚フィードバックを使う
+function buzz(i){try{if(navigator.vibrate)navigator.vibrate(i===0?[18,30,18]:i===6?16:9)}catch(_){}try{$('hapL').click();if(i===0||i===6)setTimeout(()=>$('hapL').click(),70)}catch(_){}}
+// ジオラマ風（手前と奥をぼかして模型を近くで見ている感じに）
+$('dio').onclick=()=>{let on=$('stage').classList.toggle('diorama');$('dio').classList.toggle('on',on);$('dio').textContent='ジオラマ風 '+(on?'ON':'OFF')}
+document.querySelectorAll('#views button').forEach((b,i)=>b.addEventListener('click',()=>$('stage').classList.toggle('cabview',i===5)))
+let mcDrag=false
+$('notches').addEventListener('pointerdown',e=>{e.preventDefault();mcDrag=true;$('notches').setPointerCapture(e.pointerId);pickNotch(e)})
+$('notches').addEventListener('pointermove',e=>{if(mcDrag)pickNotch(e)})
+for(let id of ['notches','trip'])for(let t of ['selectstart','touchstart','dragstart'])$(id).addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+for(let t of ['pointerup','pointercancel'])$('notches').addEventListener(t,()=>mcDrag=false)
+$('stop').addEventListener('click',e=>{if(notch===null)resetAuto();notch=0;showNotch();if(!e.detail)set(0)})
+let auto=true,dwell=0,cruise=72
+function resetAuto(){if(auto&&notch===null)notch=6;auto=false;dwell=0;$('auto').classList.remove('on');$('auto').textContent='自動停車 OFF'}
+$('auto').onclick=()=>{if(auto){resetAuto();notch=6;showNotch();return}auto=true;notch=null;showNotch();cruise=Math.round(v)||72;set(cruise);$('auto').classList.add('on');$('auto').textContent='自動停車 ON'}
+function distance(){if(window.railStops)return window.railStops.map(a=>window.railGap(a-(x/10-5.1))*10).sort((a,b)=>Math.abs(a)-Math.abs(b))[0];return wrap(200-x-(dir>0?24:-126)+L/4)%(L/2)-L/4}
+function statusText(){
+let near=Math.abs(distance())<22;
+if(!v&&near&&!locked){stars++;locked=true;$('star').textContent='★ '+stars}
+$('msg').textContent=v?(near?'今だ！ 停止！':dir>0?'▶ 走行中':'◀ 逆走中'):near?'★ 停車成功！':'■ 停止中'
+}
+$('rev').onclick=()=>{if(auto){resetAuto();showNotch()}dir*=-1;$('rev').textContent=dir>0?'⇄ 逆走':'⇄ 前進';set(v||30)};
+$('night').onclick=()=>$('night').textContent=$('world').classList.toggle('night')?'昼景':'夜景';
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').textContent=zoom?'全体':'拡大'};
+$('train').onchange=e=>$('cars').setAttribute('color',e.target.value);
+$('horn').onclick=()=>{
+$('horn').textContent='パーッ！';setTimeout(()=>$('horn').textContent='汽笛',750);
+ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+for(let f of [440,554]){let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.8);o.start();o.stop(ac.currentTime+.8)}
+};
+for(let [w,col,d] of [[26,'#584939','4 5'],[17,'#d5dbdc','none'],[12,'#736756','none']]){
+let a=r.cloneNode();a.removeAttribute('id');a.setAttribute('stroke',col);a.setAttribute('stroke-width',w);a.setAttribute('stroke-dasharray',d);$('tracks').appendChild(a)}
+function add(id,X,Y,k,color){let u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#'+id);u.setAttribute('transform','translate('+X+' '+Y+') scale('+k+')');u.setAttribute('color',color||'#d56847');$('town').appendChild(u)}
+for(let i=0;i<19;i++)if(i<9||i>14)add('tree',i*35,42+i%3*7,.9);
+for(let i=0;i<4;i++){add('home',144+60*i,191,.96,i%2?'#527987':'#c75f45');add('home',144+60*i,299,.93,i%2?'#c75f45':'#567f91')}
+for(let i=0;i<9;i++){add('tree',140+i*29,141,.74);add('tree',141+i*29,317,.56)}
+for(let i=0;i<6;i++)add('tree',504+i%2*26,150+i*26,.84);
+set(72);showNotch();
+// 図鑑版：駅の並んだバーを指でなぞると、その場所まで早送りで走る
+let scrub=null
+function scrubTo(e){if(!window.railLength||window.tripBase==null)return;let b=$('trip').getBoundingClientRect(),f=Math.max(0,Math.min(.9999,(e.clientX-b.left)/b.width));scrub=(window.tripBase+5.1)*10+f*window.railLength}
+$('trip').addEventListener('pointerdown',e=>{e.preventDefault();$('trip').setPointerCapture(e.pointerId);$('trip').classList.add('scrub');locked=true;scrubTo(e)})
+$('trip').addEventListener('pointermove',e=>{if(scrub!==null)scrubTo(e)})
+for(let t of ['pointerup','pointercancel'])$('trip').addEventListener(t,()=>{$('trip').classList.remove('scrub');scrubEnd=true})
+let scrubEnd=false
+function tick(now){
+let dt=Math.min(.17,Math.max(0,(now-prev)/1000));prev=now
+let total=window.railLength||L
+if(!window.renderRail&&now<3000){prev=now;requestAnimationFrame(tick);return}
+if(scrub!==null){
+let d=((scrub-x)%total+total)%total;if(d>total/2)d-=total
+let step=Math.sign(d)*Math.min(Math.abs(d),Math.min(2600,Math.max(900,Math.abs(d)*5))*dt);x=(x+step+total)%total
+$('speed').textContent='≫';$('msg').textContent='早送り中'
+if(scrubEnd&&Math.abs(d)<1){scrub=null;scrubEnd=false;dwell=0;$('speed').textContent=Math.round(v);statusText()}
+}else if(auto&&window.railStops){
+if(dwell>0){dwell-=dt;if(dwell<=0)set(cruise)}
+else{
+let ahead=Math.min(...window.railStops.map(a=>((a*10+51-x)*dir+total)%total))
+if(!locked&&ahead>=0&&ahead<1.5){x+=dir*ahead;set(0);dwell=3.5}
+else v=(!locked&&ahead>0)?Math.min(cruise,Math.max(12,Math.round(Math.sqrt(ahead*78)))):cruise
+$('speed').textContent=v
+}}
+else if(notch!==null&&scrub===null){let nv=Math.max(0,Math.min(120,v+NOTCH[notch][1]*dt));if(nv!==v){v=nv;$('speed').textContent=Math.round(v)}}
+if(scrub===null)x=(x+dir*v*.66*dt+total)%total;
+Array.from($('cars').children).forEach((g,i)=>{
+let s=x-i*51,p=pt(s),a=pt(s-18),b=pt(s+18);
+g.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+')')
+});
+let p=pt(x-51);$('world').setAttribute('viewBox',zoom?[p.x-160,p.y-112.5,320,225].join(' '):'0 0 640 450');
+if(Math.abs(distance())>45&&v)locked=false;
+requestAnimationFrame(tick);if(scrub===null)statusText();if(window.renderRail)window.renderRail(x,dir,zoom,$("train").value,$("world").classList.contains("night"))
+}
+tick(prev)
+setTimeout(()=>$('stage').classList.remove('loading'),30000);addEventListener('error',()=>$('stage').classList.remove('loading'));</script><script type="module" src="./town.js"></script></html>
