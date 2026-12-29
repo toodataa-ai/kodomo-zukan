@@ -2568,6 +2568,45 @@ let jn=Math.abs(p[0]-7.75)<.05||Math.abs(p[0]-16.25)<.05||p[0]>-30&&p[0]<-12&&p[
 if(jn){if(L>7){let t=e?L-1.75:1.75;for(let i=-3;i<=3;i++){let o=i*w/8;B(a[0]+ux*t+nx*o,.084,a[1]+uz*t+nz*o,.9,.012,w/14,white,ry)}nx0++}}
 else{let R=w/2+1,cx=p[0]+ox*.6,cz=p[1]+oz*.6;B(cx,.03,cz,2*R,.1,2*R,ROAD_C,0,0,0,disk);for(let k=0;k<20;k++){let an=k/20*6.2832,ca=Math.cos(an),sa=Math.sin(an);if(ca*ox+sa*oz<-.75)continue;B(cx+ca*(R+.03),.1,cz+sa*(R+.03),.06,.1,2*pi*R/20+.04,0x9d998e,-an);B(cx+ca*(R+.31),.07,cz+sa*(R+.31),.5,.12,2*pi*(R+.31)/20+.04,WALK_C,-an)}markSeg([cx,cz],[cx,cz],2*R,.08);nd++}}
 NETSTAT.zebra=nx0;NETSTAT.deadEnds=nd}
+// 小さな情景：近くで見ると見つかる人や車（動かない模型の人形）。向きと、まわりの物との関係を決めて置く
+{const NEAR=TS.filter(([x,z,y,f])=>f!==1),freeAt=(x,z,r=.7,road=false)=>{let g=groundAt(x,z);if(g<SEA+.4||slopeAt(x,z)>.3)return false
+for(let a=-r;a<=r;a+=r)for(let b=-r;b<=r;b+=r){let q=fIdx(x+a,z+b);if(q<0||BLD[q]||!road&&ROADR[q])return false}for(let [tx,tz] of NEAR)if((tx-x)**2+(tz-z)**2<2.4**2)return false;return true}
+const spot=(x,z,r=.7,road=false,R=7)=>{for(let d=0;d<=R;d+=.5)for(let k=0;k<Math.max(1,d*6);k++){let an=k/Math.max(1,d*6)*6.283,px=x+Math.cos(an)*d,pz=z+Math.sin(an)*d;if(freeAt(px,pz,r,road))return [px,pz,groundAt(px,pz)]}return null}
+const gy=(x,z)=>{let q=fIdx(x,z);return groundAt(x,z)+(q>=0&&ROADR[q]?.1:0)}
+const face=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z)
+// 人：ry は顔の向き（+z が 0）。shirt/pants、帽子やヘルメット、反射ベスト、しゃがみ
+const man=(x,z,ry,o={})=>{let g=o.y??gy(x,z),s=o.s||1,sq=o.crouch?.62:1,sh=o.shirt??pick([0x3a6aa5,0xd94f4f,0xf2f0ea,0x5a7a4a,0xe6a52e,0x6b5b8a]),pt=o.pants??pick([0x2f3540,0x3d4a5c,0x5a4a3a])
+B(x,g+.13*s*sq,z,.1*s,.26*s*sq,.07*s,pt,ry);B(x,g+(.26*sq+.1)*s,z,.13*s,.2*s,.09*s,o.vest?0xf28c28:sh,ry);if(o.vest)B(x,g+(.26*sq+.13)*s,z,.135*s,.025*s,.095*s,0xe8f05a,ry)
+let hy=g+(.26*sq+.25)*s;B(x,hy,z,.085*s,.085*s,.085*s,0xe0b896,ry,0,0,ball);if(o.helmet)B(x,hy+.035*s,z,.1*s,.05*s,.1*s,o.helmet,ry,0,0,ball);else if(o.cap)B(x,hy+.035*s,z,.09*s,.03*s,.09*s,o.cap,ry,0,0,disk)
+if(o.arm){let ax=x+Math.sin(ry)*.08*s,az=z+Math.cos(ry)*.08*s;B(ax,g+(.26*sq+.15)*s,az,.03*s,.03*s,.12*s,sh,ry)}}
+const dog=(x,z,ry,c=0x9a6a3a)=>{let g=gy(x,z);B(x,g+.09,z,.07,.07,.2,c,ry);B(x+Math.sin(ry)*.12,g+.14,z+Math.cos(ry)*.12,.07,.07,.08,c,ry);for(let a of [-1,1])for(let b of [-1,1])B(x+Math.sin(ry)*.07*a+Math.cos(ry)*.025*b,g+.03,z+Math.cos(ry)*.07*a-Math.sin(ry)*.025*b,.02,.06,.02,c,ry)}
+const bikeAt=(x,z,ry,c)=>{let g=gy(x,z),fx=Math.sin(ry),fz=Math.cos(ry);for(let k of [-1,1])B(x+fx*.13*k,g+.08,z+fz*.13*k,.16,.016,.16,0x222628,ry+pi/2,0,pi/2,disk);B(x,g+.12,z,.02,.03,.28,c,ry);B(x-fx*.04,g+.18,z-fz*.04,.05,.02,.07,0x2a2a2a,ry)}
+const kei=(x,z,ry,load)=>{let g=gy(x,z),fx=Math.sin(ry),fz=Math.cos(ry),nx=Math.cos(ry),nz=-Math.sin(ry);B(x-fx*.12,g+.2,z-fz*.12,.42,.06,.62,0xf2f2ee,ry);for(let k of [-1,1])B(x-fx*.12+nx*.2*k,g+.27,z-fz*.12+nz*.2*k,.02,.1,.62,0xf2f2ee,ry);B(x-fx*.42,g+.27,z-fz*.42,.42,.1,.02,0xf2f2ee,ry)
+B(x+fx*.3,g+.27,z+fz*.3,.42,.32,.26,0xf2f2ee,ry);B(x+fx*.43,g+.33,z+fz*.43,.38,.13,.02,0x22363f,ry);for(let a of [-.3,.3])for(let k of [-1,1])B(x+fx*a+nx*.19*k,g+.08,z+fz*a+nz*.19*k,.11,.05,.11,0x1d1f21,ry+pi/2,0,pi/2,disk)
+if(load==='fish')for(let i=0;i<3;i++)B(x-fx*(.05+i*.12),g+.27,z-fz*(.05+i*.12),.3,.1,.1,0x3a7ab8,ry);if(load==='crop')for(let i=0;i<4;i++)B(x-fx*(.02+i*.1)+nx*(i%2?.08:-.08),g+.27,z-fz*(.02+i*.1)+nz*(i%2?.08:-.08),.14,.1,.12,0xc99a5a,ry)}
+const tractor=(x,z,ry)=>{let g=gy(x,z),fx=Math.sin(ry),fz=Math.cos(ry),nx=Math.cos(ry),nz=-Math.sin(ry);B(x+fx*.12,g+.2,z+fz*.12,.18,.14,.34,0xd23c2c,ry);B(x-fx*.08,g+.3,z-fz*.08,.22,.06,.2,0x2f2f2f,ry)
+for(let k of [-1,1]){B(x-fx*.1+nx*.15*k,g+.14,z-fz*.1+nz*.15*k,.28,.08,.28,0x1d1f21,ry+pi/2,0,pi/2,disk);B(x+fx*.26+nx*.11*k,g+.08,z+fz*.26+nz*.11*k,.16,.05,.16,0x1d1f21,ry+pi/2,0,pi/2,disk)}
+for(let a of [-1,1])for(let k of [-1,1])B(x-fx*(.02+a*.1)+nx*.1*k,g+.44,z-fz*(.02+a*.1)+nz*.1*k,.015,.26,.015,0x2f2f2f);B(x-fx*.02,g+.58,z-fz*.02,.26,.02,.3,0x2f2f2f,ry);man(x-fx*.05,z-fz*.05,ry,{y:g+.13,s:.8,cap:0xe8e4d8,shirt:0x5a7a4a})}
+const tripod=(x,z,ry)=>{let g=gy(x,z);for(let k=0;k<3;k++){let an=ry+k*2.09;B(x+Math.sin(an)*.04,g+.18,z+Math.cos(an)*.04,.012,.36,.012,0x2a2a2a,0,Math.sin(an)*.12,Math.cos(an)*.12)}B(x,g+.38,z,.07,.06,.09,0x1d1f21,ry);B(x+Math.sin(ry)*.06,g+.38,z+Math.cos(ry)*.06,.04,.04,.05,0x3a3a3a,ry)}
+let n=0;const put=(x,z,f,r=.7,road=false,R=6)=>{let p=spot(x,z,r,road,R);if(p){f(p[0],p[1]);markBld(p[0],p[1],r*.8);n++}}
+// 海浜駅：柵ごしに電車を見る親子
+put(-1.5,17.3,(x,z)=>{man(x,z,pi,{shirt:0xd94f4f});man(x+.22,z+.02,pi,{s:.62,shirt:0xf2c230,cap:0xf2c230,arm:1})},.4)
+// 海岸通り踏切：遮断機の前で待つ自転車、電車を撮る人（三脚）
+put(-22.9,15.9,(x,z)=>{bikeAt(x,z,pi,0x3a6aa5);man(x,z,pi,{y:gy(x,z)+.1,s:.92,shirt:0xf2f0ea})},.3,true,1.5)
+put(-27.2,15.3,(x,z)=>{let ry=face(x,z,-21,12.6);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x5a7a4a,cap:0x2f3540})},.5)
+// 赤い鉄橋：川べりで鉄道写真
+put(17.5,19.5,(x,z)=>{let ry=face(x,z,12,13);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x6b5b8a,cap:0xe8e4d8})},.5)
+// 線路わき：保線作業員と資材
+put(-54.8,13,(x,z)=>{for(let i=0;i<3;i++)man(x+.05*i,z+.35*i,-pi/2+(i-1)*.4,{vest:1,helmet:0xf2f2ee,pants:0x3d4a5c,crouch:i===1});B(x+.3,gy(x,z)+.05,z+1.1,.12,.1,.9,0x8a8478);B(x+.3,gy(x,z)+.14,z+1.1,.1,.06,.85,0x6f6a60);B(x+.5,gy(x,z)+.15,z-.4,.04,.3,.04,0xe8402e)},.6)
+// 住宅街：犬の散歩、宅配の車と配達の人、庭の手入れ
+put(-12,-6.5,(x,z)=>{man(x,z,pi/2,{shirt:0xe6a52e});dog(x+.35,z+.05,pi/2);B(x+.17,gy(x,z)+.2,z+.03,.3,.008,.008,0x333333,pi/2)},.4,true,4)
+put(10,-6.5,(x,z)=>{kei(x,z,pi/2,'crop');man(x+.1,z+.45,0,{shirt:0x2c5d9b,cap:0x2c5d9b});B(x+.1,gy(x,z)+.4,z+.62,.2,.16,.16,0xc99a5a)},.5,true,4)
+// 港：魚箱を積んだ軽トラと漁師、釣り人
+put(148,160,(x,z)=>{kei(x,z,pi/2,'fish');man(x-.2,z+.5,pi,{shirt:0x3d4a5c,cap:0xe8e4d8,pants:0x2f6aa5});for(let i=0;i<3;i++)B(x-.6,gy(x,z)+.05+i*.1,z+.5,.3,.1,.2,0x3a7ab8)},.6,false,8)
+// 農村：畑でトラクター、農道に軽トラ、収穫する人
+put(-201,-84,(x,z)=>tractor(x,z,0),.5,false,3);put(-219.6,-95,(x,z)=>{kei(x,z,0,'crop');man(x+.45,z+.2,-pi/2,{cap:0xe8e4d8,shirt:0x8a6a4c})},.6,false,5)
+put(-128,-30,(x,z)=>tractor(x,z,pi/2),.5,false,3);put(-135,-22,(x,z)=>{man(x,z,.4,{crouch:1,cap:0xe8e4d8,shirt:0xd94f4f});man(x+.5,z+.3,-.8,{crouch:1,cap:0xf2c230,shirt:0x5a7a4a});B(x+.25,gy(x,z)+.05,z+.6,.25,.1,.18,0xc99a5a)},.4,false,3)
+NETSTAT.scenes=n}
 // 取りこわした建物の看板も外す
 for(let [a,b] of SIGNB)if(b.gone&&a.parent)a.parent.remove(a)
 // 焼きこみ：建物などの足もと・道ばた・線路わき・家のまわりを地図にして、地面と道と建物の色づけに使う
