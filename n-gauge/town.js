@@ -78,9 +78,17 @@ const hiddenMatrix=new T.Matrix4().makeTranslation(0,-900,0)
 let seed=3021;const rand=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rand()*a.length)]
 let building=null,layer=0,autoLift=false,DETL=0;var PLOTS=[]
 // 夜に光る材料：窓は部屋ごとに明かりの色や有無がちがう。看板・赤色灯・自販機・ライトも光る
+// 夜の明かりの輪（本物のライトは使わず、地面に光の輪を描く。iPhone でも軽い）：[x,y,z,半径,色]
+const GLOWPTS=[];let GLOWM=null
+function buildGlow(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)
+const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.45,polygonOffset:true,polygonOffsetFactor:-4})
+GLOWM=[];const o=new T.Object3D(),cc=new T.Color()
+// コースで見えない駅の光は、駅といっしょに消す（mask ごとに分ける）
+for(let mk of [...new Set(GLOWPTS.map(p=>p[5]||0))]){let L=GLOWPTS.filter(p=>(p[5]||0)===mk),M=new T.InstancedMesh(geo,m,L.length);M.frustumCulled=false;M.userData.masks=[];M.renderOrder=2
+L.forEach(([x,y,z,r,col],i)=>{o.position.set(x,y,z);o.scale.set(r*2,1,r*2);o.updateMatrix();M.setMatrixAt(i,o.matrix);M.setColorAt(i,cc.set(col||0xffc977))});scene.add(M);GLOWM.push([M,mk])}}
 const NIGHTM=[],nm=(c,e,d,n,o={})=>{let m=new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:d,roughness:o.r??.22,metalness:o.m??.2});m.userData={d,n};NIGHTM.push(m);return m}
 const WM={gA:nm(0x2b4654,0,0,0),gB:nm(0x415e6a,0,0,0),cur:nm(0xd9d0bc,0xffd49a,0,.5,{r:.85,m:0}),cur2:nm(0xc8d8e0,0xfff0d8,0,.45,{r:.85,m:0}),warm:nm(0x2b4654,0xffcf8a,0,1.05),warm2:nm(0x3a4a50,0xffb46a,0,.9),cool:nm(0x2b4654,0xeaf2ff,0,.9),shop:nm(0x7fa6b2,0xfff4dc,.08,1.35,{r:.1,m:.2})}
-const FACM={GLASSM:nm(0x24323b,0,0,0,{r:.12,m:.5}),LAMP:nm(0xf4f0e0,0xfff0c8,.15,1.8,{r:.5,m:0}),RED:nm(0xd02020,0xff2010,.45,2.2,{r:.4,m:0}),HEAD:nm(0xf4f4f0,0xfffbe8,.05,2,{r:.3,m:0}),TAIL:nm(0xa01818,0xff2010,.15,1.6,{r:.3,m:0}),VEND:nm(0xeef2f4,0xffffff,.05,.55,{r:.4,m:0}),SIGN:nm(0xf4f4f2,0xffffff,.25,1.2,{r:.4,m:0}),PRICE:nm(0x1d1f22,0xff8a2a,.6,1.8,{r:.4,m:0}),SOLAR:nm(0x1e2c4a,0x000000,0,0,{r:.18,m:.55})}
+const FACM={TWIN:nm(0x3c5b68,0xfff1cc,0,1.15,{r:.2,m:.2}),GLASSM:nm(0x24323b,0,0,0,{r:.12,m:.5}),LAMP:nm(0xf4f0e0,0xfff0c8,.15,1.8,{r:.5,m:0}),RED:nm(0xd02020,0xff2010,.45,2.2,{r:.4,m:0}),HEAD:nm(0xf4f4f0,0xfffbe8,.05,2,{r:.3,m:0}),TAIL:nm(0xa01818,0xff2010,.15,1.6,{r:.3,m:0}),VEND:nm(0xeef2f4,0xffffff,.05,.55,{r:.4,m:0}),SIGN:nm(0xf4f4f2,0xffffff,.25,1.2,{r:.4,m:0}),PRICE:nm(0x1d1f22,0xff8a2a,.6,1.8,{r:.4,m:0}),SOLAR:nm(0x1e2c4a,0x000000,0,0,{r:.18,m:.55})}
 // 壁と屋根の模様（サイディングの横線・タイルの目地・レンガ・瓦の段・打ち放しの型枠）を部品を増やさずに描く。遠くでは線を消す
 // 線路の素材：バラスト（粒の濃淡・レールの間のさびと油のしみ・肩は明るく）、レール（上面は金属の光、側面はさび色）
 const BALM=(()=>{let m=new T.MeshStandardMaterial({roughness:.97});m.onBeforeCompile=sh=>{
@@ -768,7 +776,7 @@ for(let X of [-1.83,-.61,.61,1.83]){
 b(X,.907,z,.399,.735,.012,0x787f7d);b(X,.915,z*1.012,.365,.7,.014,0xd2d7d6);b(X,.911,z*1.04,.013,.719,.01,0x414b4c)
 for(let u of [-.088,.088])b(X+u,1.065,z*1.043,.139,.313,.012,glass)
 b(X,.81,z*1.06,.36,.148,.013,stripe)}
-for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,0x3c5b68);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
+for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,[FACM.TWIN,0x3c5b68]);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
 for(let X of [-2.215,2.215])b(X,1.07,z,.28,.36,.018,glass)
 }
 // Stainless-steel mouldings, bogie frames, suspension and side glazing
@@ -1510,6 +1518,10 @@ for(let i=-15;i<16;i++)b(i*.266,2.621,-1.82,.034,.045,2.13,color)
 for(let i of [-5.4,5.4]){b(i,1.28,-2.38,.062,1.16,.072,0x333a39);b(i,1.67,-2.38,1.84,.54,.082,white);b(i,1.55,-2.38,1.83,.086,.11,color)}
 for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.06,-1.59,.09,.1,.095,0xd9b188)}
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
+// ホームの明かり：屋根の下の蛍光灯と、屋根のない所は柱の灯り。夜はホームの床に光の輪
+{const W=(lx,lz)=>[X+lx*Math.cos(rot)+lz*Math.sin(rot),Z-lx*Math.sin(rot)+lz*Math.cos(rot)]
+for(let lx=PX[0]+2.5;lx<=PX[1]-2.4;lx+=5.2){let roof=Math.abs(lx)<4;if(roof)b(lx,2.31,-1.8,1.1,.05,.12,[FACM.LAMP,0xf4f0e0]);else{b(lx,1.25,-2.62,.06,1.15,.06,0x5b6266);b(lx,1.86,-2.45,.07,.04,.4,0x5b6266);b(lx,1.83,-2.25,.18,.05,.14,[FACM.LAMP,0xf4f0e0])}let [wx,wz]=W(lx,-1.86);GLOWPTS.push([wx,y+.74,wz,1.25,0xfff0cf,mask])}
+for(let lx=osh-10.5;lx<=osh+10.6;lx+=5.25){let [wx,wz]=W(lx,3.32);GLOWPTS.push([wx,y+.74,wz,1.15,0xfff0cf,mask])}}
 // 反対側（対向の電車の線路）のホーム：土台は地面まで下ろす。小さな屋根・ベンチ・駅名
 let Z2=3.32,PL=26,O=osh;b(O,-.85,Z2,PL,2.99,1.91,0x959892);b(O,.67,Z2,PL,.07,1.93,0xe3d8c3);b(O,.718,Z2-.748,PL-.1,.026,.149,amber)
 for(let j=-2+O;j<3+O;j+=2){b(j,1.52,Z2+.42,.13,1.82,.13,0x72523c);b(j,2.26,Z2,.14,.12,1.86,0x795844)}
@@ -2131,7 +2143,7 @@ for(let sd of [-1,1])part(k*1.62,.24,sd*.33,.7,.07,.04,0x555c60)}
 for(let sd of [-1,1]){let z=sd*.395
 part(0,.795,z*1.01,4.79,.15,.03,band);part(0,1.3,z*1.01,4.79,.05,.03,band)
 for(let X of [-1.83,-.61,.61,1.83]){part(X,.9,z*1.02,.4,.74,.02,steel);for(let u of [-.09,.09])part(X+u,1.07,z*1.04,.15,.3,.012,glass);part(X,.9,z*1.03,.012,.72,.012,0x555c60)}
-for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*1.035,.66,.3,.012,glass);part(X,1.08,z*1.045,.014,.32,.012,0x9aa3a5)}
+for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*1.035,.66,.3,.012,[FACM.TWIN,glass]);part(X,1.08,z*1.045,.014,.32,.012,0x9aa3a5)}
 for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
 // 屋根：クーラー、パンタグラフ（2両目と5両目）
 for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
@@ -2493,7 +2505,10 @@ let g=ok?groundAt(x,z):0;if(ok&&(g<SEA+.3||slopeAt(x,z)>.6))ok=false
 if(!ok){prev=null;continue}
 let o=P[i+1]||P[i-1],ry=-Math.atan2(o[1]-z,o[0]-x)+Math.PI/2
 B(x,g+1.1,z,.085,2.2,.085,0x9b978d);B(x,g+2.02,z,.56,.05,.06,0x5b5e60,ry);B(x,g+1.65,z,.05,.18,.12,0x6d7072,ry)
-if(np%3===0)B(x,g+1.78,z,.13,.2,.13,0x8e9294);np++
+if(np%3===0)B(x,g+1.78,z,.13,.2,.13,0x8e9294)
+// 2本に1本は街灯：道のほうへ腕を出し、夜は灯りと地面の光の輪
+if(np%2===0){let near=null;for(let r=1;r<=3&&!near;r++)for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){let q2=fIdx(x+dx*r,z+dz*r);if(q2>=0&&ROADR[q2]===1){near=[dx,dz];break}}if(near){let [dx,dz]=near,ax=x+dx*.45,az=z+dz*.45;B(x+dx*.22,g+1.92,z+dz*.22,dx?.45:.04,.035,dz?.45:.04,0x5b5e60);B(ax,g+1.88,az,.16,.05,.16,[FACM.LAMP,0xf4f0e0]);GLOWPTS.push([x+dx*1.1,g+.1,z+dz*1.1,1.5,0xffc977])}}
+np++
 if(prev){let [px,pz,pg]=prev;if(Math.hypot(px-x,pz-z)<9.5)for(let k of [-1,1]){let ox=Math.cos(-ry)*.22*k,oz=Math.sin(-ry)*.22*k;beam(new V(px+ox,pg+2.06,pz+oz),new V(x+ox,g+2.06,z+oz),.018,0x2c2c2c)}}
 prev=[x,z,g]}}
 layer=L0;NETSTAT.poles=np}
@@ -2927,7 +2942,8 @@ stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
-if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d}
+if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
+if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(!mk||(active&mk)>0)
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
