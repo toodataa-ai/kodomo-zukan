@@ -1667,7 +1667,7 @@ B(x,-.61,z,w,1.12,d,col)
 }
 layer=4
 const arch=ARCH
-var ARCHI=[],JSKIP=0
+var ARCHI=[],JSKIP=0,SCENES=[]
 for(let [X,Z,W,D] of arch){
 if(X!==170&&X!==353&&X!==399){
 for(let side of [-1,1]){
@@ -2612,24 +2612,24 @@ const tractor=(x,z,ry)=>{let g=gy(x,z),fx=Math.sin(ry),fz=Math.cos(ry),nx=Math.c
 for(let k of [-1,1]){B(x-fx*.1+nx*.15*k,g+.14,z-fz*.1+nz*.15*k,.28,.08,.28,0x1d1f21,ry+pi/2,0,pi/2,disk);B(x+fx*.26+nx*.11*k,g+.08,z+fz*.26+nz*.11*k,.16,.05,.16,0x1d1f21,ry+pi/2,0,pi/2,disk)}
 for(let a of [-1,1])for(let k of [-1,1])B(x-fx*(.02+a*.1)+nx*.1*k,g+.44,z-fz*(.02+a*.1)+nz*.1*k,.015,.26,.015,0x2f2f2f);B(x-fx*.02,g+.58,z-fz*.02,.26,.02,.3,0x2f2f2f,ry);man(x-fx*.05,z-fz*.05,ry,{y:g+.13,s:.8,cap:0xe8e4d8,shirt:0x5a7a4a})}
 const tripod=(x,z,ry)=>{let g=gy(x,z);for(let k=0;k<3;k++){let an=ry+k*2.09;B(x+Math.sin(an)*.04,g+.18,z+Math.cos(an)*.04,.012,.36,.012,0x2a2a2a,0,Math.sin(an)*.12,Math.cos(an)*.12)}B(x,g+.38,z,.07,.06,.09,0x1d1f21,ry);B(x+Math.sin(ry)*.06,g+.38,z+Math.cos(ry)*.06,.04,.04,.05,0x3a3a3a,ry)}
-let n=0;const put=(x,z,f,r=.7,road=false,R=6)=>{let p=spot(x,z,r,road,R);if(p){f(p[0],p[1]);markBld(p[0],p[1],r*.8);n++}}
+let n=0,lab='';const put=(x,z,f,r=.7,road=false,R=6)=>{let p=spot(x,z,r,road,R);if(p){SCENES.push({x:p[0],z:p[1],name:lab});f(p[0],p[1]);markBld(p[0],p[1],r*.8);n++}}
 // 海浜駅：柵ごしに電車を見る親子
-put(-1.5,17.3,(x,z)=>{man(x,z,pi,{shirt:0xd94f4f});man(x+.22,z+.02,pi,{s:.62,shirt:0xf2c230,cap:0xf2c230,arm:1})},.4)
+lab='電車を見る親子';put(-1.5,17.3,(x,z)=>{man(x,z,pi,{shirt:0xd94f4f});man(x+.22,z+.02,pi,{s:.62,shirt:0xf2c230,cap:0xf2c230,arm:1})},.4)
 // 海岸通り踏切：遮断機の前で待つ自転車、電車を撮る人（三脚）
-put(-22.9,15.9,(x,z)=>{bikeAt(x,z,pi,0x3a6aa5);man(x,z,pi,{y:gy(x,z)+.1,s:.92,shirt:0xf2f0ea})},.3,true,1.5)
-put(-27.2,15.3,(x,z)=>{let ry=face(x,z,-21,12.6);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x5a7a4a,cap:0x2f3540})},.5)
+lab='踏切で待つ自転車';put(-22.9,15.9,(x,z)=>{bikeAt(x,z,pi,0x3a6aa5);man(x,z,pi,{y:gy(x,z)+.1,s:.92,shirt:0xf2f0ea})},.3,true,1.5)
+lab='踏切で電車をとる人';put(-27.2,15.3,(x,z)=>{let ry=face(x,z,-21,12.6);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x5a7a4a,cap:0x2f3540})},.5)
 // 赤い鉄橋：川べりで鉄道写真
-put(17.5,19.5,(x,z)=>{let ry=face(x,z,12,13);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x6b5b8a,cap:0xe8e4d8})},.5)
+lab='鉄橋で電車をとる人';put(17.5,19.5,(x,z)=>{let ry=face(x,z,12,13);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x6b5b8a,cap:0xe8e4d8})},.5)
 // 線路わき：保線作業員と資材
-put(-54.8,13,(x,z)=>{for(let i=0;i<3;i++)man(x+.05*i,z+.35*i,-pi/2+(i-1)*.4,{vest:1,helmet:0xf2f2ee,pants:0x3d4a5c,crouch:i===1});B(x+.3,gy(x,z)+.05,z+1.1,.12,.1,.9,0x8a8478);B(x+.3,gy(x,z)+.14,z+1.1,.1,.06,.85,0x6f6a60);B(x+.5,gy(x,z)+.15,z-.4,.04,.3,.04,0xe8402e)},.6)
+lab='線路をなおす人たち';put(-54.8,13,(x,z)=>{for(let i=0;i<3;i++)man(x+.05*i,z+.35*i,-pi/2+(i-1)*.4,{vest:1,helmet:0xf2f2ee,pants:0x3d4a5c,crouch:i===1});B(x+.3,gy(x,z)+.05,z+1.1,.12,.1,.9,0x8a8478);B(x+.3,gy(x,z)+.14,z+1.1,.1,.06,.85,0x6f6a60);B(x+.5,gy(x,z)+.15,z-.4,.04,.3,.04,0xe8402e)},.6)
 // 住宅街：犬の散歩、宅配の車と配達の人、庭の手入れ
-put(-12,-6.5,(x,z)=>{man(x,z,pi/2,{shirt:0xe6a52e});dog(x+.35,z+.05,pi/2);B(x+.17,gy(x,z)+.2,z+.03,.3,.008,.008,0x333333,pi/2)},.4,true,4)
-put(10,-6.5,(x,z)=>{kei(x,z,pi/2,'crop');man(x+.1,z+.45,0,{shirt:0x2c5d9b,cap:0x2c5d9b});B(x+.1,gy(x,z)+.4,z+.62,.2,.16,.16,0xc99a5a)},.5,true,4)
+lab='犬のさんぽ';put(-12,-6.5,(x,z)=>{man(x,z,pi/2,{shirt:0xe6a52e});dog(x+.35,z+.05,pi/2);B(x+.17,gy(x,z)+.2,z+.03,.3,.008,.008,0x333333,pi/2)},.4,true,4)
+lab='荷物の配達';put(10,-6.5,(x,z)=>{kei(x,z,pi/2,'crop');man(x+.1,z+.45,0,{shirt:0x2c5d9b,cap:0x2c5d9b});B(x+.1,gy(x,z)+.4,z+.62,.2,.16,.16,0xc99a5a)},.5,true,4)
 // 港：魚箱を積んだ軽トラと漁師、釣り人
-put(148,160,(x,z)=>{kei(x,z,pi/2,'fish');man(x-.2,z+.5,pi,{shirt:0x3d4a5c,cap:0xe8e4d8,pants:0x2f6aa5});for(let i=0;i<3;i++)B(x-.6,gy(x,z)+.05+i*.1,z+.5,.3,.1,.2,0x3a7ab8)},.6,false,8)
+lab='港の漁師さん';put(148,160,(x,z)=>{kei(x,z,pi/2,'fish');man(x-.2,z+.5,pi,{shirt:0x3d4a5c,cap:0xe8e4d8,pants:0x2f6aa5});for(let i=0;i<3;i++)B(x-.6,gy(x,z)+.05+i*.1,z+.5,.3,.1,.2,0x3a7ab8)},.6,false,8)
 // 農村：畑でトラクター、農道に軽トラ、収穫する人
-put(-201,-84,(x,z)=>tractor(x,z,0),.5,false,3);put(-219.6,-95,(x,z)=>{kei(x,z,0,'crop');man(x+.45,z+.2,-pi/2,{cap:0xe8e4d8,shirt:0x8a6a4c})},.6,false,5)
-put(-128,-30,(x,z)=>tractor(x,z,pi/2),.5,false,3);put(-135,-22,(x,z)=>{man(x,z,.4,{crouch:1,cap:0xe8e4d8,shirt:0xd94f4f});man(x+.5,z+.3,-.8,{crouch:1,cap:0xf2c230,shirt:0x5a7a4a});B(x+.25,gy(x,z)+.05,z+.6,.25,.1,.18,0xc99a5a)},.4,false,3)
+lab='畑のトラクター';put(-201,-84,(x,z)=>tractor(x,z,0),.5,false,3);lab='野菜をつんだ軽トラ';put(-219.6,-95,(x,z)=>{kei(x,z,0,'crop');man(x+.45,z+.2,-pi/2,{cap:0xe8e4d8,shirt:0x8a6a4c})},.6,false,5)
+lab='田んぼのトラクター';put(-128,-30,(x,z)=>tractor(x,z,pi/2),.5,false,3);lab='野菜をとる人たち';put(-135,-22,(x,z)=>{man(x,z,.4,{crouch:1,cap:0xe8e4d8,shirt:0xd94f4f});man(x+.5,z+.3,-.8,{crouch:1,cap:0xf2c230,shirt:0x5a7a4a});B(x+.25,gy(x,z)+.05,z+.6,.25,.1,.18,0xc99a5a)},.4,false,3)
 NETSTAT.scenes=n}
 // 取りこわした建物の看板も外す
 for(let [a,b] of SIGNB)if(b.gone&&a.parent)a.parent.remove(a)
@@ -2843,6 +2843,7 @@ if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
 if(mode===4){target.set(12,.82,13);a=-.52+angle;dist=zoom?8:16}
 if(mode===6){target.set(38,2,0);a=1.05+angle;dist=zoom?12:26}
 if(mode===7){target.set(FREE.x,Math.max(SEA,groundAt(FREE.x,FREE.z))+.6,FREE.z);a=FREE.a;dist=FREE.d*(zoom?.5:1)}
+if(typeof HUNT!=='undefined')HUNT.tick(performance.now())
 let cab=mode===5
 if(cab){
 camera.position.copy(track(lead+dir*.68)).add(new V(0,1.11*CAR_H,0))
@@ -2871,6 +2872,33 @@ stage.appendChild(canvas);resize()
 {const fs=el('fs');fs.style.display='block';const set=on=>{stage.classList.toggle('full',on);document.body.classList.toggle('fsOn',on);fs.textContent=on?'✕ もどる':'⛶ 全画面';requestAnimationFrame(resize);setTimeout(resize,250)}
 fs.onclick=()=>{let on=!stage.classList.contains('full');set(on);try{if(on&&stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('full'))set(false)});addEventListener('resize',()=>setTimeout(resize,60))}
+// さがすモード：さんぽで町を歩き、小さな情景を探す。レーダーに点がうつり、近づくと「あつい！」と教えてくれる。見つけたものはおぼえておく
+var HUNT=(()=>{const st=document.createElement('style');st.textContent=`#hunt{position:absolute;top:10px;left:10px;z-index:4;font-size:12px;min-height:34px;padding:0 12px;border-radius:18px;background:#132733d0;color:#fff;box-shadow:none;display:none}#hunt.on{background:#e8a23a;color:#172f35}#stage.full #hunt{top:max(10px,env(safe-area-inset-top))}
+#huntp{position:absolute;top:52px;left:10px;z-index:4;display:none;align-items:center;gap:8px;pointer-events:none}#stage.full #huntp{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#huntp canvas{width:96px!important;height:96px!important;border-radius:50%;box-shadow:0 2px 10px #0006}#huntm{background:#132733d8;color:#fff;font-size:13px;font-weight:700;border-radius:14px;padding:6px 10px;max-width:150px;line-height:1.35}
+#huntt{position:absolute;left:12%;right:12%;top:34%;z-index:5;background:#fff8e6;color:#172f35;border:3px solid #e8a23a;border-radius:18px;padding:12px 18px;font-size:17px;font-weight:800;text-align:center;display:none;pointer-events:none}#huntt.show{display:block;animation:huntIn .3s}@keyframes huntIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}`;document.head.appendChild(st)
+const btn=document.createElement('button');btn.id='hunt';const pan=document.createElement('div');pan.id='huntp';const rc=document.createElement('canvas');rc.width=rc.height=192;const msg=document.createElement('div');msg.id='huntm';pan.append(rc,msg);const toast=document.createElement('div');toast.id='huntt'
+stage.append(btn,pan,toast);btn.style.display='block'
+let found=new Set();try{found=new Set(JSON.parse(localStorage.getItem('ngFound')||'[]'))}catch(e){}
+const H={on:false,zone:3,found},g=rc.getContext('2d'),save=()=>{try{localStorage.setItem('ngFound',JSON.stringify([...found]))}catch(e){}}
+const label=()=>{let n=SCENES.filter(q=>found.has(q.name)).length;btn.textContent=H.on?'✕ さがすをやめる':'🔍 さがす '+n+'/'+SCENES.length}
+let tt=0;const pop=t=>{toast.innerHTML=t;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),3400)}
+H.set=on=>{H.on=on;btn.classList.toggle('on',on);pan.style.display=on?'flex':'none';label();if(on){if(mode!==7)views.children[7].click();if(SCENES.every(q=>found.has(q.name))){found.clear();save()}pop('小さな情景が '+SCENES.length+' こ かくれているよ。<br>レーダーの <b style="color:#e8692a">●</b> をめざして 町をあるこう')}}
+btn.onclick=()=>H.set(!H.on);label()
+H.tick=t=>{if(!H.on)return;if(mode!==7){H.set(false);return}
+const R=48,c=Math.cos(FREE.a),sn=Math.sin(FREE.a),W=192,M=W/2-6;let best=null
+g.clearRect(0,0,W,W);g.fillStyle='#0f2a2ae8';g.beginPath();g.arc(W/2,W/2,W/2,0,7);g.fill();g.strokeStyle='#5fd39a55';g.lineWidth=2;for(let r of [M/3,M*2/3,M]){g.beginPath();g.arc(W/2,W/2,r,0,7);g.stroke()}
+let sw=t*.0021%6.283;g.fillStyle='#5fd39a33';g.beginPath();g.moveTo(W/2,W/2);g.arc(W/2,W/2,M,sw-.5,sw);g.fill()
+for(const q of SCENES){let dx=q.x-FREE.x,dz=q.z-FREE.z,d=Math.hypot(dx,dz),got=found.has(q.name);if(!got&&(!best||d<best.d))best={q,d}
+let px=(dx*c-dz*sn)/R*M,py=-(-(dx*sn+dz*c))/R*M,l=Math.hypot(px,py);if(l>M){if(got)continue;px*=M/l;py*=M/l}
+g.fillStyle=got?'#5fd39a':'#ff7a3a';g.globalAlpha=got?.7:l>=M?.55:.75+.25*Math.sin(t*.012);g.beginPath();g.arc(W/2+px,W/2+py,got?4:l>=M?5:7,0,7);g.fill();g.globalAlpha=1}
+g.fillStyle='#fff';g.beginPath();g.moveTo(W/2,W/2-9);g.lineTo(W/2-6,W/2+6);g.lineTo(W/2+6,W/2+6);g.fill()
+if(!best){msg.innerHTML='ぜんぶ みつけた！<br>すごい！';return}
+let d=best.d,z=d<4?0:d<10?1:d<24?2:3
+if(z<H.zone&&navigator.vibrate)navigator.vibrate(z===0?60:25);H.zone=z
+let k=1-Math.min(1,d/30);g.strokeStyle=z===0?'#ff4a2a':z===1?'#ff8a3a':'#ffd35a';g.lineWidth=4;g.globalAlpha=k;g.beginPath();g.arc(W/2,W/2,M*((t*(.0006+.003*k))%1),0,7);g.stroke();g.globalAlpha=1
+msg.innerHTML=(z===0?'🔥 すぐそこ！<br>ちかよって 見てみよう':z===1?'あつい！<br>この近くだよ':z===2?'あたたかい':'つめたい…<br>レーダーの点の ほうへ')+'<br><span style="font-weight:400;font-size:11px">のこり '+SCENES.filter(q=>!found.has(q.name)).length+' こ</span>'
+if(d<3.2&&FREE.d<30){found.add(best.q.name);save();label();H.zone=3;if(navigator.vibrate)navigator.vibrate([80,60,120]);let left=SCENES.filter(q=>!found.has(q.name)).length;pop('みつけた！<br>「'+best.q.name+'」'+(left?'<br><span style="font-size:13px">のこり '+left+' こ</span>':'<br>ぜんぶ みつけたよ！'))}}
+return H})()
 try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();stage.classList.remove('loading');throw e}
 stage.classList.remove('loading')
 el('world').style.display='none';views.style.display='flex';el('mode').textContent='3D 模型';el('guide').innerHTML='斜め後ろから全編成を追尾します。ドラッグで角度を変え、拡大で先頭車に寄れます。<br>';window.renderRail=render;new ResizeObserver(resize).observe(canvas)
