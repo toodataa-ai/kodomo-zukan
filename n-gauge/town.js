@@ -78,9 +78,17 @@ const hiddenMatrix=new T.Matrix4().makeTranslation(0,-900,0)
 let seed=3021;const rand=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rand()*a.length)]
 let building=null,layer=0,autoLift=false,DETL=0;var PLOTS=[]
 // 夜に光る材料：窓は部屋ごとに明かりの色や有無がちがう。看板・赤色灯・自販機・ライトも光る
+// 夜の明かりの輪（本物のライトは使わず、地面に光の輪を描く。iPhone でも軽い）：[x,y,z,半径,色]
+const GLOWPTS=[];let GLOWM=null
+function buildGlow(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)
+const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.45,polygonOffset:true,polygonOffsetFactor:-4})
+GLOWM=[];const o=new T.Object3D(),cc=new T.Color()
+// コースで見えない駅の光は、駅といっしょに消す（mask ごとに分ける）
+for(let mk of [...new Set(GLOWPTS.map(p=>p[5]||0))]){let L=GLOWPTS.filter(p=>(p[5]||0)===mk),M=new T.InstancedMesh(geo,m,L.length);M.frustumCulled=false;M.userData.masks=[];M.renderOrder=2
+L.forEach(([x,y,z,r,col],i)=>{o.position.set(x,y,z);o.scale.set(r*2,1,r*2);o.updateMatrix();M.setMatrixAt(i,o.matrix);M.setColorAt(i,cc.set(col||0xffc977))});scene.add(M);GLOWM.push([M,mk])}}
 const NIGHTM=[],nm=(c,e,d,n,o={})=>{let m=new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:d,roughness:o.r??.22,metalness:o.m??.2});m.userData={d,n};NIGHTM.push(m);return m}
 const WM={gA:nm(0x2b4654,0,0,0),gB:nm(0x415e6a,0,0,0),cur:nm(0xd9d0bc,0xffd49a,0,.5,{r:.85,m:0}),cur2:nm(0xc8d8e0,0xfff0d8,0,.45,{r:.85,m:0}),warm:nm(0x2b4654,0xffcf8a,0,1.05),warm2:nm(0x3a4a50,0xffb46a,0,.9),cool:nm(0x2b4654,0xeaf2ff,0,.9),shop:nm(0x7fa6b2,0xfff4dc,.08,1.35,{r:.1,m:.2})}
-const FACM={GLASSM:nm(0x24323b,0,0,0,{r:.12,m:.5}),LAMP:nm(0xf4f0e0,0xfff0c8,.15,1.8,{r:.5,m:0}),RED:nm(0xd02020,0xff2010,.45,2.2,{r:.4,m:0}),HEAD:nm(0xf4f4f0,0xfffbe8,.05,2,{r:.3,m:0}),TAIL:nm(0xa01818,0xff2010,.15,1.6,{r:.3,m:0}),VEND:nm(0xeef2f4,0xffffff,.05,.55,{r:.4,m:0}),SIGN:nm(0xf4f4f2,0xffffff,.25,1.2,{r:.4,m:0}),PRICE:nm(0x1d1f22,0xff8a2a,.6,1.8,{r:.4,m:0}),SOLAR:nm(0x1e2c4a,0x000000,0,0,{r:.18,m:.55})}
+const FACM={TWIN:nm(0x3c5b68,0xfff1cc,0,1.15,{r:.2,m:.2}),GLASSM:nm(0x24323b,0,0,0,{r:.12,m:.5}),LAMP:nm(0xf4f0e0,0xfff0c8,.15,1.8,{r:.5,m:0}),RED:nm(0xd02020,0xff2010,.45,2.2,{r:.4,m:0}),HEAD:nm(0xf4f4f0,0xfffbe8,.05,2,{r:.3,m:0}),TAIL:nm(0xa01818,0xff2010,.15,1.6,{r:.3,m:0}),VEND:nm(0xeef2f4,0xffffff,.05,.55,{r:.4,m:0}),SIGN:nm(0xf4f4f2,0xffffff,.25,1.2,{r:.4,m:0}),PRICE:nm(0x1d1f22,0xff8a2a,.6,1.8,{r:.4,m:0}),SOLAR:nm(0x1e2c4a,0x000000,0,0,{r:.18,m:.55})}
 // 壁と屋根の模様（サイディングの横線・タイルの目地・レンガ・瓦の段・打ち放しの型枠）を部品を増やさずに描く。遠くでは線を消す
 // 線路の素材：バラスト（粒の濃淡・レールの間のさびと油のしみ・肩は明るく）、レール（上面は金属の光、側面はさび色）
 const BALM=(()=>{let m=new T.MeshStandardMaterial({roughness:.97});m.onBeforeCompile=sh=>{
@@ -118,6 +126,8 @@ batches.get(key).items.push([obj.matrix.clone(),pc?new T.Color(pcol):m===mat||m=
 }
 function beam(a,b,w,color,parent=scene){let v=b.clone().sub(a),p=a.clone().lerp(b,.5);B(...p,v.length()+.01,w,w,color,-Math.atan2(v.z,v.x),Math.asin(v.y/v.length()),0,box,parent)}
 const SIGNB=[]
+// 閉そく信号機の灯（電車の位置で 赤・黄・緑 に変わる）。上から 赤・黄・緑
+var SIG=[];const SIGM={off:new T.MeshBasicMaterial({color:0x2a2e30}),on:[new T.MeshBasicMaterial({color:0xff3a2a}),new T.MeshBasicMaterial({color:0xffc02a}),new T.MeshBasicMaterial({color:0x4cff8a})]}
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;rot+=bsc.r}
 if(building&&parent===scene)parent=building
@@ -297,7 +307,11 @@ window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
-jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC]
+// 信号機がこの路線の線路のどこにあるか（ほかの路線だけの信号は消す）
+if(typeof SIG!=='undefined'&&SIG.length){const sm=[];for(let u=0;u<L;u+=.5){let p=track(u);sm.push([u,p.x,p.z])}for(let g of SIG){let b=null,bd=4;for(let [u,x,z] of sm){let d=(x-g.x)**2+(z-g.z)**2;if(d<bd){bd=d;b=u}}g.s=b;for(let m of g.lamps)m.visible=b!==null}}
+// ホームの中心が駅の中心からずれている駅は、止まる位置もホームの中心へずらす
+window.railShift=window.railStops.map(s0=>{let p=track(s0),h=(HALTLIST&&HALTLIST.find(h=>Math.hypot(h.X-p.x,h.Z-p.z)<3));if(!h||!h.pc)return 0;let q=track(s0+1),sg=Math.sign((q.x-p.x)*Math.cos(h.rot)-(q.z-p.z)*Math.sin(h.rot))||1;return h.pc*sg})
+jumps=[H,at(4)-4,O,A,P-2,C-1,sea,hill,starts[1]+bayM,A3+pineM,A3+gorge,NC,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1],starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U]
 if(id&8)locs.push([A3+gorge,"深緑峡大橋"]);window.railLength=L*10;window.railGap=signed;window.tripBase=H
 // 線路の曲がりぐあい（1あたりの向きの変わり方）。自動運転がカーブの手前で速度を落とすのに使う
 window.railCurve=v=>{let u=v/10-5.1,d=yaw(u+1.2)-yaw(u-1.2);d=((d+pi)%(2*pi)+2*pi)%(2*pi)-pi;return Math.abs(d)/2.4}
@@ -596,7 +610,7 @@ B(p.x,h+.145,p.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,3)
 for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
 if(!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
 // 閉そく信号機（フード・灯・背板・番号札）と、速度制限・勾配の標識
-if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);for(let t=0;t<3;t++){let y=h+1.94-t*.15;B(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045,.1,.02,.1,t===2?0x4cff8a:0x2a2e30,a,pi/2,0,disk);B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
+if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);let sg0={x:q.x,z:q.z,lamps:[],s:null};SIG.push(sg0);for(let t=0;t<3;t++){let y=h+1.94-t*.15;{let m=new T.Mesh(disk,SIGM.off);m.position.set(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045);m.scale.set(.1,.02,.1);m.rotation.set(0,a,pi/2,'YXZ');m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);sg0.lamps.push(m)};B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
 if(i%420===90){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.35,q.z,.03,.7,.03,0x3a3d3e);B(q.x,h+.72,q.z,.02,.16,.22,0xf2f0ea,a);B(q.x,h+.72,q.z,.015,.18,.24,0x2b2f31,a)}
 if(i%420===300){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.22,q.z,.03,.44,.03,0xf2f0ea);B(q.x,h+.44,q.z,.3,.05,.03,0xf2f0ea,a,0,.1);B(q.x,h+.44,q.z,.3,.05,.03,0x2b2f31,a,0,-.1)}
 }
@@ -730,7 +744,8 @@ B(0,2.43,Z,8.5,.14,1.91,0x55787e);for(let x of [-2.5,2.5])B(x,.8,Z+.5,1.1,.16,.3
 sign('海 浜 駅',0,2.08,Z-1,2,.48,'#185349','#fff',scene,pi)}
 for(let k of [1]){
 let Z=13*k
-B(0,.28,Z-2*k,14,.58,2.18,0x81817b);B(0,.57,Z-2*k,14,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,14,.03,.17,0xf2c332)
+// 6両がおさまるように、ホームを28にのばす
+B(0,.28,Z-2*k,28.6,.58,2.18,0x81817b);B(0,.57,Z-2*k,28.6,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,28.5,.03,.17,0xf2c332)
 for(let x=-6;x<=6;x+=2){B(x,1.45,Z-2.45*k,.085,1.85,.085,0x435151);B(x,2.29,Z-2*k,.07,.1,2,0x50605b)}
 B(0,2.43,Z-2*k,12.5,.14,1.91,0x55787e)
 for(let j=-40;j<=40;j++)B(j*.153,2.51,Z-2*k,.033,.04,1.94,0x7a9496)
@@ -765,7 +780,7 @@ for(let X of [-1.83,-.61,.61,1.83]){
 b(X,.907,z,.399,.735,.012,0x787f7d);b(X,.915,z*1.012,.365,.7,.014,0xd2d7d6);b(X,.911,z*1.04,.013,.719,.01,0x414b4c)
 for(let u of [-.088,.088])b(X+u,1.065,z*1.043,.139,.313,.012,glass)
 b(X,.81,z*1.06,.36,.148,.013,stripe)}
-for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,0x3c5b68);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
+for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,[FACM.TWIN,0x3c5b68]);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
 for(let X of [-2.215,2.215])b(X,1.07,z,.28,.36,.018,glass)
 }
 // Stainless-steel mouldings, bogie frames, suspension and side glazing
@@ -866,10 +881,13 @@ const asphalt=0x515960,white=0xeee4c8,amber=0xffba16,black=0x191c1d
 B(CX,.105,9.1,3.1,.24,18.2,asphalt)
 B(CX,.219,CZ,3.4,.025,3.3,0x5c5146,-.23)
 B(-21,.10,17.36,17,.27,1.78,asphalt)
-for(let i=0;i<8;i++)B(-15-1.82*i,.245,17.36,1,.016,.042,white)
+// 交差点の舗装と、つながる道の高さの差をゆるい坂でつなぐ（段差をなくす）
+B(CX,.078,18.925,2.5,.1,1.37,asphalt,0,0,.159);B(-11.85,.053,17.36,1.33,.1,1.78,asphalt,0,-.2);B(-29.8,.163,17.36,.62,.1,1.78,asphalt,0,.075)
+for(let i=0;i<8;i++)if(Math.abs(-15-1.82*i-CX)>2.2)B(-15-1.82*i,.245,17.36,1,.016,.042,white)
 for(let k of [-1,1]){
-B(-21,.29,17.36+k*.91,16.1,.18,.08,0xc8c9bb)
-for(let j=0;j<12;j++)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
+// 縁石と車止めは交差点の中を横切らない（南北の道のところで切る）
+{let g=k>0?1.27:1.6;for(let [a,b] of [[-29.05,CX-g],[CX+g,-12.95]])B((a+b)/2,.29,17.36+k*.91,b-a,.18,.08,0xc8c9bb)}
+for(let j=0;j<12;j++)if(Math.abs(-15-j*1.3-CX)>1.9)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
 }
 for(let j=0;j<6;j++){if(j===2||j===3)continue;if(j%2)pick([0])}
 // 踏切の両わき：線路の柵と植え込み、電柱（以前の舗装の板はやめる）
@@ -879,7 +897,7 @@ for(let x of [-29.6,-14.5]){B(x,1.5,16.2,.09,3,.09,0x8a8b84);B(x,2.85,16.2,.06,.
 B(-29,.08,15.7,2.64,.22,5.1,asphalt);for(let i=0;i<4;i++)B(-30.3+i*.86,.196,15.4,.035,.012,1.2,white)
 for(let i=0;i<10;i++)if(Math.abs(i*1.73-CZ)>2)B(CX,.23,i*1.73,.044,.012,.84,white)
 for(let k of [-1,1]){
-for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,18]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
+for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,16.3]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
 let xx=CX-1.57*k,zz=CZ+k*2.02
 B(CX,.24,zz+k*.55,2.74,.02,.11,white)
 for(let j=0;j<11;j++)B(xx,.33+j*.162,zz,.107,.166,.107,j%2?black:amber)
@@ -1243,6 +1261,9 @@ const vehicleMat=new T.MeshStandardMaterial({roughness:.45,metalness:.15}),cabin
 const routes=[],vehicles=[]
 function route(pts,lane,speed){let P=pts.map(p=>p.length>2?p:[p[0],p[1],.08]),S=[0];for(let i=1;i<P.length;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]));let r={P,S,L:S.at(-1),lane,speed,cross:[]}
 for(let s=0;s<r.L;s+=.25){let p=routeAt(r,s);if(Math.abs(p[0]-CX)<1.2&&Math.abs(p[2]-CZ)<1.2&&!r.cross.some(c=>Math.abs(c-s)<4))r.cross.push(s)}
+// 行き止まりで折り返す所（その場で180°向きを変えないよう、Uターンの弧で回る）
+r.rev=[];let n=P.length,U=(a,b)=>{let dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l]},cl=Math.hypot(P[0][0]-P[n-1][0],P[0][1]-P[n-1][1])<.05
+for(let i=cl?0:1;i<n-1;i++){let a=U(i?P[i-1]:P[n-2],P[i]),b=U(P[i],P[i+1]);if(a[0]*b[0]+a[1]*b[1]<-.9)r.rev.push({s:r.S[i],V:P[i],ux:a[0],uz:a[1]})}
 routes.push(r);return r}
 function routeAt(r,s){s=(s%r.L+r.L)%r.L;let a=0,b=r.S.length-1;while(b-a>1){let c=(a+b)>>1;if(r.S[c]<=s)a=c;else b=c}let t=(s-r.S[a])/Math.max(1e-6,r.S[b]-r.S[a]),p=r.P[a],q=r.P[b];return [p[0]+(q[0]-p[0])*t,p[2]+(q[2]-p[2])*t,p[1]+(q[1]-p[1])*t]}
 const mainRoad=dir=>{let a=[];for(let x=-17;x<=58;x+=1)a.push([x,0,roadY(x)+.12]);return dir>0?a:a.reverse()}
@@ -1262,9 +1283,14 @@ for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
 {const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
 vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
-let NV,vBody,vCab,vTyre
+let NV,vBody,vCab,vTyre,vHead,vTail,vInd
+const TAIL0=new T.Color(0x6a1410),TAIL1=new T.Color(0xff2a1a)
 function initVehicles(){NV=vehicles.length;vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
+// ライト：前は白いヘッドライト、後ろは赤いランプ（ブレーキで明るくなる）、曲がる前はウインカーが点滅
+vHead=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xfff4d6}),NV*2);vTail=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xffffff}),NV*2);vInd=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xffa21a}),NV*2)
+for(let i=0;i<NV*2;i++)vTail.setColorAt(i,TAIL0)
 vehicles.forEach((c,i)=>vBody.setColorAt(i,new T.Color(c.col)))
+for(let m of [vHead,vTail,vInd]){m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
 for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}}
 // ===== 歩く人 =====
 const walks=[]
@@ -1295,21 +1321,44 @@ if(SOFT)return
 let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now
 const gate=gateState.f>.01
 const tmid=wrap(x/10-5.1),tps=[];for(let k=-10;k<=10;k++)tps.push(track(tmid+k*2.4));const xsOn=XS.filter(o=>tps.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5))
-const pos=vehicles.map(c=>{let r=c.r,a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
+// 車線の上の位置（中心線から左へ lane ずらす）
+const LP=(c,ds)=>{let r=c.r,a=routeAt(r,c.s+ds-.3),b=routeAt(r,c.s+ds+.3),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2+dz/l*r.lane,(a[2]+b[2])/2-dx/l*r.lane]}
+const pos=vehicles.map(c=>{let r=c.r
+for(let q of r.rev){let d=c.s-q.s;d-=Math.round(d/r.L)*r.L;const w=.7,ln=r.lane;if(Math.abs(d)<w){let th=(d+w)/(2*w)*pi,C=Math.cos(th),S=Math.sin(th),ux=q.ux,uz=q.uz,hx=ux*w*C-uz*ln*S,hz=uz*w*C+ux*ln*S,hl=Math.hypot(hx,hz)||1;return [q.V[0]-ux*w*(1-S)+uz*ln*C,q.V[2],q.V[1]-uz*w*(1-S)-ux*ln*C,hx/hl,hz/hl,0]}}
+let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
 vehicles.forEach((c,i)=>{
-let [x,y,z,hx,hz,pt]=pos[i],block=false
-for(let j=0;j<NV&&!block;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx);if(ah>0&&ah<(c.len+vehicles[j].len)/2+.75&&lat<.5&&Math.abs(q[1]-y)<.9&&q[3]*hx+q[4]*hz>-.2)block=true}
-if(block){c.wait+=dt;if(c.wait>3.5){block=false;if(c.wait>4.5)c.wait=0}}else c.wait=0
+let [x,y,z,hx,hz,pt]=pos[i],block=false,hard=false,by=-1
+// 前の車との車間：すぐ前（ぶつかる距離）にいるときは、どんなに待っても進まない（車どうしが重ならない）
+for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
+// 交差点で横から来る車（横切る車）も、前にいれば待つ
+if((ah>0||ah>-L2&&j<i&&!side)&&ah<L2+(side?1.1:.75)&&lat<(side?.95:.55)&&Math.abs(q[1]-y)<.9&&dp>-.2){if(!block||vehicles[j].blk===i)by=j;block=true;if(ah<L2+.12)hard=true}}
+// おたがいに相手を待ってしまったら、番号の小さい車が先に行く。長く待ったときも、ぶつからない間あいがあれば少しずつ進む
+if(block&&by>=0&&vehicles[by].blk===i&&i<by)block=false
+if(block){c.wait+=dt;if(c.wait>6&&!hard)block=false}else c.wait=0
+c.blk=block?by:-1
 let target=block?0:c.r.speed
+// 交差点：横切る車と、この先で道がぶつかるなら、あとから着く車が手前で待つ
+if(!block)for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j];if(Math.abs(q[0]-x)>3.6||Math.abs(q[2]-z)>3.6||Math.abs(q[1]-y)>.9)continue;let dp=q[3]*hx+q[4]*hz;if(Math.abs(dp)>.8)continue
+let o=vehicles[j],best=9,ti=0,tj=0;for(let a=0;a<=2.4;a+=.4){let A=a?LP(c,a):[x,z];for(let b=0;b<=2.4;b+=.4){let Bq=b?LP(o,b):[q[0],q[2]],d=Math.hypot(A[0]-Bq[0],A[1]-Bq[1]);if(d<best){best=d;ti=a;tj=b}}}
+if(best<.8&&(ti>tj+.2||Math.abs(ti-tj)<=.2&&i>j)){target=Math.min(target,Math.max(0,(ti-1.1)*1.6));c.blk=j}}
 for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs(rx*hz-rz*hx)<1.6)target=Math.min(target,Math.max(0,(ah-2.6)*1.4))}
 if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
+let brake=target<c.v-.05||c.v<.08
 c.v+=Math.max(-6*dt,Math.min(2.2*dt,target-c.v));c.s=(c.s+c.v*dt)%c.r.L
 let ry=-Math.atan2(hz,hx)
 put(vBody,i,x,y+c.hgt*.5+.12,z,c.len,c.hgt*(c.bus?1:.62),c.wid,ry,pt)
 put(vCab,i,x-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hx,y+(c.bus?c.hgt*.62+.12:c.hgt*.62+.2),z-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hz,c.bus?c.len*.96:c.truck?c.len*.34:c.len*.6,c.bus?c.hgt*.32:c.hgt*.5,c.wid*.9,ry,pt)
-put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)})
-for(let m of [vBody,vCab,vTyre])m.instanceMatrix.needsUpdate=true
+put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)
+{let ly=y+.12+c.hgt*(c.bus?.3:.35),fx=c.len/2+.01,lx=-hz,lz=hx
+if(c.brk!==brake){c.brk=brake;for(let k of [0,1])vTail.setColorAt(i*2+k,brake?TAIL1:TAIL0);vTail.instanceColor.needsUpdate=true}
+let ah=routeAt(c.r,c.s+2.6),bh=routeAt(c.r,c.s+3.4),ax=bh[0]-ah[0],az=bh[2]-ah[2],al=Math.hypot(ax,az)||1,turn=(hx*az-hz*ax)/al,blink=Math.abs(turn)>.4&&Math.floor(now/380)%2===0
+for(let k of [0,1]){let o=(k?1:-1)*c.wid*.32
+put(vHead,i*2+k,x+hx*fx+lx*o,ly,z+hz*fx+lz*o,.03,.07,.1,ry)
+put(vTail,i*2+k,x-hx*fx+lx*o,ly,z-hz*fx+lz*o,.03,.07,.1,ry)
+let on=blink&&(turn>0?k===1:k===0),io=(k?1:-1)*(c.wid/2+.005)
+put(vInd,i*2+k,on?x-hx*(fx-.06)+lx*io:0,on?ly:-60,on?z-hz*(fx-.06)+lz*io:0,.08,.06,.03,ry)}}})
+for(let m of [vBody,vCab,vTyre,vHead,vTail,vInd])m.instanceMatrix.needsUpdate=true
 people.forEach((p,i)=>{
 if(!p.w.ab)p.w.ab=walkSpan(p.w);if(!p.ab){p.ab=p.w.ab;if(p.ab[1]>p.ab[0])p.u=p.ab[0]+(p.u/p.L)*(p.ab[1]-p.ab[0])}
 if(p.ab[1]<=p.ab[0]){put(pTop,i,0,-60,0,.01,.01,.01,0);put(pHead,i,0,-60,0,.01,.01,.01,0);for(let k of [0,1])put(pLeg,i*2+k,0,-60,0,.01,.01,.01,0);return}
@@ -1457,11 +1506,14 @@ let X=-60+rand()*3,Z=-25+rand()*28
 tree(X,Z,1.12+rand()*.68)
 }
 const HALTS=[]
+const PEXT={'みなと町':[-17.5,11],'稲穂':[-16,12.3],'汐見島':[-10,18.6],'杉の森':[-8,20.6],'灯台前':[-18.5,10]}
 function halt(X,Z,rot,y,name,color,mask=0,osh=0){
 HALTLIST.push({X,Z,rot,y,name,color,mask,osh})
 let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g);if(mask)HALTS.push([g,mask])
 let b=(x,h,z,w,H,d,c)=>B(x,h,z,w,H,d,c,0,0,0,box,g)
-b(0,.23,-1.86,16.6,.83,1.91,0x959892);b(0,.67,-1.86,16.6,.07,1.93,0xe3d8c3);b(0,.718,-1.112,16.5,.026,.149,amber)
+// 自分の線路のホーム：6両（約28）がおさまる長さ。道・建物・山のある側はさけて、反対側へのばす
+const PX=PEXT[name.replace(/ /g,'')]||[-14.3,14.3],PC=(PX[0]+PX[1])/2,PW=PX[1]-PX[0];HALTLIST.at(-1).pc=PC
+b(PC,.23,-1.86,PW,.83,1.91,0x959892);b(PC,-.6,-1.86,PW,.9,1.89,0x8d8f89);b(PC,.67,-1.86,PW,.07,1.93,0xe3d8c3);b(PC,.718,-1.112,PW-.1,.026,.149,amber)
 for(let k of [-1,1]){b(7.33*k,1.03,2.25,.08,1.99,.08,inkColor);b(7.33*k,2,2.25,.35,.35,.081,amber)}
 for(let j=-3;j<4;j+=2){b(j,1.52,-2.28,.13,1.82,.13,0x72523c);b(j,2.26,-1.85,.14,.12,1.86,0x795844);b(j,.89,-2.07,1.12,.17,.34,0x965d3c)}
 b(0,2.42,-1.82,8.47,.17,2.15,color)
@@ -1470,6 +1522,10 @@ for(let i=-15;i<16;i++)b(i*.266,2.621,-1.82,.034,.045,2.13,color)
 for(let i of [-5.4,5.4]){b(i,1.28,-2.38,.062,1.16,.072,0x333a39);b(i,1.67,-2.38,1.84,.54,.082,white);b(i,1.55,-2.38,1.83,.086,.11,color)}
 for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.06,-1.59,.09,.1,.095,0xd9b188)}
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
+// ホームの明かり：屋根の下の蛍光灯と、屋根のない所は柱の灯り。夜はホームの床に光の輪
+{const W=(lx,lz)=>[X+lx*Math.cos(rot)+lz*Math.sin(rot),Z-lx*Math.sin(rot)+lz*Math.cos(rot)]
+for(let lx=PX[0]+2.5;lx<=PX[1]-2.4;lx+=5.2){let roof=Math.abs(lx)<4;if(roof)b(lx,2.31,-1.8,1.1,.05,.12,[FACM.LAMP,0xf4f0e0]);else{b(lx,1.25,-2.62,.06,1.15,.06,0x5b6266);b(lx,1.86,-2.45,.07,.04,.4,0x5b6266);b(lx,1.83,-2.25,.18,.05,.14,[FACM.LAMP,0xf4f0e0])}let [wx,wz]=W(lx,-1.86);GLOWPTS.push([wx,y+.74,wz,1.25,0xfff0cf,mask])}
+for(let lx=osh-10.5;lx<=osh+10.6;lx+=5.25){let [wx,wz]=W(lx,3.32);GLOWPTS.push([wx,y+.74,wz,1.15,0xfff0cf,mask])}}
 // 反対側（対向の電車の線路）のホーム：土台は地面まで下ろす。小さな屋根・ベンチ・駅名
 let Z2=3.32,PL=26,O=osh;b(O,-.85,Z2,PL,2.99,1.91,0x959892);b(O,.67,Z2,PL,.07,1.93,0xe3d8c3);b(O,.718,Z2-.748,PL-.1,.026,.149,amber)
 for(let j=-2+O;j<3+O;j+=2){b(j,1.52,Z2+.42,.13,1.82,.13,0x72523c);b(j,2.26,Z2,.14,.12,1.86,0x795844)}
@@ -1478,7 +1534,7 @@ for(let i of [-1.1+O,1.1+O])b(i,.89,Z2+.25,1.12,.17,.34,0x965d3c)
 for(let i of [-5.4+O,5.4+O]){b(i,1.28,Z2+.52,.062,1.16,.072,0x333a39);b(i,1.67,Z2+.52,1.84,.54,.082,white);b(i,1.55,Z2+.52,1.83,.086,.11,color)}
 sign(name,O,2.05,Z2-.94,2.35,.57,'#153a43','#fff',g,pi)
 }
-const inkColor=0x262d33,HALTLIST=[]
+var HALTLIST=[];const inkColor=0x262d33
 halt(44,27,0,0,'灯 台 前',0x157c86,1)
 halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c,2)
 
@@ -2091,7 +2147,7 @@ for(let sd of [-1,1])part(k*1.62,.24,sd*.33,.7,.07,.04,0x555c60)}
 for(let sd of [-1,1]){let z=sd*.395
 part(0,.795,z*1.01,4.79,.15,.03,band);part(0,1.3,z*1.01,4.79,.05,.03,band)
 for(let X of [-1.83,-.61,.61,1.83]){part(X,.9,z*1.02,.4,.74,.02,steel);for(let u of [-.09,.09])part(X+u,1.07,z*1.04,.15,.3,.012,glass);part(X,.9,z*1.03,.012,.72,.012,0x555c60)}
-for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*1.035,.66,.3,.012,glass);part(X,1.08,z*1.045,.014,.32,.012,0x9aa3a5)}
+for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*1.035,.66,.3,.012,[FACM.TWIN,glass]);part(X,1.08,z*1.045,.014,.32,.012,0x9aa3a5)}
 for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
 // 屋根：クーラー、パンタグラフ（2両目と5両目）
 for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
@@ -2225,8 +2281,11 @@ const LV=new Uint8Array(FN),lab=new Int32Array(FN),fg=(i,j)=>groundAt(FX0+i,FZ0+
 let roadLen=0,bridgeLen=0;NETSTAT.rounds=[]
 
 // 道を描く（中心線の点列）：地面に沿わせ、水の上は橋、線路と同じ高さなら踏切
-const drawPath=(D,RW=1.85)=>{PATHS.push([D,RW]);MARKP=true;let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),Y=D.map((p,k)=>W[k]?.48:G[k]+.08)
-for(let it=0;it<6;it++)for(let k=1;k<D.length-1;k++){let m=(Y[k-1]+Y[k]*2+Y[k+1])/4;Y[k]=Math.max(G[k]+.06,W[k]?Math.max(m,.42):m)}
+const drawPath=(D,RW=1.85,low=false)=>{PATHS.push([D,RW]);MARKP=true;let G=D.map(([x,z])=>groundAt(x,z)),W=D.map(([x,z],k)=>G[k]<SEA+.2),wy=low?.13:.48,Y=D.map((p,k)=>W[k]?wy:G[k]+.08)
+// 先に引いた道（手づくりの道）の上に重なる所は、その道の高さにそろえる（交差点に段差をつくらない）
+const HS=D.map(([x,z])=>{let q=fIdx(x,z);return q>=0&&ROADR[q]===1&&!isNaN(ROADH[q])&&Math.abs(ROADH[q]-groundAt(x,z))<.45?ROADH[q]+(OTHR[q]?.03:0):NaN})
+for(let k=0;k<D.length;k++)if(HS[k]===HS[k])Y[k]=HS[k]
+for(let it=0;it<8;it++)for(let k=1;k<D.length-1;k++){if(HS[k]===HS[k])continue;let m=(Y[k-1]+Y[k]*2+Y[k+1])/4;Y[k]=Math.max(G[k]+.06,W[k]?Math.max(m,wy-.06):m)}
 // 路盤づくり：道にそって地面を切り盛りして平らにする（山の斜面でも道が地面に埋もれない）。水の上と線路ぎわはさわらない
 {const best=new Map(),R0=RW/2+.7,R1=RW/2+3.2,GP=GROUND_GEO.attributes.position.array
 for(let k=0;k<D.length;k++){if(W[k])continue;let [x,z]=D[k],i0=Math.floor((x-R1-GX0)/GS),i1=Math.ceil((x+R1-GX0)/GS),j0=Math.floor((z-R1-GZ0)/GS),j1=Math.ceil((z+R1-GZ0)/GS)
@@ -2257,7 +2316,8 @@ const ART=[
 ['西の幹線',[[-22,-21],[-36,-27],[-55,-39],[-78,-50],[-104,-60]],2.1],
 ['西の幹線（稲穂から白樺高原）',[[-128,-68],[-150,-66],[-172,-63],[-190,-61.5]],2.1],
 ['中央通り',[[18,-28],[17.6,-44],[16.9,-58],[16.8,-100],[16.9,-136],[17.6,-146],[18,-150]],2.1],
-['中央ビル北口の橋',[[3,-30.5],[18,-30.5]],1.85],
+// 川の低い橋（となりの川の橋と同じ高さ）
+['中央ビル北口の橋',[[3,-30.5],[18,-30.5]],1.85,'L'],
 ['白樺高原駅前',[[-222,-61.5],[-216,-61.5]],1.85],
 // 線路は直角にわたる（ななめに線路を横切らない）
 ['稲穂駅前通り',[[-107,-1],[-100,-2.5],[-96.6,-4.6],[-97.6,-8.3],[-99,-11.6],[-100.3,-15.4],[-99.5,-19.5],[-94,-23.5],[-87,-26.5],[-82,-31],[-80,-41],[-79,-49]],1.85],
@@ -2272,7 +2332,7 @@ NETSTAT.arterial=[];const ARTD={}
 for(let [a,b,w] of XROADS){let L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/1.2),D=[];for(let t=0;t<=n;t++)D.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]);drawPath(D,w)}
 NETSTAT.xroads=XROADS.length
 for(let [nm,P,w,ns=''] of ART){let Q=P.map(p=>[...p]);let a=ns.includes('s')?Q[0]:snapRoad(...Q[0]),b=ns.includes('e')?Q.at(-1):snapRoad(...Q.at(-1));if(a)Q[0]=a;if(b)Q[Q.length-1]=b
-let D=spline(Q);drawPath(D,w);ARTD[nm]=D;let L=0;for(let k=1;k<D.length;k++)L+=Math.hypot(D[k][0]-D[k-1][0],D[k][1]-D[k-1][1]);NETSTAT.arterial.push(nm+':'+Math.round(L)+(a?'':'（始点つながらず）')+(b?'':'（終点つながらず）'))}
+let D=spline(Q);drawPath(D,w,ns.includes('L'));ARTD[nm]=D;let L=0;for(let k=1;k<D.length;k++)L+=Math.hypot(D[k][0]-D[k-1][0],D[k][1]-D[k-1][1]);NETSTAT.arterial.push(nm+':'+Math.round(L)+(a?'':'（始点つながらず）')+(b?'':'（終点つながらず）'))}
 // 街道ぞいの村：道を引いたあとで、その道に玄関を向けて家を建てる（山の斜面に格子はつくらない）
 const roadside=(D,inBox,step,kinds)=>{let n=0,last=-1e9;let acc=0
 for(let k=1;k<D.length-1;k++){acc+=Math.hypot(D[k][0]-D[k-1][0],D[k][1]-D[k-1][1]);if(acc-last<step)continue
@@ -2449,7 +2509,10 @@ let g=ok?groundAt(x,z):0;if(ok&&(g<SEA+.3||slopeAt(x,z)>.6))ok=false
 if(!ok){prev=null;continue}
 let o=P[i+1]||P[i-1],ry=-Math.atan2(o[1]-z,o[0]-x)+Math.PI/2
 B(x,g+1.1,z,.085,2.2,.085,0x9b978d);B(x,g+2.02,z,.56,.05,.06,0x5b5e60,ry);B(x,g+1.65,z,.05,.18,.12,0x6d7072,ry)
-if(np%3===0)B(x,g+1.78,z,.13,.2,.13,0x8e9294);np++
+if(np%3===0)B(x,g+1.78,z,.13,.2,.13,0x8e9294)
+// 2本に1本は街灯：道のほうへ腕を出し、夜は灯りと地面の光の輪
+if(np%2===0){let near=null;for(let r=1;r<=3&&!near;r++)for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){let q2=fIdx(x+dx*r,z+dz*r);if(q2>=0&&ROADR[q2]===1){near=[dx,dz];break}}if(near){let [dx,dz]=near,ax=x+dx*.45,az=z+dz*.45;B(x+dx*.22,g+1.92,z+dz*.22,dx?.45:.04,.035,dz?.45:.04,0x5b5e60);B(ax,g+1.88,az,.16,.05,.16,[FACM.LAMP,0xf4f0e0]);GLOWPTS.push([x+dx*1.1,g+.1,z+dz*1.1,1.5,0xffc977])}}
+np++
 if(prev){let [px,pz,pg]=prev;if(Math.hypot(px-x,pz-z)<9.5)for(let k of [-1,1]){let ox=Math.cos(-ry)*.22*k,oz=Math.sin(-ry)*.22*k;beam(new V(px+ox,pg+2.06,pz+oz),new V(x+ox,g+2.06,z+oz),.018,0x2c2c2c)}}
 prev=[x,z,g]}}
 layer=L0;NETSTAT.poles=np}
@@ -2792,7 +2855,7 @@ if(i===2)desired&=2
 if(i>=8)desired=12
 if((i===2||i===3)&&desired===12)desired=0
 setup(desired);selection()
-let offset=[10,4,11,11,12,15,11,11,15,15,22,15][i]
+let offset=[10,4,11,11,12,15,11,11,15,15,22,15,15,15,15,15,15,15][i]
 let position=i===4&&dir<0?Q+1:jumps[i]
 x=wrap(position+5.1-dir*offset)*10
 if(auto){dwell=0;set(cruise)}
@@ -2864,13 +2927,17 @@ return -Math.atan2(v.z,v.x)
 }
 function render(value,dir,zoom,col,night){
 if(desired!==active){changeLine(desired);value=x}
-let n=CARS,half=n*SP/2
+let n=window.__NCARS||CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
 WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
+// 信号：電車のうしろの端を過ぎた信号は赤、その一つ手前の区間は黄、それより先は緑（区間の長さ 40）
+for(let g of SIG){if(g.s===null)continue;let d=signed(wrap(mid-dir*half)-g.s)*dir,st=d>=-.5&&d<40?0:d>=40&&d<80?1:2;if(g.st!==st){g.st=st;g.lamps.forEach((m,t)=>m.material=t===st?SIGM.on[t]:SIGM.off)}}
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
 life(now)
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
-g.f=warn?Math.min(1,g.f+dt*.97):Math.max(0,g.f-dt*.82)
+// 電車が続けて来るときに遮断機がいったん上がらないよう、警報が終わってから3秒は下りたまま
+if(warn)g.hold=now+3000
+g.f=warn||now<(g.hold||0)?Math.min(1,g.f+dt*.97):Math.max(0,g.f-dt*.82)
 if(Math.abs(delta)<half+2)g.f=1
 for(let [pole,k] of gates)pole.rotation.z=k*(1-g.f)*1.44
 red.forEach((m,i)=>m.color.set((warn||g.f>0)&&Math.floor(now/340)%2===i?0xff2012:0x450e0a))
@@ -2881,8 +2948,9 @@ stripe.color.set(col)
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
-if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d}
-let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):half*2.0,t=tilt
+if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
+if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(!mk||(active&mk)>0)
+let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
 if(nearC>0){
@@ -2931,6 +2999,13 @@ stage.appendChild(canvas);resize()
 {const fs=el('fs');fs.style.display='block';const set=on=>{stage.classList.toggle('full',on);document.body.classList.toggle('fsOn',on);fs.textContent=on?'✕ もどる':'⛶ 全画面';requestAnimationFrame(resize);setTimeout(resize,250)}
 fs.onclick=()=>{let on=!stage.classList.contains('full');set(on);try{if(on&&stage.requestFullscreen)stage.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('full'))set(false)});addEventListener('resize',()=>setTimeout(resize,60))}
+// 画面の右上の小さなボタン：一時停止・視点を元にもどす・ボタンをかくす（かくしたあとは「ボタン」で出す）
+{const st=document.createElement('style');st.textContent=`#tools{position:absolute;top:52px;right:10px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:flex-end}#tools button,#showui{font-size:12px;min-height:32px;padding:0 11px;border-radius:16px;background:#132733d0;color:#fff;box-shadow:none}#tools #pause.on{background:#e8a23a;color:#172f35}#showui{position:absolute;right:10px;bottom:12px;z-index:6;display:none;opacity:.75}#stage.clean #views,#stage.clean #tools,#stage.clean #fs,#stage.clean #hunt,#stage.clean #huntL,#stage.clean #radar{display:none!important}#stage.clean #showui{display:block}#stage.full #tools{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#pausedMsg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);white-space:nowrap;font-size:14px;z-index:5;background:#132733d8;color:#fff;font-weight:800;padding:10px 18px;border-radius:16px;display:none;pointer-events:none}#stage.paused #pausedMsg{display:block}`;document.head.appendChild(st)
+const box=document.createElement('div');box.id='tools';box.innerHTML='<button id="pause" aria-label="一時停止">⏸ 停止</button><button id="camr" aria-label="視点を もどす">↺ 視点</button><button id="hideui" aria-label="ボタンを かくす">かくす</button>';stage.appendChild(box)
+const sh=document.createElement('button');sh.id='showui';sh.textContent='ボタン';stage.appendChild(sh);const pm=document.createElement('div');pm.id='pausedMsg';pm.textContent='⏸ 一時停止中';stage.appendChild(pm)
+el('pause').onclick=()=>{let on=!window.__paused;window.__paused=on;stage.classList.toggle('paused',on);el('pause').classList.toggle('on',on);el('pause').textContent=on?'▶ つづき':'⏸ 停止'}
+el('camr').onclick=()=>{let b=views.querySelector('.active')||views.children[0],i=[...views.children].indexOf(b);if(i===7){FREE.d=26;FREE.a=0;angle=0;tilt=.62}else b.click()}
+el('hideui').onclick=()=>stage.classList.add('clean');sh.onclick=()=>stage.classList.remove('clean')}
 // さがすモード：さんぽで町を歩き、小さな情景を探す。レーダーに点がうつり、近づくと「あつい！」と教えてくれる。見つけたものはおぼえておく
 var HUNT=(()=>{const st=document.createElement('style');st.textContent=`#hunt{position:absolute;top:10px;left:10px;z-index:4;font-size:12px;min-height:34px;padding:0 12px;border-radius:18px;background:#132733d0;color:#fff;box-shadow:none;display:none}#hunt.on{background:#e8a23a;color:#172f35}#stage.full #hunt{top:max(10px,env(safe-area-inset-top))}
 #huntp{position:absolute;top:52px;left:10px;z-index:4;display:none;align-items:center;gap:8px;pointer-events:none}#stage.full #huntp{top:calc(max(10px,env(safe-area-inset-top)) + 42px)}#stage #huntp canvas,#stage.full #huntp canvas{width:96px!important;height:96px!important;flex:none;border-radius:50%;box-shadow:0 2px 10px #0006}#huntm{background:#132733d8;color:#fff;font-size:13px;font-weight:700;border-radius:14px;padding:6px 10px;max-width:150px;line-height:1.35}
