@@ -723,6 +723,11 @@ B(-7,.018,0,30,.12,4.3,0x575d60);B(12,.019,0,8.3,.38,4.3,0x575d60);B(20,.018,0,8
 for(let i=-21;i<23;i+=2)B(i,.22,0,1,.02,.06,0xf7eede)
 for(let k of [-1,1]){B(1,.16,k*2,46,.22,.42,0xb1b0a7);B(1,.11,k*1.68,46,.012,.05,0xf8f1d9)}
 for(let i=-20;i<=-15;i+=5){if(i===-15)continue;B(i,1.54,-2,.095,3,.095,0x686b65);B(i,3,-2,.075,.07,1,0x58534e);for(let z of [-2.38,-1.68])B(i+2.5,3.04,z,5,.017,.017,0x343332)}
+// 海浜駅の反対側（対向の電車の線路）のホーム
+{let Z=16.5;B(0,.28,Z,14,.58,2.18,0x81817b);B(0,.57,Z,14,.1,2.22,0xbdb9ac);B(0,.63,Z-.85,14,.03,.17,0xf2c332)
+for(let x=-4;x<=4;x+=2){B(x,1.45,Z+.45,.085,1.85,.085,0x435151);B(x,2.29,Z,.07,.1,2,0x50605b)}
+B(0,2.43,Z,8.5,.14,1.91,0x55787e);for(let x of [-2.5,2.5])B(x,.8,Z+.5,1.1,.16,.32,0x965d3c)
+sign('海 浜 駅',0,2.08,Z-1,2,.48,'#185349','#fff',scene,pi)}
 for(let k of [1]){
 let Z=13*k
 B(0,.28,Z-2*k,14,.58,2.18,0x81817b);B(0,.57,Z-2*k,14,.1,2.22,0xbdb9ac);B(0,.63,Z-1.15*k,14,.03,.17,0xf2c332)
@@ -1452,7 +1457,8 @@ let X=-60+rand()*3,Z=-25+rand()*28
 tree(X,Z,1.12+rand()*.68)
 }
 const HALTS=[]
-function halt(X,Z,rot,y,name,color,mask=0){
+function halt(X,Z,rot,y,name,color,mask=0,osh=0){
+HALTLIST.push({X,Z,rot,y,name,color,mask,osh})
 let g=new T.Group();g.position.set(X,y,Z);g.rotation.y=rot;scene.add(g);if(mask)HALTS.push([g,mask])
 let b=(x,h,z,w,H,d,c)=>B(x,h,z,w,H,d,c,0,0,0,box,g)
 b(0,.23,-1.86,16.6,.83,1.91,0x959892);b(0,.67,-1.86,16.6,.07,1.93,0xe3d8c3);b(0,.718,-1.112,16.5,.026,.149,amber)
@@ -1464,8 +1470,15 @@ for(let i=-15;i<16;i++)b(i*.266,2.621,-1.82,.034,.045,2.13,color)
 for(let i of [-5.4,5.4]){b(i,1.28,-2.38,.062,1.16,.072,0x333a39);b(i,1.67,-2.38,1.84,.54,.082,white);b(i,1.55,-2.38,1.83,.086,.11,color)}
 for(let i of [-4.6,-2.2,1.4,3.5,5.8]){b(i,.86,-1.59,.09,.3,.11,pick([0xe8b239,0x3e545b,0x913928]));b(i,1.06,-1.59,.09,.1,.095,0xd9b188)}
 sign(name,0,2.05,-.88,2.35,.57,'#153a43','#fff',g)
+// 反対側（対向の電車の線路）のホーム：土台は地面まで下ろす。小さな屋根・ベンチ・駅名
+let Z2=3.32,PL=26,O=osh;b(O,-.85,Z2,PL,2.99,1.91,0x959892);b(O,.67,Z2,PL,.07,1.93,0xe3d8c3);b(O,.718,Z2-.748,PL-.1,.026,.149,amber)
+for(let j=-2+O;j<3+O;j+=2){b(j,1.52,Z2+.42,.13,1.82,.13,0x72523c);b(j,2.26,Z2,.14,.12,1.86,0x795844)}
+b(O,2.42,Z2-.02,5.6,.17,2.1,color);b(O,2.553,Z2-.02,5.55,.1,2.08,0xc8c5bc)
+for(let i of [-1.1+O,1.1+O])b(i,.89,Z2+.25,1.12,.17,.34,0x965d3c)
+for(let i of [-5.4+O,5.4+O]){b(i,1.28,Z2+.52,.062,1.16,.072,0x333a39);b(i,1.67,Z2+.52,1.84,.54,.082,white);b(i,1.55,Z2+.52,1.83,.086,.11,color)}
+sign(name,O,2.05,Z2-.94,2.35,.57,'#153a43','#fff',g,pi)
 }
-const inkColor=0x262d33
+const inkColor=0x262d33,HALTLIST=[]
 halt(44,27,0,0,'灯 台 前',0x157c86,1)
 halt(-57,-13,-pi/2,.64,'杉 の 森',0x85432c,2)
 
@@ -2802,14 +2815,24 @@ let lo=0,hi=distances.length-1
 while(hi-lo>1){let k=(lo+hi)>>1;if(distances[k]<d)lo=k;else hi=k}
 return L*(lo+(d-distances[lo])/(distances[hi]-distances[lo]))/(distances.length-1)
 }
-let trafficTime=0,lastTraffic=0,routeId=-1,origin=0
+let trafficTime=0,lastTraffic=0,routeId=-1,origin=0,OST=[],OTR=[]
 function second(s){let a=yaw(s);return track(s).add(new V(1.46*Math.sin(a),0,1.46*Math.cos(a)))}
 function traffic(now,mid){
-if(active!==routeId){measureSecond();origin=distances[Math.round(mid/L*(distances.length-1))]+74;routeId=active;trafficTime=0}
-trafficTime+=Math.min(.17,(now-lastTraffic)/1000);lastTraffic=now
 let count=L>1200?9:L>550?6:3,warning=false
+if(active!==routeId){measureSecond();origin=distances[Math.round(mid/L*(distances.length-1))]+74;routeId=active;trafficTime=0
+// 対向の電車：駅では減速して止まり、しばらく停車してから ゆっくり発車する
+OST=window.railStops.map(s0=>{let p=track(s0),h=HALTLIST.find(h=>Math.hypot(h.X-p.x,h.Z-p.z)<4&&h.osh);if(h){let t=track(s0+1).sub(p);s0+=Math.sign(t.x*Math.cos(h.rot)-t.z*Math.sin(h.rot))*h.osh}return distances[Math.round(wrap(s0)/L*(distances.length-1))]});OTR=fleet.map((t,i)=>({d:origin+i*outerLength/count,v:6.1,w:0,last:-1}))}
+let dt=Math.min(.17,(now-lastTraffic)/1000);lastTraffic=now;trafficTime+=dt
+for(let i=0;i<count;i++){let t=OTR[i];if(t.w>0){t.w-=dt;t.v=0;continue}
+// 進む向きは d が へる向き。次の駅までの距離と、前の電車までの距離
+let ahead=1e9,si=-1;OST.forEach((ds,k)=>{if(k===t.last)return;let g=((t.d-ds)%outerLength+outerLength)%outerLength;if(g<ahead){ahead=g;si=k}})
+let front=1e9;for(let j=0;j<count;j++)if(j!==i){let g=((t.d-OTR[j].d)%outerLength+outerLength)%outerLength;if(g>0&&g<front)front=g}
+let vt=Math.min(6.1,Math.sqrt(Math.max(0,ahead-.05)*2*1.1),Math.max(0,(front-40)*.25))
+if(ahead<.25&&t.v<.9){t.d-=ahead;t.v=0;t.w=4.5;t.last=si;continue}
+t.v=t.v<vt?Math.min(vt,t.v+.55*dt):Math.max(vt,t.v-1.4*dt);t.d-=t.v*dt
+if(t.last>=0){let g=((t.d-OST[t.last])%outerLength+outerLength)%outerLength;if(g>20&&g<outerLength-20)t.last=-1}}
 fleet.forEach((train,i)=>{
-let d=origin-trafficTime*6.1+i*outerLength/count,c=outerPosition(d)
+let d=i<count?OTR[i].d:0,c=outerPosition(d)
 let approach=signed(c-C)
 if(i<count&&approach>-34&&approach<46)warning=true
 train.forEach((car,j)=>{
