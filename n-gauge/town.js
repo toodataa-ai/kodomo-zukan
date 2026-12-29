@@ -1411,7 +1411,7 @@ for(let i=0;i<680;i++){let X=-94+rand()*71,Z=-21+rand()*21;if(groundAt(X,Z)>2.2&
 {const hy=[];for(let t=0;t<=hills.N;t+=.2){let p=hills.pos(t);if(Math.abs(p.x+57)<.8&&p.z>-32&&p.z<-8)hy.push([p.z,.26+hills.height(t)])}
 const Y=z=>{let b=hy[0];for(let h of hy)if(Math.abs(h[0]-z)<Math.abs(b[0]-z))b=h;return b[1]}
 if(hy.length){let L0=layer,zn=-14,zs=-26;layer=2
-for(let z=-31;z<=-11;z+=.25)if(groundAt(-57,z)>Y(z)+2.3){zn=Math.min(zn,z);zs=Math.max(zs,z)}
+for(let z=-31;z<=-11;z+=.25)if(groundAt(-57,z)>Y(z)+.45){zn=Math.min(zn,z);zs=Math.max(zs,z)}
 zn-=.3;zs+=.3
 for(let z=zn+.5;z<=zs-.5;z++){let base=Y(z)
 for(let k of [-1,1]){B(-57+1.5*k,base+1,z,.4,3,1.05,0x444343);B(-57+k*1.15,base+2.15,z,.8,.24,1.04,0x635e56,0,-k*.76)}
