@@ -866,10 +866,11 @@ const asphalt=0x515960,white=0xeee4c8,amber=0xffba16,black=0x191c1d
 B(CX,.105,9.1,3.1,.24,18.2,asphalt)
 B(CX,.219,CZ,3.4,.025,3.3,0x5c5146,-.23)
 B(-21,.10,17.36,17,.27,1.78,asphalt)
-for(let i=0;i<8;i++)B(-15-1.82*i,.245,17.36,1,.016,.042,white)
+for(let i=0;i<8;i++)if(Math.abs(-15-1.82*i-CX)>2.2)B(-15-1.82*i,.245,17.36,1,.016,.042,white)
 for(let k of [-1,1]){
-B(-21,.29,17.36+k*.91,16.1,.18,.08,0xc8c9bb)
-for(let j=0;j<12;j++)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
+// 縁石と車止めは交差点の中を横切らない（南北の道のところで切る）
+for(let [a,b] of [[-29.05,CX-1.6],[CX+1.6,-12.95]])B((a+b)/2,.29,17.36+k*.91,b-a,.18,.08,0xc8c9bb)
+for(let j=0;j<12;j++)if(Math.abs(-15-j*1.3-CX)>1.9)B(-15-j*1.3,.37,17.36+k*.91,.053,.34,.07,0x606864)
 }
 for(let j=0;j<6;j++){if(j===2||j===3)continue;if(j%2)pick([0])}
 // 踏切の両わき：線路の柵と植え込み、電柱（以前の舗装の板はやめる）
@@ -879,7 +880,7 @@ for(let x of [-29.6,-14.5]){B(x,1.5,16.2,.09,3,.09,0x8a8b84);B(x,2.85,16.2,.06,.
 B(-29,.08,15.7,2.64,.22,5.1,asphalt);for(let i=0;i<4;i++)B(-30.3+i*.86,.196,15.4,.035,.012,1.2,white)
 for(let i=0;i<10;i++)if(Math.abs(i*1.73-CZ)>2)B(CX,.23,i*1.73,.044,.012,.84,white)
 for(let k of [-1,1]){
-for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,18]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
+for(let [z0,z1] of [[0,CZ-1.9],[CZ+1.9,16.3]])B(CX+1.38*k,.236,(z0+z1)/2,.053,.019,z1-z0,white)
 let xx=CX-1.57*k,zz=CZ+k*2.02
 B(CX,.24,zz+k*.55,2.74,.02,.11,white)
 for(let j=0;j<11;j++)B(xx,.33+j*.162,zz,.107,.166,.107,j%2?black:amber)
@@ -2870,7 +2871,9 @@ WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
 life(now)
 let g=gateState,dt=Math.min(.28,(now-g.prev)/1000);g.prev=now
-g.f=warn?Math.min(1,g.f+dt*.97):Math.max(0,g.f-dt*.82)
+// 電車が続けて来るときに遮断機がいったん上がらないよう、警報が終わってから3秒は下りたまま
+if(warn)g.hold=now+3000
+g.f=warn||now<(g.hold||0)?Math.min(1,g.f+dt*.97):Math.max(0,g.f-dt*.82)
 if(Math.abs(delta)<half+2)g.f=1
 for(let [pole,k] of gates)pole.rotation.z=k*(1-g.f)*1.44
 red.forEach((m,i)=>m.color.set((warn||g.f>0)&&Math.floor(now/340)%2===i?0xff2012:0x450e0a))
