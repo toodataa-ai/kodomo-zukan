@@ -1033,7 +1033,16 @@ function cityBld(x,z,w,d,n,type,f=1){
 const FH=.62,H=.5+n*FH,ink=0x2b3438,gl=()=>rand()<.1?glow:pick(facadeGlass),R=lrng(x,z),fz=z+f*d/2,bz=z-f*d/2,FR=0x8e959a
 startBlock(x,z,Math.hypot(w,d)*.5,H+1)
 B(x,.04,z,w+.34,.08,d+.34,0xc2bdb0)
-const roof=(top,ww,dd)=>{B(x,top+.06,z,ww+.04,.12,dd+.04,0x9c9a92);for(let k of [-1,1]){B(x+k*ww/2,top+.17,z,.05,.14,dd,0xd6d3ca);B(x,top+.17,z+k*dd/2,ww,.14,.05,0xd6d3ca)}
+const roof=(top,ww,dd)=>{const rc=[0x9c9a92,0x8a8d8c,0xa9a69c,0x7f8a86,0xb2aea2,0x6f7473][Math.floor(R()*6)];B(x,top+.06,z,ww+.04,.12,dd+.04,rc)
+// 屋上をビルごとにちがえる：太陽光パネル・屋上緑化・ヘリポート・冷却塔・防水シートの継ぎ目
+{const kind=R();DETL=true
+if(n>=14&&ww>2&&dd>2&&kind<.35){let r=Math.min(ww,dd)*.34;B(x,top+.13,z,r*2,.02,r*2,0x4a4f52,0,0,0,disk);B(x,top+.14,z,r*1.6,.02,r*1.6,0xe8e6df,0,0,0,disk);B(x,top+.145,z,r*1.45,.02,r*1.45,0x4a4f52,0,0,0,disk);B(x-r*.22,top+.15,z,r*.1,.01,r*.7,0xf2f0ea);B(x+r*.22,top+.15,z,r*.1,.01,r*.7,0xf2f0ea);B(x,top+.15,z,r*.44,.01,r*.1,0xf2f0ea)}
+else if(kind<.3&&ww>1.2){let cols=Math.max(2,Math.floor(ww*.45/.45)),rows=Math.max(1,Math.floor(dd*.35/.5));for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)B(x-ww*.22+i*.45,top+.2,z-dd*.25+j*.5,.4,.03,.42,0x2b3d55,0,0,.25)}
+else if(kind<.5&&ww>1.2){B(x+ww*.15,top+.13,z+dd*.12,ww*.42,.03,dd*.38,0x6f9a48);for(let i=0;i<4;i++)B(x+ww*.15+(R()-.5)*ww*.34,top+.2,z+dd*.12+(R()-.5)*dd*.3,.22,.16,.22,0x4f7d3a,0,0,0,ball)}
+else if(kind<.65&&n>=6){let cx=x-ww*.2,cz=z+dd*.22;B(cx,top+.35,cz,.7,.5,.7,0xd9dad4,0,0,0,disk);B(cx,top+.62,cz,.5,.06,.5,0x3a3f42,0,0,0,disk)}
+else for(let t=-.3;t<=.3;t+=.3)B(x+t*ww,top+.125,z,.02,.005,dd*.95,0x7d7f7c)
+DETL=false}
+for(let k of [-1,1]){B(x+k*ww/2,top+.17,z,.05,.14,dd,0xd6d3ca);B(x,top+.17,z+k*dd/2,ww,.14,.05,0xd6d3ca)}
 let m=Math.floor(rand()*4);for(let i=0;i<m;i++)B(x+(rand()-.5)*ww*.6,top+.24,z+(rand()-.5)*dd*.6,.32,.22,.26,0xb9bcb8)
 if(rand()<.45)B(x-ww*.25,top+.42,z+dd*.2,.38,.5,.38,0x8f9aa0,0,0,0,disk)
 if(n>9&&rand()<.5)B(x+ww*.2,top+.9,z-dd*.2,.04,1.6,.04,0x666b6e)
@@ -1596,8 +1605,13 @@ B(x+w*.41*k,.67,z-d*.46,.19,1.3,.19,trim)
 if(palette===1||palette===3)for(let i=-2;i<=2;i++)B(x+i*w*.183,h*.5,z+k*(d*.5+.13),.065,h,.09,trim)
 }
 B(x,h+.12,z,w*.91,.18,d+.06,trim)
-B(x+.31,h+.52,z,w*.43,.71,d*.48,0x788486)
-for(let k of [-1,1])B(x-w*.29,h+.33,z+k*.44,.75,.36,.71,0xb4b5aa)
+// 屋上：機械室の位置と、その横の設備をビルごとにかえる
+{let r=hash2(x*3.3,z*7.1),sd=r<.5?1:-1,r2=hash2(z*2.9,x*1.7)
+B(x+.31*sd,h+.52,z+(r2-.5)*d*.3,w*.43,.71,d*.48,[0x788486,0x8e9290,0x6c7a7e][Math.floor(r2*3)])
+if(r2<.3)for(let i=0;i<3;i++)for(let j=0;j<2;j++)B(x-w*.3*sd+(i-1)*.42*w/3,h+.27,z+(j-.5)*d*.4,w*.13,.03,d*.18,0x2b3d55,0,0,.25)
+else if(r2<.55){B(x-w*.28*sd,h+.22,z,w*.36,.03,d*.7,0x6f9a48);for(let i=0;i<3;i++)B(x-w*.28*sd+(hash2(x+i,z)-.5)*w*.25,h+.3,z+(i-1)*d*.22,.3,.2,.3,0x4f7d3a,0,0,0,ball)}
+else if(r2<.8){B(x-w*.29*sd,h+.5,z+d*.2,.55,.7,.55,0xd2d4d0,0,0,0,disk);B(x-w*.29*sd,h+.86,z+d*.2,.4,.04,.4,0x3a3f42,0,0,0,disk)}
+else for(let k of [-1,1])B(x-w*.29*sd,h+.33,z+k*.44,.75,.36,.71,0xb4b5aa)}
 block=null
 }
 for(let a of [[-6.17,-13.8,3.78,3.57,4,2],[-1.97,-13.8,3.86,3.57,8,1],[2.44,-13.8,4.03,3.57,6,0],[-5.67,-33.02,3.95,4.18,5,0],[-.98,-33.02,4.65,4.81,10,1],[2.7,-33.02,2.13,4.32,4,3],[-4.8,-40.41,4.76,3.35,11,3],[1.26,-40.3,5.41,3.47,7,0],[18.5,-32.58,4.24,3.1,5,2]])tower(...a)
