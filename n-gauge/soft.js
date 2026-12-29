@@ -88,6 +88,7 @@ let l=1-.083*oc+noise*(Y<.25?.065:.016),c=pixels[i]
 pixels[i]=0xff000000|Math.min(255,(c&255)*l)|(Math.min(255,((c>>8)&255)*l)<<8)|(Math.min(255,(c>>>16&255)*(l+.014*oc))<<16)
 }}
 }
+const o0ok=t=>t.lengthSq()>0
 function render(scene,cam){
 let key=[Math.floor(performance.now()/160),cam.position.x,cam.position.y,cam.position.z,cam.aspect,scene.background.r,w,h,document.getElementById('train').value,document.getElementById('cars').firstElementChild.getAttribute('transform')].join()
 if(key===cacheKey||performance.now()-last<40)return;cacheKey=key;last=performance.now()
@@ -96,6 +97,7 @@ if(!groups.length)prepare(scene)
 let night=scene.background.r<.1,light=night?.52:1
 pixels.fill(night?0xff432918:0xffeddbb8);z.fill(0)
 cam.updateMatrixWorld();scene.updateMatrixWorld();p.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+const cp=cam.position,tg=cam.userData.tgt,sightOn=!!tg&&o0ok(tg),sx=tg?tg.x-cp.x:0,sy=tg?tg.y-cp.y:0,sz=tg?tg.z-cp.z:0,hl2=Math.max(.001,sx*sx+sz*sz)
 for(let group of groups){
 let o=group.o
 if(!o.visible||!o.parent.visible){if(group.list&&last-group.used>3500)group.list=null;continue}
@@ -106,6 +108,9 @@ let list=group.list||(group.list=unpack(o,wide))
 let a=M.multiplyMatrices(p,o.matrixWorld).elements,base=o.material.color.clone().convertLinearToSRGB()
 for(let item of list){
 if(item.mask?.hidden)continue
+// カメラと見ている所のあいだの木や小物は描かない（駅や線路が木でかくれないように）
+if(sightOn&&o.isInstancedMesh){let m=item.mask,X,Z,R,top=null;if(m?.tree){X=m.x;Z=m.z;R=m.r*.85+.3;top=m.y+m.h*.85}else if(o.userData.forest){X=item.x;Z=item.z;R=item.r*.6+.3;top=item.y+item.r*.8}
+if(top!==null){let t=((X-cp.x)*sx+(Z-cp.z)*sz)/hl2;if(t>0&&t<.9){let ex=X-cp.x-t*sx,ez=Z-cp.z-t*sz;if(ex*ex+ez*ez<R*R&&top>cp.y+t*sy-.2)continue}}}
 if(item.verts.length>projected.length)for(let k=projected.length;k<item.verts.length;k++)projected.push([0,0,0])
 let {x,y,z:Z,r,verts,faces,col}=item,d=a[3]*x+a[7]*y+a[11]*Z+a[15]
 if(scene.fog.density&&d-r>188&&!item.big||d+r<.12||Math.abs(a[0]*x+a[4]*y+a[8]*Z+a[12])>d+5*r||Math.abs(a[1]*x+a[5]*y+a[9]*Z+a[13])>d+4*r||r*h<d*.7)continue

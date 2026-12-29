@@ -535,7 +535,7 @@ let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
 for(let {kind,items} of forestSets.values()){
 let geo=kind==='trunk'?box:kind==='cone'?coneJ:lump1,o=new T.InstancedMesh(geo,kind==='trunk'?matPlain:fMat,items.length),cc=new T.Color();o.userData.masks=[]
-items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere()
+items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere();o.userData.forest=true
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
 // 追尾カメラと電車のあいだの木は一時的に消す（低い目線でも電車が見えるように）
 {const e=new T.Matrix4().elements,cells=new Map()
@@ -615,7 +615,7 @@ for(let x of [8,12,16])B(x,-.67,z+.73,.48,.8,3.41,0x928c80)
 const TREEBLK=[]
 function tree(x,z,k,kind){
 let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS);if(GD[fj*GNX+fi]<2.4)return
-let al=autoLift;autoLift=false;let y=groundAt(x,z);startBlock(x,z,k,2.8*k);if(!bsc)TREEBLK.push([x,z,k,block])
+let al=autoLift;autoLift=false;let y=groundAt(x,z);startBlock(x,z,k,2.8*k);block.tree=1;block.y=y;if(!bsc)TREEBLK.push([x,z,k,block])
 B(x,y+.015,z,1.25*k,.03,1.25*k,0x557f37,0,0,0,disk)
 if(kind==='c'||kind!=='b'&&hash2(x*91,z*37)<.3){let c=new T.Color(CONI[Math.floor(hash2(x*3,z*3)*CONI.length)])
 B(x,y+.45*k,z,.15*k,.9*k,.15*k,0x5a4632)
@@ -1869,14 +1869,16 @@ let X=p.x+k*q.z,Z=p.z-k*q.x
 if(Math.abs(j-gorge)<21||Math.abs(j-pineM)<20)continue
 tree(X,Z,.8+rand()*.6,'c')
 }
-for(let j=0;j<4;j++)for(let i=0;i<4;i++)plot(-215+i*7,-100+j*8,6.54,7.58,j%2?'rice':'veg',i%2)
+// 区画の幅を行ごとにばらつかせる（同じ大きさの畑が碁盤目に並ばないように）。行の全体の幅は変えない
+const CUTS=(x0,n,step,seed)=>{let w=Array.from({length:n},(_,i)=>.62+hash2(seed,i*7+1)*.76),S=w.reduce((a,b)=>a+b,0),x=x0-step/2,out=[];for(let i=0;i<n;i++){let W=w[i]/S*n*step;out.push([x+W/2,W]);x+=W}return out}
+for(let j=0;j<4;j++)CUTS(-215,4,7,j*13+5).forEach(([X,W],i)=>plot(X,-100+j*8,W-.46,7.58,j%2?'rice':'veg',i%2))
 // 畑ごとにちがう作物と使い方：ビニールハウス・休耕地・とうもろこし・キャベツ。区画の列のあいだに用水路
 var farm;{farm=(x,z,w,d,h)=>{let y=autoLift?0:groundAt(x,z),r=lrng(x,z)
 if(h<.16){for(let k of [-1.6,0,1.6]){B(x,y+.05,z+k,1.3,w-1,1.3,0xdfe8ea,0,pi/2,0,disk);DETL=true;for(let t=-w/2+.6;t<w/2-.5;t+=.6)B(x+t,y+.05,z+k,.03,1.34,1.34,0xb8c4c8,0,pi/2,0,disk);DETL=false}}
 else if(h<.3){B(x,y+.21,z,w-.3,.02,d-.3,0x8a6e4e);DETL=true;for(let k=0;k<26;k++)B(x+(r()-.5)*(w-.6),y+.24,z+(r()-.5)*(d-.6),.25,.12,.25,[fMat,0x9aa058],r()*6,0,0,lump1);DETL=false}
 else if(h<.42){for(let t=-w/2+.5;t<w/2-.3;t+=.42)B(x+t,y+.4,z,.18,.7,d-.6,[fMat,[0x6f9a3a,0x7fa840][Math.floor(r()*2)]],0,0,0)}
 else if(h<.55){DETL=true;for(let t=-w/2+.5;t<w/2-.3;t+=.4)for(let u=-d/2+.5;u<d/2-.3;u+=.4)B(x+t,y+.14,z+u,.24,.16,.24,[fMat,[0x8fb860,0x9ac46a,0x7aa850][Math.floor(r()*3)]],r()*6,0,0,lump1);DETL=false}}
-for(let j=0;j<4;j++)for(let i=0;i<4;i++)farm(-215+i*7,-100+j*8,6.54,7.58,hash2(i*7+3,j*5+1))
+for(let j=0;j<4;j++)CUTS(-215,4,7,j*13+5).forEach(([X,W],i)=>farm(X,-100+j*8,W-.46,7.58,hash2(i*7+3,j*5+1)))
 for(let j=0;j<3;j++){let z=-100+j*8+3.98,y=autoLift?0:groundAt(-204.5,z);B(-204.5,y+.07,z,28,.06,.32,0x5f8a8a);for(let k of [-1,1])B(-204.5,y+.12,z+k*.17,28,.1,.05,0xb5b2a8)}}
 for(let i=0;i<7;i++){let X=-218+(hash2(i,61)-.5)*1.8,Z=-94+i*4.75+(hash2(i,67)-.5)*1.4;shed(X,Z,1.1);tree(X-2,Z-1,1.22)}
 street(-221,-80,1.96,48)
@@ -1884,8 +1886,8 @@ street(-221,-80,1.96,48)
 const n=P.length,N=P.map((p,i)=>{let a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L]}),off=(i,o,dy)=>[P[i][0]+N[i][0]*o,P[i][2]+dy,P[i][1]+N[i][1]*o]
 for(let i=0;i<n-1;i++){stripQuad(off(i,1.6,0),off(i,-1.6,0),off(i+1,1.6,0),off(i+1,-1.6,0),0x589ca9);for(let k of [-1,1])stripQuad(off(i,k*2.1,-.02),off(i,k*1.6,-.01),off(i+1,k*2.1,-.02),off(i+1,k*1.6,-.01),0x7e9a5a)
 for(let o of [-2,-1,0,1,2])markBld(P[i][0]+N[i][0]*o,P[i][1]+N[i][1]*o,.7)}}
-for(let i=0;i<14;i++)plot(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5)
-for(let i=0;i<14;i++)farm(-142+i%7*7,-34+Math.floor(i/7)*8,6.76,7.5,hash2(i*11+5,29))
+for(let j=0;j<2;j++)CUTS(-142,7,7,j*31+9).forEach(([X,W])=>plot(X,-34+j*8,W-.24,7.5))
+for(let j=0;j<2;j++)CUTS(-142,7,7,j*31+9).forEach(([X,W],i)=>farm(X,-34+j*8,W-.24,7.5,hash2((j*7+i)*11+5,29)))
 for(let [X,Z] of [[-118,-66],[-154,-123],[-201,-20],[-110,1]]){for(let i=-1;i<=1;i++){shed(X+4*i+(hash2(X+i,Z)-.5)*1.4,Z+(hash2(Z+i,X)-.5)*2,.96);tree(X+4*i,Z+3,1.3)}}
 window.__towns=Object.assign(window.__towns||{},{inaho:bigTown(-128,-104,-76,-56,{p:.65,maxH:10,bx:8,bz:8}),shirakaba:bigTown(-216,-190,-70,-44,{shops:6,office:0,inn:6,hotel:1})})
 autoLift=false
@@ -2679,7 +2681,7 @@ const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null
 let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===7&&mode!==7){let c=camera.position,f=new V();camera.getWorldDirection(f);let k=c.y>2?Math.min(60,(c.y-1)/Math.max(.2,-f.y)):8;FREE.x=c.x+f.x*k;FREE.z=c.z+f.z*k;FREE.a=Math.atan2(-f.x,-f.z);FREE.d=Math.min(60,Math.max(14,k))}
 mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28,.62][i];for(let a of views.children)a.classList.toggle('active',a===b);el('guide').innerHTML=i===7?'さんぽ：1本指でドラッグすると町の中を移動します。2本指で回す・広げる/つまむで拡大縮小・上下にずらすとかたむきが変わります。<br>':el('guide').innerHTML})
 // 指の下の地面の点（注視点の高さの平面）。地面をつかんで回すのに使う
-const RC=new T.Raycaster(),GPL=new T.Plane(),GP=new V(),NDC=new T.Vector2(),lastTarget=new V()
+const RC=new T.Raycaster(),GPL=new T.Plane(),GP=new V(),NDC=new T.Vector2(),lastTarget=new V();camera.userData.tgt=lastTarget
 const groundPt=(cx,cy)=>{let r=canvas.getBoundingClientRect();NDC.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);RC.setFromCamera(NDC,camera);GPL.set(new V(0,1,0),-lastTarget.y);let h=RC.ray.intersectPlane(GPL,GP);if(!h||GP.distanceTo(camera.position)>600)return null;return h.clone()}
 const angAt=p=>Math.atan2(p.z-lastTarget.z,p.x-lastTarget.x)
 // 2点の位置から、地面がどれだけ回ったか（つかんだ地面が指についてくるように）
