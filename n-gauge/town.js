@@ -2197,14 +2197,18 @@ const ART=[
 ['中央ビル北口の橋',[[3,-30.5],[18,-30.5]],1.85],
 ['白樺高原駅前',[[-222,-61.5],[-216,-61.5]],1.85],
 // 線路は直角にわたる（ななめに線路を横切らない）
-['稲穂駅前通り',[[-107,-1],[-100,-2.5],[-96.6,-4.6],[-97.6,-8.3],[-99,-11.6],[-100.3,-15.4],[-99.5,-19.5],[-94,-23.5],[-87,-26.5],[-82,-31],[-80,-41],[-79,-49]],1.85]]
+['稲穂駅前通り',[[-107,-1],[-100,-2.5],[-96.6,-4.6],[-97.6,-8.3],[-99,-11.6],[-100.3,-15.4],[-99.5,-19.5],[-94,-23.5],[-87,-26.5],[-82,-31],[-80,-41],[-79,-49]],1.85],
+// 稲穂駅：ホームは線路の北側。北口から駅前通りへ
+['稲穂駅北口',[[-114.2,-12.2],[-108,-15.6],[-103,-18.4],[-99.5,-19.5]],1.85,'s'],
+// 北山駅：駅の北口から幹線まで
+['北山駅前',[[258.5,-132.4],[259.6,-138.5],[260.5,-144.9]],1.85,'e']]
 const snapRoad=(x,z,r=12)=>{let b=null,bd=1e9;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){let q=fIdx(x+i,z+j);if(q<0||ROADR[q]!==1)continue;let d=Math.hypot(i,j);if(d<bd){bd=d;b=[x+i,z+j]}}return b}
 const spline=(P,step=1.2)=>{let out=[P[0]];for(let k=0;k<P.length-1;k++){let p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(P.length-1,k+2)],L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),n=Math.max(1,Math.ceil(L/step))
 for(let t=1;t<=n;t++){let u=t/n,u2=u*u,u3=u2*u,f=(a,b,c,d)=>.5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3);out.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}return out}
 NETSTAT.arterial=[];const ARTD={}
 for(let [a,b,w] of XROADS){let L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/1.2),D=[];for(let t=0;t<=n;t++)D.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]);drawPath(D,w)}
 NETSTAT.xroads=XROADS.length
-for(let [nm,P,w] of ART){let Q=P.map(p=>[...p]);let a=snapRoad(...Q[0]),b=snapRoad(...Q.at(-1));if(a)Q[0]=a;if(b)Q[Q.length-1]=b
+for(let [nm,P,w,ns=''] of ART){let Q=P.map(p=>[...p]);let a=ns.includes('s')?Q[0]:snapRoad(...Q[0]),b=ns.includes('e')?Q.at(-1):snapRoad(...Q.at(-1));if(a)Q[0]=a;if(b)Q[Q.length-1]=b
 let D=spline(Q);drawPath(D,w);ARTD[nm]=D;let L=0;for(let k=1;k<D.length;k++)L+=Math.hypot(D[k][0]-D[k-1][0],D[k][1]-D[k-1][1]);NETSTAT.arterial.push(nm+':'+Math.round(L)+(a?'':'（始点つながらず）')+(b?'':'（終点つながらず）'))}
 // 街道ぞいの村：道を引いたあとで、その道に玄関を向けて家を建てる（山の斜面に格子はつくらない）
 const roadside=(D,inBox,step,kinds)=>{let n=0,last=-1e9;let acc=0
