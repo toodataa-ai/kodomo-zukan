@@ -16,7 +16,7 @@ const LUU={value:null},HTU={value:null},LUB={value:new T.Vector4(-330,-330,800,5
 // 建物の壁の、地面に近いところを少し暗く（接地の陰）
 function baseAO(m,tag){let f=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(f)f.call(m,sh,r);Object.assign(sh.uniforms,{uHT:HTU,uHTB:HTB,uLU:LUU,uLUB:LUB})
 sh.vertexShader='varying vec3 vBW,vBN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 bw=vec4(transformed,1.);vec3 bn=objectNormal;\n#ifdef USE_INSTANCING\nbw=instanceMatrix*bw;bn=mat3(instanceMatrix)*bn;\n#endif\nvBW=(modelMatrix*bw).xyz;vBN=normalize(mat3(modelMatrix)*bn);}')
-sh.fragmentShader='uniform sampler2D uHT,uLU;uniform vec4 uHTB,uLUB;varying vec3 vBW,vBN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float gh=texture2D(uHT,(vBW.xz-uHTB.xy)/uHTB.zw).r,hb=vBW.y-gh,sd=1.-abs(vBN.y),ao=texture2D(uLU,(vBW.xz-uLUB.xy)/uLUB.zw).r;\nif(hb>-.3)diffuseColor.rgb*=1.-sd*(1.-smoothstep(0.,.6,hb))*(.3+.3*ao);}')}
+sh.fragmentShader='uniform sampler2D uHT,uLU;uniform vec4 uHTB,uLUB;varying vec3 vBW,vBN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float gh=texture2D(uHT,(vBW.xz-uHTB.xy)/uHTB.zw).r,hb=vBW.y-gh,sd=1.-abs(vBN.y),ao=texture2D(uLU,(vBW.xz-uLUB.xy)/uLUB.zw).r;\nif(hb>-.3)diffuseColor.rgb*=1.-sd*(1.-smoothstep(0.,.6,hb))*(.3+.3*ao);\n// 壁の雨だれの筋と、上の縁の汚れ（高い壁だけ）\nif(hb>.8&&sd>.6){float cx=dot(vBW.xz,vec2(abs(vBN.z),abs(vBN.x)))*7.;float st=fract(sin(floor(cx)*91.7)*4375.85);st=smoothstep(.72,1.,st)*(.35+.65*fract(-hb*.29+st*3.));diffuseColor.rgb*=1.-.1*st*smoothstep(.8,2.,hb);}}')}
 m.customProgramCacheKey=()=>'bao-'+tag}
 // 船体：上から見て船首がとがり、底がすぼまった形
 const HULL=(()=>{const sh=new T.Shape();sh.moveTo(-1,-.5);sh.lineTo(.35,-.5);sh.quadraticCurveTo(.85,-.42,1.15,0);sh.quadraticCurveTo(.85,.42,.35,.5);sh.lineTo(-1,.5);sh.lineTo(-1,-.5)
@@ -2526,22 +2526,27 @@ NETSTAT.zebra=nx0;NETSTAT.deadEnds=nd}
 // 取りこわした建物の看板も外す
 for(let [a,b] of SIGNB)if(b.gone&&a.parent)a.parent.remove(a)
 // 焼きこみ：建物などの足もと・道ばた・線路わき・家のまわりを地図にして、地面と道と建物の色づけに使う
-if(!SOFT){const RS=2,W=FW*RS,H=FH*RS,occ=new Float32Array(W*H),rdm=new Float32Array(W*H),rlm=new Float32Array(W*H)
+if(!SOFT){const RS=1,W=FW*RS,H=FH*RS,FP=[]
 for(let {geo,parent,items} of batches.values()){if(parent!==scene||geo!==box&&geo!==disk)continue
 for(let it of items){if(it[2]&&it[2].gone)continue;let e=it[0].elements,hx=Math.hypot(e[0],e[1],e[2])/2,hz=Math.hypot(e[8],e[9],e[10])/2,hy=Math.hypot(e[4],e[5],e[6])/2
 if(hx*hz<.012||hy<.17)continue;let x=e[12],y=e[13],z=e[14],g=groundAt(x,z);if(y-hy-g>.3||y+hy-g<.32)continue
-let ux=e[0]/(2*hx),uz=e[2]/(2*hx),vx=e[8]/(2*hz),vz=e[10]/(2*hz),R=Math.hypot(hx,hz)
-for(let i=Math.max(0,Math.floor((x-R-FX0)*RS));i<=Math.min(W-1,Math.ceil((x+R-FX0)*RS));i++)for(let j=Math.max(0,Math.floor((z-R-FZ0)*RS));j<=Math.min(H-1,Math.ceil((z+R-FZ0)*RS));j++){let px=FX0+(i+.5)/RS-x,pz=FZ0+(j+.5)/RS-z;if(Math.abs(px*ux+pz*uz)<=hx&&Math.abs(px*vx+pz*vz)<=hz)occ[j*W+i]=1}}}
+FP.push([x,z,hx,hz,e[0]/(2*hx),e[2]/(2*hx),e[8]/(2*hz),e[10]/(2*hz),Math.hypot(hx,hz)])}}
+// 重い焼きこみは最初の画面を出してから（それまでは陰なしの1画素）
+LUU.value=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat,T.UnsignedByteType);LUU.value.needsUpdate=true
+const runBake=()=>{const occ=new Float32Array(W*H),rdm=new Float32Array(W*H),rlm=new Float32Array(W*H)
+for(let [x,z,hx,hz,ux,uz,vx,vz,R] of FP){
+for(let i=Math.max(0,Math.floor((x-R-FX0)*RS));i<=Math.min(W-1,Math.ceil((x+R-FX0)*RS));i++)for(let j=Math.max(0,Math.floor((z-R-FZ0)*RS));j<=Math.min(H-1,Math.ceil((z+R-FZ0)*RS));j++){let px=FX0+(i+.5)/RS-x,pz=FZ0+(j+.5)/RS-z;if(Math.abs(px*ux+pz*uz)<=hx&&Math.abs(px*vx+pz*vz)<=hz)occ[j*W+i]=1}}
 // 木の根もと：樹冠の下を少し暗く
 for(let [o] of FOREST){if(o.geometry!==box)continue;let a=o.instanceMatrix.array;for(let k=0;k<o.count;k++){let x=a[k*16+12],z=a[k*16+14],r=Math.max(.6,Math.hypot(a[k*16],a[k*16+2])*4.5),ci=Math.round((x-FX0)*RS),cj=Math.round((z-FZ0)*RS),R=Math.ceil(r*RS)
 for(let ii=-R;ii<=R;ii++)for(let jj=-R;jj<=R;jj++){let i=ci+ii,j=cj+jj;if(i<0||j<0||i>=W||j>=H)continue;let d=Math.hypot(ii,jj)/RS/r;if(d<1){let v=.55*(1-d*d);if(occ[j*W+i]<v)occ[j*W+i]=v}}}}
-for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(ROADR[(j>>1)*FW+(i>>1)])rdm[j*W+i]=1
-for(let sec of [beach,east,north,west,coast,hills,ocean,alpineB])for(let t=0;t<sec.N;t+=.25){let q=sec.pos(t);if(Math.abs(.26+sec.height(t)-groundAt(q.x,q.z))>.9)continue;let ci=Math.round((q.x-FX0)*RS),cj=Math.round((q.z-FZ0)*RS);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){let i=ci+a,j=cj+b;if(i>=0&&j>=0&&i<W&&j<H&&a*a+b*b<=5)rlm[j*W+i]=1}}
+for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(ROADR[Math.floor(j/RS)*FW+Math.floor(i/RS)])rdm[j*W+i]=1
+for(let sec of [beach,east,north,west,coast,hills,ocean,alpineB])for(let t=0;t<sec.N;t+=.25){let q=sec.pos(t);if(Math.abs(.26+sec.height(t)-groundAt(q.x,q.z))>.9)continue;let ci=Math.round((q.x-FX0)*RS),cj=Math.round((q.z-FZ0)*RS);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){let i=ci+a,j=cj+b;if(i>=0&&j>=0&&i<W&&j<H)rlm[j*W+i]=1}}
 const blur=(src,r,n=2)=>{let a=Float32Array.from(src),b=new Float32Array(W*H);for(let k=0;k<n;k++){for(let j=0;j<H;j++){let o=j*W,s=0;for(let i=-r;i<=r;i++)s+=a[o+Math.min(W-1,Math.max(0,i))];for(let i=0;i<W;i++){b[o+i]=s/(2*r+1);s+=a[o+Math.min(W-1,i+r+1)]-a[o+Math.max(0,i-r)]}}
 for(let i=0;i<W;i++){let s=0;for(let j=-r;j<=r;j++)s+=b[Math.min(H-1,Math.max(0,j))*W+i];for(let j=0;j<H;j++){a[j*W+i]=s/(2*r+1);s+=b[Math.min(H-1,j+r+1)*W+i]-b[Math.max(0,j-r)*W+i]}}}return a}
-const ao=blur(occ,2),st=blur(occ,7),rd=blur(rdm,1),rl=blur(rlm,2),D=new Uint8Array(W*H*4)
+const ao=blur(occ,1),st=blur(occ,4),rd=blur(rdm,1,1),rl=blur(rlm,1),D=new Uint8Array(W*H*4)
 for(let q=0;q<W*H;q++){D[q*4]=Math.min(255,ao[q]*1.9*255);D[q*4+1]=rd[q]*255;D[q*4+2]=rl[q]*255;D[q*4+3]=Math.min(255,st[q]*3.2*255)}
-const t=new T.DataTexture(D,W,H,T.RGBAFormat,T.UnsignedByteType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;LUU.value=t
+const t=new T.DataTexture(D,W,H,T.RGBAFormat,T.UnsignedByteType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;LUU.value=t;window.__baked=true}
+requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(runBake,50)))
 const P=GROUND_GEO.attributes.position.array,hd=new Uint16Array(GNX*GNZ);for(let q=0;q<GNX*GNZ;q++)hd[q]=T.DataUtils.toHalfFloat(P[q*3+1])
 const h=new T.DataTexture(hd,GNX,GNZ,T.RedFormat,T.HalfFloatType);h.magFilter=h.minFilter=T.LinearFilter;h.needsUpdate=true;HTU.value=h;HTB.value.set(GX0-GS/2,GZ0-GS/2,GNX*GS,GNZ*GS)
 baseAO(mat,'m');baseAO(matPlain,'p');baseAO(fMat,'f');for(let k in PAT)baseAO(PAT[k],'pat'+k)}
@@ -2573,8 +2578,9 @@ const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depth
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
 fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR;uniform vec2 uPx;varying vec2 vU;
 float lin(float d){float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
-float coc(vec2 uv){float z=lin(texture2D(tD,uv).r);return clamp(abs(1.-uFocus/z)*.85-.1,0.,1.);}
-void main(){float c0=coc(vU),R=uR*c0;vec3 acc=texture2D(tC,vU).rgb;float ws=1.;
+float FZ;
+float coc(vec2 uv){float z=lin(texture2D(tD,uv).r);return clamp(abs(1.-FZ/z)*.85-.14,0.,1.);}
+void main(){FZ=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?(i==1?-.05:.05):0.,i>2?(i==3?-.05:.05):0.);FZ+=min(lin(texture2D(tD,vec2(.5,.52)+o).r),uFocus*1.6);}FZ/=5.;float c0=coc(vU),R=uR*c0;vec3 acc=texture2D(tC,vU).rgb;float ws=1.;
 for(int i=0;i<14;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/14.)*R;vec2 uv=vU+vec2(cos(a),sin(a))*r*uPx;float cs=coc(uv)*uR;float w=clamp(cs-r*.7+.6,0.,1.);acc+=texture2D(tC,uv).rgb*w;ws+=w;}
 vec3 c=acc/ws;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=clamp(c/(1.+c*.12)*1.1,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
 vec2 d=vU-.5;c*=1.-.22*pow(clamp(length(d*vec2(1.,1.2))*1.25,0.,1.),2.6);
