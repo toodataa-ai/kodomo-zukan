@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 12</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 13</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -65,8 +65,10 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第13版　駅前の外壁</b><br>国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025</a> の建築物LOD2を加工。UDX・ダイビル・ヨドバシの本体、側面、屋上に使用。窓枠、掲示物、入口と照明の寸法は写真から推定。アトレは既存の模型に外装を追加。広告とテナントは撮影当時のものを含みます。</p>
+<p>写真を切り出し、遠近とサイズを補正。ヨドバシの看板・広告は正和 <a href="https://commons.wikimedia.org/wiki/File:Yodobashi-Akiba_2015.JPG">Yodobashi-Akiba 2015</a>。加工画像も <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。UDXの表示は Steve Nagata <a href="https://commons.wikimedia.org/wiki/File:AKIBA_BRIDGE_%26_UDX_Building.jpg">AKIBA BRIDGE &amp; UDX Building</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）。駅名と壁面は Matthide127 <a href="https://commons.wikimedia.org/wiki/File:20240118_Akihabara_Station_Electric_Town.jpg">20240118 Akihabara Station Electric Town</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>）。北口の形状参考　<a href="https://commons.wikimedia.org/wiki/File:JR_Akihabara_Station_Electric_Town_entrance_in_August_2025.jpg">2025年8月の外観</a>。</p>
 <p><b>ラジオ会館の正面・屋上</b><br>写真提供　Stephen Kelly / <a href="https://commons.wikimedia.org/wiki/File:Akihabara_Radio_Kaikan_Shopping_Building_(53416976349).jpg">Akihabara Radio Kaikan Shopping Building</a>（2023年10月18日、<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）。館名・店舗表示6点を切り抜き、遠近補正・一部背景除去。形状参考　<a href="https://commons.wikimedia.org/wiki/File:2nd_generation_Akihabara_Radio_Kaikan.JPG">2015年の外観</a>。建物本体は国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025 LOD2</a>（bldg_36c39baf-8d4c-48ef-80e3-026660ac9619）を加工。正面の寸法は写真から推定。上階の窓は写真の色分布を参考に透過光を表現し、絵柄は未再現。ビジョン・模型展の広告と内装は創作です。</p>
-<p><b>駅前の4棟</b><br><a href="https://udx.jp/about/">UDX</a>・<a href="https://www.daibiru.co.jp/properties/office/akihabara/">ダイビル</a>・<a href="https://www.yodobashi-akiba.com/information/information_8.html">ヨドバシ</a>・<a href="https://akihabara-radiokaikan.co.jp/floor-guide/">ラジオ会館</a>。建物の輪郭と高さは都市モデルに基づきます。階高配分、窓割り、外装、入口や屋上設備は推定。広告と店内展示は創作です。</p>
+<p><b>駅前の4棟</b><br><a href="https://udx.jp/about/">UDX</a>・<a href="https://www.daibiru.co.jp/properties/office/akihabara/">ダイビル</a>・<a href="https://www.yodobashi-akiba.com/information/information_8.html">ヨドバシ</a>・<a href="https://akihabara-radiokaikan.co.jp/floor-guide/">ラジオ会館</a>。建物の輪郭と高さは都市モデルに基づきます。階高配分、窓割り、外装、入口や屋上設備は推定。広告と店内展示には創作部分があります。</p>
 <p><b id="check10">寸法チェック中</b></p>
 <p><b>公表寸法を反映</b><br><a href="https://www.jeki.co.jp/transit_ad/entry/?cat=st_signage&amp;id=104">AKIBA WARP</a> は八角柱8本に計32面。画面は各1.01×1.80m。<a href="https://www.jeki.co.jp/transit_ad/entry/?cat=st_signage&amp;id=57">AKIBA CAP</a> は全長31.74m、高さ1.98m。画面は寸法確認用の試験表示。軌間は在来線1,067mm、新幹線1,435mm。<a href="https://openjicareport.jica.go.jp/pdf/12305538_02.pdf">車両資料</a>・<a href="https://www.nipponsteel.com/product/catalog_download/pdf/K003.pdf">レール断面の参考資料</a></p>
 <p><b>位置は図面から読み取り</b><br><a href="https://www.jred.co.jp/projects/p174.html">JR東日本建築設計の平面図・写真</a>と広告配置図を参照。柱間隔・照明・高さ・壁の位置は実測未確認。CAPの屈曲部は掲載図の折れ線で、曲率は未確定です。</p>
@@ -79,8 +81,12 @@ const [rx,rz]=loc(35.69778,139.77167),[ux,uz]=loc(35.700558,139.772664),[yx,yz]=
 const tilt=Math.atan2(-bx,bz),riverZ=x=>bz+(x-bx)*(mz-bz)/(mx-bx)
 const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉原UDX','#318087'],[yx,yz,23,16,13,'ヨドバシAkiba','#b33937']]
 import {shell,photos} from './kaikan12.js'
+import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 const {blocks,water,streets,loop,axis}=city
+// Follow the LOD2 footprint around the curved corner and delivery entrance.
+blocks[252][1]=[30.57,-23.28,30.05,-21,29.67,-19.21,29.2,-16.75,28.99,-12.99,28.93,-10.78,29.28,-6.93,29.46,-5.68,29.69,-4.59,30.23,-3.85,30.84,-3.17,31.52,-2.83,32.17,-2.55,39.97,-1.65,39.61,1.48,41.65,1.72,41.56,-11.79,41.35,-14.06,41.52,-24.82,34.71,-25.16,34.52,-22.35,31.07,-22.46,31.12,-23.11,31.06,-23.37,30.98,-23.45,30.82,-23.46,30.68,-23.43,30.57,-23.28]
+blocks[216][0]=34.82;blocks[1032][0]=25.04;blocks[252][0]=14.54
 const spine=new T.CatmullRomCurve3(axis.map(([x,z])=>new T.Vector3(x,0,z)))
 const length=spine.getLength()
 let center=0
@@ -289,6 +295,10 @@ const o0ok=t=>t.lengthSq()>0
 function mapped(o,night){
  const image=o.material.map.image
  if(!image?.width||!o.visible)return
+ if(o.userData.isRoof){
+  const bs=o.geometry.boundingSphere
+  if(bs&&!new T.Frustum().setFromProjectionMatrix(p).intersectsSphere(bs))return
+ }
  const iw=image.width,ih=image.height
  if(!o.userData.rgba){
   const tmp=document.createElement('canvas');tmp.width=iw;tmp.height=ih
@@ -297,7 +307,7 @@ function mapped(o,night){
  }
  const data=o.userData.rgba,g=o.geometry,idx=g.index?.array,xyz=g.attributes.position,uv=g.attributes.uv
  const proj=M.multiplyMatrices(p,o.matrixWorld),verts=[],roof=o.userData.isRoof
- const gain=roof?(night?.32:1.08):1
+ const gain=roof?(night?.43:1.06):1
  for(let i=0;i<xyz.count;i++){
   const v=new T.Vector4(xyz.getX(i),xyz.getY(i),xyz.getZ(i),1).applyMatrix4(proj),r=1/v.w
   verts.push([(1+v.x*r)*w/2,(1-v.y*r)*h/2,r,uv.getX(i)*iw*r,(roof?uv.getY(i):1-uv.getY(i))*ih*r])
@@ -999,6 +1009,7 @@ function shopFrontage(id,h){
 }
 
 function solid(h,p,n,water=false,id=-1){
+ if(n>=1&&n<=3)return
  if(id===95){radioShell();shopFrontage(id,11.133);return}
  let v=[]
  for(let i=0;i<p.length-2;i+=2)v.push(new T.Vector2(p[i],p[i+1]))
@@ -1552,112 +1563,155 @@ function lobby(f,u,base,width,name){
  }
  f.text(u,base+1.213,.25,width,.282,name,'#fff','#223441')
 }
-function landmark([h,p,n]){
- const mall=n===2,udx=n===1
- const base=mall?2.9:udx?5.18:3.86,levels=mall?7:udx?18:28
- const pitch=(h-base)/levels
+// Textured PLATEAU LOD2, Chiyoda 2025. Float32 XYZ/UV in model space, Uint16 triangle indices.
+function surveyed([count,gid,binary,texture]){
+ const buf=Uint8Array.from(atob(binary),c=>c.charCodeAt(0)).buffer
+ const vertices=new Float32Array(buf,0,count*5),faces=new Uint16Array(buf,count*20)
+ const pos=new Float32Array(count*3),uv=new Float32Array(count*2)
+ for(let i=0;i<count;i++){
+  pos.set(vertices.subarray(i*5,i*5+3),3*i)
+  uv.set(vertices.subarray(i*5+3,i*5+5),2*i)
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2))
+ g.setIndex(new T.BufferAttribute(faces,1))
+ if(!renderer.cpu){g=g.toNonIndexed();g.computeVertexNormals()}
+ g.computeBoundingSphere()
+ const tex=new T.TextureLoader().load('data:image/webp;base64,'+texture)
+ tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.72}))
+ m.name=gid;m.castShadow=m.receiveShadow=true;m.userData.survey=m.userData.isRoof=true
+ root.add(m)
+}
+const plates={}
+function plate(f,key,u,y,d,w,h,start=0,end=1){
+ const m=f.art(u,y,d,w,h,()=>{}),map=m.material.map,cv=map.image
+ m.visible=false;m.userData.survey=true
+ const img=plates[key]??=new Image()
+ function renderPlate(){
+  const sw=(end-start)*img.width
+  cv.width=Math.max(1,Math.round(sw));cv.height=img.height
+  const ctx=cv.getContext('2d')
+  ctx.drawImage(img,img.width*start,0,sw,img.height,0,0,cv.width,cv.height)
+  map.needsUpdate=true;m.visible=true
+ }
+ if(img.naturalWidth)renderPlate()
+ else{img.addEventListener('load',renderPlate,{once:true});if(!img.src)img.src=facade[key]}
+ return m
+}
+function edge(p,i){
+ const [x,z,X,Z]=p.slice(i,i+4)
+ return [frontage((X+x)/2,(Z+z)/2,-Math.atan2(Z-z,X-x)),Math.hypot(X-x,Z-z)]
+}
+function tower(p,bottom,top,levels,isUDX){
+ const H=top-bottom,step=H/levels
  for(let i=0;i<p.length-2;i+=2){
-  const [x,z,X,Z]=p.slice(i,i+4),w=Math.hypot(X-x,Z-z)
-  const f=frontage((X+x)/2,(Z+z)/2,-Math.atan2(Z-z,X-x))
-  const bays=Math.max(1,Math.round(w/(mall?.55:udx?.43:.378))),b=w/bays
-  const cap=mall?0xe3e2dc:udx?0x80999e:0x9da6a5
-  f(0,base/2,.012,w,base,.071,0x182d38)
-  for(let j=0;j<(mall?2:udx?4:3);j++){
-   const lo=udx?[0,2.05,3.1,4.13][j]:j*base/(mall?2:3)
-   const H=udx?[2.05,1.05,1.03,1.05][j]:base/(mall?2:3)
+  const [f,w]=edge(p,i),N=Math.ceil(w/(isUDX?.395:.358))
+  for(let k=0;k<=N;k++){
+   const u=w*(k/N-.5)
+   f(u,bottom+H/2,.036,k%5===0?.047:.019,H,.092,isUDX?0xa5babe:0x909da2)
+   if(k%5===0)f(u,bottom+H/2,.095,.018,H,.043,0xc2cbcc)
+  }
+  for(let k=0;k<levels;k++){
+   const y=bottom+k*step
+   f(0,y+.032,.039,w,.057,.103,isUDX?0x5b7885:0x465661)
+   f(0,y+.109,.062,w,.023,.066,0xb8c1c5)
+   for(let j=1;j<N;j+=5)if((j*21+k*11+i)%7===1)f(w*((j+.4)/N-.5),y+.73*step,.04,w/N*.74,.024,.023,0xfff8d0)
+  }
+  f(0,top-.025,.03,w,.071,.111,0x98a2a1)
+ }
+}
+function ground(p,base,rows){
+ for(let i=0;i<p.length-2;i+=2){
+  const [f,w]=edge(p,i)
+  for(let j=0;j<rows;j++){
+   let lo=rows===4?[0,2.05,3.1,4.13][j]:j*base/rows
+   let H=rows===4?[2.05,1.05,1.03,1.05][j]:base/rows
    f.windows(0,lo+H*.48,.074,w,H*.91,Math.max(1,Math.ceil(w/.61)))
-   f(0,lo+H-.04,.16,w,.11,.22,cap)
+   f(0,lo+H-.04,.16,w,.11,.22,0x899699)
    f(0,lo+H-.109,.213,w,.025,.109,iron)
   }
-  for(let j=0;j<bays;j+=4)f((j+.5)*b-w/2,base/2,.206,Math.min(w,.136),base,.21,mall?0x54474a:cap)
-  if(mall){
-   f(0,(h+base)/2,.044,w,h-base,.126,cap)
-   for(let j=0;j<bays;j++){
-    const u=(j+.5)*b-w/2
-    f(u,(h+base)/2,.123,b-.021,h-base,.067,[0xdeddd6,0xf3f0e7,0xdbdcda,0xeeeeea][j%4])
-    f(u-b*.41,(h+base)/2,.176,.033,h-base,.053,0x969ba0)
-   }
-   for(let k=0;k<levels;k++)f(0,base+pitch*k,.167,w,.027,.035,0x999a96)
-   for(let k=0;k<7;k++)f(0,base+.05+k*.083,.24,w,.039,.129,k===0?0xe02024:iron)
-   if(w>1.6){
-    const posters=Math.max(1,Math.floor(w/1.38))
-    for(let j=0;j<posters;j++){
-     let u=((j+.5)/posters-.5)*w,W=w/posters-.093
-     f(u,5.64,.23,W+.064,4.87,.16,iron)
-     f.art(u,5.64,.325,W,4.76,(g,H)=>{
-      let q=(j+i)%6
-      g.fillStyle=['#aa2234','#24354a','#e6e4d9','#233e61','#781d22','#141a21'][q];g.fillRect(0,0,1024,H)
-      g.fillStyle=q===2?'#292e35':'#fff';g.font='bold 320px sans-serif'
-      const word=['カメラ','電化製品','パソコン','ゲーム','時計','オーディオ'][q]
-      Array.from(word).forEach((t,k)=>g.fillText(t,512,H*(.17+.51*(k+.5)/word.length)))
-      g.fillRect(84,H*.77,856,15);g.font='bold 144px sans-serif';g.fillText('Yodobashi',512,H*.87,930)
-     })
-     f(u,8.13,.36,W,.049,.386,steel)
-     f(u,8.09,.527,W*.66,.044,.058,litBar)
-    }
-   }
-   if(i===12||i===4||i===18){
-    f.text(0,10.86,.235,i===4?8.1:w*.84,i===4?.84:Math.min(w*.143,1.08),'Yodobashi-Akiba','#272939')
-    f.text(0,2.605,.373,i===4?6.1:w*.89,.497,'ヨドバシカメラ　マルチメディア Akiba','#fff','#ac1824')
-    lobby(f,0,0,Math.min(4.22,w*.76),'Yodobashi-Akiba')
-   }
-  }else{
-   f(0,(h+base)/2,.045,w,h-base,.091,udx?0x234859:0x203743)
-   for(let k=0;k<levels;k++){
-    let y=base+k*pitch
-    f(0,y+pitch*.548,.104,w,pitch*.729,.057,udx?0x518696:0x446270)
-    for(let j=0;j<bays;j++){
-     let u=(j+.5)*b-w/2,r=(j*31+k*19+i*7+j*k*13)%101
-     if(r<32)f(u,y+pitch*.55,.14,b-.023,pitch*.7,.017,[0x749aa0,0x304f5e,0x9baca6,0x395669,0x698696][r%5])
-     if(r<13)f(u,y+pitch*.76,.154,b*.64,.033,.018,0xffebc0)
-    }
-    f(0,y+.077,.136,w,.126,.078,udx?0x467582:0x344b55)
-    f(0,y+.155,.17,w,.026,.054,cap)
-   }
-   for(let j=0;j<=bays;j++){
-    let U=j*b-w/2
-    f(U,(h+base)/2,.192,j%5===0?.055:.023,h-base,.082,cap)
-    if(j%5===0)f(U,(h+base)/2,.251,.026,h-base,.08,0xc3c8bd)
-   }
-   if(udx&&i===0){
-    f(0,2.002,.538,w,.106,1.168,0xa7a8a2)
-    lobby(f,-2.54,2.054,2.81,'AKIHABARA UDX')
-    f(.55,3.94,.388,3.17,1.942,.262,0x182535)
-    f.art(.55,3.94,.53,3,1.69,(g,H)=>{
-     g.fillStyle='#072335';g.fillRect(0,0,1024,H)
-     for(let k=0;k<46;k++){g.strokeStyle='hsl('+(173+k)+',82%,54%)';g.beginPath();g.moveTo(0,H*.95-k*6);g.bezierCurveTo(340,H*.05,670,H*1.3-k*17,1024,k*7);g.stroke()}
-     g.fillStyle='#fff';g.font='bold 191px sans-serif';g.fillText('UDX',512,H*.44);g.font='47px sans-serif';g.fillText('A K I H A B A R A',512,H*.72)
-    })
-    for(let k=0;k<22;k++)f(3.48,4.15+k*.042,.332,2.51,.021,.071,trim)
-    f.text(3.46,3.85,.371,2.29,.323,'AKIBA ICHI','#182f51','#e6e6de')
-   }
-   if(!udx&&(i===0||i===6)){
-    lobby(f,i===0?1.79:0,i===0?2.05:0,3.03,'秋葉原ダイビル')
-    if(i===0)f(1.79,1.997,.687,3.54,.105,1.43,0xa8aeab)
-    for(let k=0;k<9;k++)f(0,3.43+k*.046,.357,w,.025,.17,0xbfc2be)
-   }
-  }
-  f(0,h+.073,0,w,.174,.235,cap)
-  f(0,h+.172,0,w,.039,.249,iron)
-  if(w>3){
-   for(let j=0;j<=Math.ceil(w/.65);j++)f(w*(j/Math.ceil(w/.65)-.5),h+.351,-.18,.026,.42,.026,steel)
-   f(0,h+.561,-.18,w,.027,.028,steel)
-   f(0,h+.361,-.18,w,.018,.018,steel)
-  }
+  const n=Math.ceil(w/1.7)
+  for(let j=0;j<n;j++)f(w*(j/n-.5),base/2,.206,.136,base,.21,0xa4acad)
  }
- const plant=frontage(...(mall?[35.6,-14.3,0]:udx?[-10.5,-52,-.094]:[-19.9,-23,-.09]))
- plant(0,h+.61,0,4.8,1.22,4.4,0x959e9e)
- for(let k=0;k<13;k++)plant(0,h+.14+k*.08,2.23,4.72,.041,.091,iron)
- for(let j=-2;j<=2;j++)for(let k of [-1,1]){
-  plant(j*.86,h+1.48,k*.86,.81,.52,1.31,0xbec3ba)
-  for(let t of [-1,1]){
-   const [X,Z]=plant.point(j*.86,k*.86+t*.318)
-   B(X,h+1.75,Z,.536,.037,.536,iron,0,0,0,round)
-   for(let l=-2;l<=2;l++)plant(j*.86+l*.081,h+1.774,k*.86+t*.318,.018,.021,.434,steel)
+}
+function crossfield(){
+ const p=blocks[1032][1],q=blocks[216][1]
+ surveyed(udx);surveyed(daibiru)
+ ground(p,5.18,4);tower(p,5.18,24.74,18,true)
+ const [f,w]=edge(p,0)
+ f(0,2.002,.538,w,.106,1.168,0xa7a8a2)
+ lobby(f,-2.54,2.054,2.81,'AKIHABARA UDX')
+ f(-.334,3.94,.388,2.88,1.775,.262,0x182535)
+ f.art(-.334,3.94,.53,2.775,1.596,(g,H)=>{
+  g.fillStyle='#072335';g.fillRect(0,0,1024,H)
+  for(let k=0;k<46;k++){g.strokeStyle='hsl('+(173+k)+',82%,54%)';g.beginPath();g.moveTo(0,H*.95-k*6);g.bezierCurveTo(340,H*.05,670,H*1.3-k*17,1024,k*7);g.stroke()}
+  g.fillStyle='#fff';g.font='bold 191px sans-serif';g.fillText('UDX',512,H*.44);g.font='47px sans-serif';g.fillText('A K I H A B A R A',512,H*.72)
+ }).userData.survey=true
+ for(let k=0;k<44;k++)f(2.86,4.067+k*.024,.332,3.43,.011,.071,trim)
+ f(2.86,3.818,.338,3.49,.436,.131,ivory13)
+ plate(f,'udxsign',3.574,3.819,.413,1.55,.334)
+ for(let i=0;i<15;i++)f(-3.22+i*.385,2.063,.879,.014,.008,.52,steel)
+ for(let k of [-1,1]){
+  f(k*4.715,2.57,.319,.304,5.14,.332,0x354550)
+  f(k*2.953,3.151,.513,3.67,.069,.711,steel)
+  f(k*2.953,3.108,.818,3.58,.023,.043,litBar)
+ }
+ ground(q,4.32,3)
+ tower([-14.03,-20.68,-13.34,-28.61,-24.55,-29.6,-25.24,-21.67,-14.03,-20.68],4.32,34.81,28,false)
+ for(let i of [0,6]){
+  const [g,L]=edge(q,i)
+  lobby(g,i===0?1.79:0,i===0?2.05:0,3.03,'秋葉原ダイビル')
+  if(i===0)g(1.79,1.997,.687,3.54,.105,1.43,0xa8aeab)
+  for(let k=0;k<9;k++)g(0,3.43+k*.046,.357,L,.025,.17,0xbfc2be)
+ }
+}
+const ivory13=0xe7e5de
+function shopping(){
+ surveyed(akiba)
+ const p=blocks[252][1]
+ const total=p.slice(0,23).reduce((s,_,i)=>s+(i%2?0:edge(p,i)[1]),0)
+ let offset=0
+ for(let i=0;i<p.length-2;i+=2){
+  const [f,w]=edge(p,i)
+  if(i<=22){
+   const bays=Math.ceil(w/.392),N=Math.ceil(w/1.6)
+   for(let j=0;j<bays;j++){
+    const u=w*((j+.5)/bays-.5)
+    f(u,9.396,.088,w/bays-.008,3.77,.147,j%3===0?0xd2cfca:0xe5e2db)
+    f(u,9.48,.178,.041,3.59,.068,0x969b9c)
+    f(u,10.89,.234,.05,.645,.073,0xe7e6e1)
+    f(u,7.992,.173,.127,.269,.043,0x45545e)
+   }
+   for(let k=0;k<8;k++)f(0,7.56+.482*k,.169,w,.01,.021,0xa8a5a0)
+   f(0,5.26,.134,w,4.48,.179,0x343940)
+   plate(f,'boards',0,5.26,.246,w+.008,4.39,offset/total,(offset+w)/total)
+   const l=Math.max(offset,6.81),r=Math.min(offset+w,12.77)
+   if(r>l)plate(f,'title',(l+r)/2-offset-w/2,9.919,.284,r-l+.009,.817,(l-6.81)/5.96,(r-6.81)/5.96)
+   for(let j=0;j<N;j++){
+    const u=w*(j/N-.5)
+    f(u,5.26,.257,.032,4.55,.064,steel)
+    f(u,7.573,.337,.035,.096,.464,steel)
+    f(u,7.541,.571,.129,.07,.121,litBar)
+    f(u,1.455,.136,.15,2.91,.27,0xaaaaa7)
+    f(u+w/(2*N),1.96,.119,w/N-.16,.821,.153,0x35485a)
+    f(u+w/(2*N),2.421,.22,w/N,.072,.282,trim)
+    f(u+w/(2*N),2.377,.334,w/N*.77,.022,.041,litBar)
+   }
+   f(0,2.845,.183,w,.304,.192,0x231e24)
+   f(0,7.511,.205,w,.072,.256,steel)
+   if(i===6||i===10){
+    f.text(0,2.85,.301,w*.97,.215,'ヨドバシカメラ　マルチメディア Akiba','#ff5e51','#201d21').userData.survey=true
+    lobby(f,0,0,Math.min(3.62,w*.75),'Yodobashi-Akiba')
+   }
+   offset+=w
+  }else if(w>2){
+   for(let j=0;j<w;j+=.46)f(j-w/2,5.22,.04,.025,10.43,.085,0xc4bfb8)
+   for(let j=1;j<9;j++)f(0,1.21*j,.047,w,.03,.073,0x787d81)
   }
  }
 }
-for(const id of [216,252,1032])landmark(blocks[id])
+crossfield();shopping()
 const south=frontage(-12,-2.224,A),north=frontage(-12,-2.224,A+pi)
 const hall=frontage(-6.06,-1.625,-pi/2+A)
 const central=frontage(10.25,.05,pi/2+A)
@@ -1857,8 +1911,16 @@ for(let f of [north,south]){
  f(.57*dir,1.355,2.47,12.23,.077,.79,frame)
  f(.57*dir,1.301,2.59,12.16,.038,.115,litBar)
  f(-3.56*dir,1.25,2.09,3.18,.04,1.04,0xf6e4ba)
- f.stationName(-3.41*dir,1.842,2.848,.945)
- f.text(1.21*dir,1.83,2.85,2.09,.558,'atré 1','#fff6e3','','normal')
+ const jr=f===north?-1.456:2.48
+ plate(f,'station',jr,1.793,2.855,2.895,.614)
+ if(f===south){
+  for(let j=0;j<5;j++)plate(f,'granite',-4.97+j*2.53,2.135,2.803,2.531,.297)
+ }
+ for(let k of [-1,1]){
+  f(jr+k*1.537,1.796,2.809,.028,.752,.051,0x8a6e63)
+  f(jr+k*.83,1.37,2.812,.107,.026,.14,litBar)
+ }
+ f.text(f===north?2.656:-.474,1.83,2.872,2.09,.558,'atré 1','#fff6e3','','normal')
  f.text(-3.717*dir,1.061,2.15,1.64,.246,f===north?'電気街北口':'電気街南口','#fff','#223338')
  f(-3.71*dir,1.056,2.106,1.72,.298,.062,frame)
  f(-4.75*dir,3.725,2.65,1.465,3.13,.145,wine)
@@ -1902,8 +1964,23 @@ for(let f of [north,south]){
 }
 // North forecourt: paving courses, planters, pedestrian lighting and shop access.
 // Rooftop louvres and the upper glazed corner conceal the platform edge.
-north(.27,5.718,2.921,8.159,.813,.108,0x364453)
-for(let j=0;j<67;j++)north(-3.736+j*.121,5.715,2.995,.039,.824,.078,0x70818a)
+// North parapet: open cross-braced frame.
+for(let y of [5.36,5.448,6.064,6.135])north(.27,y,2.921,8.159,.041,.09,iron)
+for(let j=0;j<=10;j++){
+ const u=-3.81+j*.816
+ north(u,5.747,2.921,.046,.785,.092,iron)
+ if(j<10)for(let k of [-1,1]){
+  const [x,z]=north.point(u+.408,2.927+k*.019)
+  B(x,5.748,z,1.022,.032,.037,iron,Math.PI+A,0,k*.649)
+ }
+}
+for(let j=0;j<4;j++)north(.25,2.787+.407*j,2.873,1.947,.084,.243,0xb1aca2)
+for(let u of [-2.22,2.733]){
+ for(let j=0;j<24;j++){
+  let t=(j+.5)/24*Math.PI
+  north(u+Math.cos(t)*1.16,4.008+.281*Math.sin(t),2.818,.151,.031,.022,0x81786a)
+ }
+}
 north(-4.75,5.674,2.682,1.466,.903,.15,wine)
 north(5.424,5.678,2.71,2.082,.908,.156,0x557880)
 north.windows(5.432,5.698,2.823,2.08,.879,5)
@@ -2401,13 +2478,18 @@ const stationViews=[
  ['立体交差',-1,3,-1,-8,26,-11,56],
  ['総武線ホーム',-2.58,6.753,-2.67,-2.04,-.062,-.224,66],
  ['ラジオ会館 全景',-23.64,5.61,6.45,.65,1.08,-4.78,111],
- ['ヨドバシAkiba',29.15,5.63,-14.85,-10.53,-2.74,6.31,62],
+ ['ヨドバシAkiba',29.15,5.69,-12.92,-12.3,-3.66,4.83,62],
  ['UDX デッキ',-12.7,3.71,-37.4,.37,-1.08,9.73,59],
  ['秋葉原ダイビル',-13.74,3.5,-25.76,6.28,-.78,1.22,66],
  ['UDX 全景',-11.47,11.61,-37.5,6.23,-4.8,18.53,72],
  ['ラジオ会館 正面',-23.55,1.91,6.24,.18,-1.31,-3.77,68],
  ['ラジオ会館 斜め',-23.38,2.98,6.36,3.25,-2.22,-3.41,79],
- ['ラジオ会館 屋上',-23.67,11.63,11.55,6.86,10.53,-10.31,53]
+ ['ラジオ会館 屋上',-23.67,11.63,11.55,6.86,10.53,-10.31,53],
+ ['ヨドバシ 南西角',29.71,4.912,-6.8,-7.35,-2.73,5.63,72],
+ ['ヨドバシ 屋上',35.2,11.4,-12.4,-12.5,16.1,15.55,66],
+ ['ダイビル 全景',-19.54,15.64,-22.75,16.3,-1.8,16.63,82],
+ ['ダイビル 屋上',-19.64,32.66,-24,8.53,11.68,12.69,58],
+ ['UDX 屋上',-10.34,23.87,-53.53,17.53,20.67,24.63,60]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -2416,7 +2498,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.79,.61,.5,.45,.688,.52,.39][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -2476,7 +2558,7 @@ function view(n){
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=11;view(0)
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=7;view(0)
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
