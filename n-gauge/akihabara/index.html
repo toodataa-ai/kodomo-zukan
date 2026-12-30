@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 14</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 15</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -65,6 +65,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第15版　道路と歩道</b><br>国土地理院の道路中心線と幅員区分をもとに交差部を接続。歩道の舗装、縁石、排水設備、路面標示、街灯、横断歩道は模型用に配置した推定表現です。</p>
 <p><b>第14版　秋葉原の街区</b><br>「自由」で建物を選ぶと、その棟を中心に回転できます。番号は元の区画番号で、同一の建物はまとめています。高さは屋上設備を含むモデルの概算です。</p>
 <p>出典　国土交通省 Project PLATEAU 2025年 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">千代田区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13102-chuo-ku-2025">中央区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2025">台東区</a>。建築物3Dタイルを加工し区画と照合。<a href="./survey/sources.json">区画と建物IDの対応表</a>。2,551件のうち歩行者デッキは既存の開放構造を使用。外壁画像のない2件は推定。稲荷神社は<a href="https://visit-chiyoda.tokyo/app/spot/detail/263">千代田区観光協会の写真</a>を参考に造形。店舗の内装と一部の看板は創作です。建物の画像には撮影当時の広告や遮蔽物が含まれます。</p>
 <p><b>第13版　駅前の外壁</b><br>国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025</a> の建築物LOD2を加工。UDX・ダイビル・ヨドバシの本体、側面、屋上に使用。窓枠、掲示物、入口と照明の寸法は写真から推定。アトレは既存の模型に外装を追加。広告とテナントは撮影当時のものを含みます。</p>
@@ -92,6 +93,14 @@ async function grab14(name){
  if(!res.ok)throw Error(name+' '+res.status)
  return res
 }
+const roadsCPU=[]
+const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
+ const response=await fetch('./'+f)
+ if(!response.ok)throw Error(f)
+ if(f.endsWith('json'))return response.json()
+ const bytes=await response.arrayBuffer()
+ return new Float32Array(new Uint8Array(bytes)[0]===31?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():bytes)
+})).catch(e=>{console.error(e);return [null,null]})
 const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async name=>{
  const res=await grab14(name)
  if(name.endsWith('json'))return res.json()
@@ -99,6 +108,7 @@ const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async nam
  return new Float32Array(new Uint8Array(data)[0]===31?await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():data)
 })).catch(e=>{console.error(e);return null})
 const [tiles14,records14,raw14]=await ready14||[[],[],null]
+const [roadData,streetItems]=await roadFiles
 const boxes14=new Map(),heights14=new Map(),atlas14=[],drawn14=new Set()
 for(const [,rows]of tiles14)for(const [k,n,l,z,u,w,y]of rows){
  const b=boxes14.get(k)||[l,z,u,w,y]
@@ -397,9 +407,17 @@ function shade(cam,night){
      if(b>.002&&b<.22&&e>-.008)ao+=Math.min(.065,b*4)
     }
    }
-   let n=(((Math.imul(Math.floor(X*61+Y*11),13881349)^Math.imul(Math.floor(Z*67+Y*59),71309303))>>>8)&255)/127.5-1
+   let hash=Math.imul(Math.floor(X*91+Y*11),13881349)^Math.imul(Math.floor(Z*97+Y*59),71309303)
+   hash=Math.imul(hash^(hash>>>15),2246822519)
+   let n=((hash>>>17)&255)/127.5-1
    let edge=(u*u+v*v)*.13
    let l=(1-(night?.19:.385)*occ)*(1-ao-edge+n*(Y<.16?.088:.03))
+   if(Y>.0408&&Y<.0522&&d<30){
+    let tx=(.995*X-.096*Z)/.156,tz=(.995*Z+.096*X)/.092
+    tx+=(Math.floor(tz)&1)*.5
+    let a=Math.floor(tx),b=Math.floor(tz),joint=Math.max(Math.abs(tx-a-.5),Math.abs(tz-b-.5))
+    l*=1+Math.min(1,(30-d)/18)*(((Math.imul(a,1379)^Math.imul(b,14251))&255)/2150-.06-(joint>.465?.26:0))
+   }else if(Y>0&&Y<.005)l*=1+.058*Math.sin(X*3.7+Math.sin(Z*5))*Math.cos(Z*2.8+X*.42)+n*.048
    let c=pixels[i],r=c&255,g=c>>8&255,b=c>>16&255
    if(Y>.045&&Y<1.03&&X<-7.97&&X>-34.44&&Z>3.91&&Z<8.71){
     let local=X>-10?Z-4:X>-20?Z-6:X>-27?Z-6.44:X>-29.25?Z-5.88:Z-5.18
@@ -490,6 +508,36 @@ if(!groups.length)prepare(scene)
 let night=scene.background.r<.1,light=night?.52:1
 pixels.fill(night?0xff432918:0xffeddbb8);z.fill(0)
 cam.updateMatrixWorld();scene.updateMatrixWorld();p.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+if(roadsCPU.length){
+ const fr=new T.Frustum().setFromProjectionMatrix(p),m=p.elements,pts=[[0,0,0,0],[0,0,0,0],[0,0,0,0]]
+ for(const {pos,colors,sphere} of roadsCPU){
+  if(!fr.intersectsSphere(sphere))continue
+  for(let i=0,q=0;i<pos.length;i+=9,q++){
+   let front=0
+   for(let j=0;j<3;j++){
+    const t=i+j*3,x=pos[t],y=pos[t+1],zz=pos[t+2],v=pts[j],d=m[3]*x+m[7]*y+m[11]*zz+m[15],r=1/Math.max(.12,d)
+    v[3]=d;v[4]=m[0]*x+m[4]*y+m[8]*zz+m[12];v[5]=m[1]*x+m[5]*y+m[9]*zz+m[13]
+    v[0]=w*.5*(1+v[4]*r);v[1]=h*.5*(1-v[5]*r);v[2]=r
+    front+=d>.12
+   }
+   if(!front)continue
+   const color=night?((colors[q]>>>1)&0x7f7f7f)|0xff000000:colors[q]
+   if(front===3)tri(pts[0],pts[1],pts[2],color)
+   else{
+    let out=[],prev=pts[2]
+    for(let cur of pts){
+     if((cur[3]>.12)!=(prev[3]>.12)){
+      let f=(.12-prev[3])/(cur[3]-prev[3])
+      out.push([w*.5*(1+(prev[4]+f*(cur[4]-prev[4]))/.12),h*.5*(1-(prev[5]+f*(cur[5]-prev[5]))/.12),1/.12])
+     }
+     if(cur[3]>.12)out.push(cur)
+     prev=cur
+    }
+    for(let j=2;j<out.length;j++)tri(out[0],out[j-1],out[j],color)
+   }
+  }
+ }
+}
 const cp=cam.position,tg=cam.userData.tgt,sightOn=!!tg&&o0ok(tg),sx=tg?tg.x-cp.x:0,sy=tg?tg.y-cp.y:0,sz=tg?tg.z-cp.z:0,hl2=Math.max(.001,sx*sx+sz*sz)
 for(let group of groups){
 let o=group.o
@@ -1275,19 +1323,118 @@ for(let {points,colors} of tiles.values()){
  geo.computeBoundingSphere();let mesh=new T.Mesh(geo,paintMaterial(true,'stone'))
  mesh.userData.staticTown=true;mesh.boundingSphere=geo.boundingSphere;mesh.userData.masks=[];mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
 }
+// Ground finishes use world space so adjacent street segments share the same joints.
+function streetSurfaces(){
+ const bank=new Map(),mix=new Map()
+ function face(c,x,y,z,u,v,w,i,j,k){
+  const key=Math.floor((x+u+i)/36)*100+Math.floor((z+w+k)/36)
+  let g=bank.get(key)
+  if(!g){g={p:[],c:[]};bank.set(key,g)}
+  if((u-x)*(k-z)>(w-z)*(i-x))g.p.push(x,y,z,i,j,k,u,v,w)
+  else g.p.push(x,y,z,u,v,w,i,j,k)
+  g.c.push(c)
+ }
+ const data=roadData
+ for(let t=0;t<data.length;t+=10)face(data[t],data[t+1],data[t+2],data[t+3],data[t+4],data[t+5],data[t+6],data[t+7],data[t+8],data[t+9])
+ const [lids,drains,lights,posts]=streetItems
+ function panel(x,z,u,v,h,l,d,col){
+  const a=u*l/2,b=v*l/2,c=-v*d/2,e=u*d/2
+  face(col,x-a-c,h,z-b-e,x+a-c,h,z+b-e,x+a+c,h,z+b+e)
+  face(col,x-a-c,h,z-b-e,x+a+c,h,z+b+e,x-a+c,h,z-b+e)
+ }
+ for(const [x,z,u,v]of lids){
+  for(let q=0;q<16;q++){
+   let a=q*pi/8,b=a+pi/8,A=Math.cos(a),C=Math.sin(a),D=Math.cos(b),E=Math.sin(b)
+   face(0x242b2e,x,.007,z,x+.091*A,.007,z+.091*C,x+.091*D,.007,z+.091*E)
+   face(0x565c5b,x,.009,z,x+.077*A,.009,z+.077*C,x+.077*D,.009,z+.077*E)
+  }
+  for(let i=-2;i<=2;i++)panel(x-i*.022*v,z+i*.022*u,u,v,.011,.119-.009*Math.abs(i),.008,0x30383a)
+  panel(x,z,-v,u,.012,.112,.012,0x787c74)
+ }
+ for(const [x,z,u,v]of drains){
+  panel(x,z,u,v,.007,.187,.089,0x30363a)
+  for(let j=-3;j<=3;j++)panel(x+u*j*.024,z+v*j*.024,-v,u,.009,.078,.009,0x91948c)
+ }
+ for(const [x,z,u,v,s] of lights){
+  const a=-Math.atan2(v,u)
+  B(x,.139,z,.093,.196,.093,0x3d484f,a)
+  B(x,.878,z,.046,1.65,.046,0x657077,a)
+  B(x,.41,z,.051,.071,.051,0xe9c674,a)
+  B(x+s*v*.118,1.72,z-s*u*.118,.045,.037,.29,0x4c575c,a)
+  B(x+s*v*.263,1.719,z-s*u*.263,.197,.065,.108,0x394958,a)
+  B(x+s*v*.263,1.682,z-s*u*.263,.178,.016,.098,0xfff8d0,a)
+ }
+ for(const [x,z]of posts){
+  B(x,.152,z,.043,.235,.043,0x3e464e)
+  B(x,.236,z,.046,.036,.046,0xf4c65f)
+ }
+ const mat15=paintMaterial(true,'road')
+ const hook=mat15.onBeforeCompile
+ mat15.customProgramCacheKey=()=>'paving15'
+ mat15.onBeforeCompile=sh=>{
+  hook(sh)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   vec2 p15=grainPosition.xz;
+   float y15=grainPosition.y;
+   float near15=1.-smoothstep(9.,33.,length(vViewPosition));
+   if(abs(y15-.041)<.0002||abs(y15-.052)<.0002||abs(y15-.043)<.0002){
+    bool tile15=abs(y15-.043)<.0002;
+    vec2 grid15=vec2(p15.x*.995-p15.y*.096,p15.y*.995+p15.x*.096)/(tile15?vec2(.073):vec2(.156,.092));
+    grid15.x+=tile15?0.:mod(floor(grid15.y),2.)*.5;
+    vec2 seam15=abs(fract(grid15)-.5);
+    float join15=smoothstep(.447,.494,max(seam15.x,seam15.y));
+    float stone15=fract(sin(dot(floor(grid15),vec2(17.43,52.74)))*1271.7);
+    diffuseColor.rgb*=1.+near15*((stone15-.5)*.19-join15*.39);
+   }else if(y15<.005){
+    float cloud15=sin(p15.x*3.7+sin(p15.y*5.))*cos(p15.y*2.8+p15.x*.42);
+    diffuseColor.rgb*=1.+.092*cloud15+.09*near15*salt;
+   }`)
+ }
+ for(const g of bank.values()){
+  const geo=new T.BufferGeometry(),pos=new Float32Array(g.p)
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.computeBoundingSphere()
+  if(renderer.cpu){
+   const colors=new Uint32Array(g.c.length)
+   for(let i=0;i<g.c.length;i++){
+    const c=g.c[i];colors[i]=0xff000000|((c&255)<<16)|(c&65280)|(c>>16)
+   }
+   roadsCPU.push({pos,colors,sphere:geo.boundingSphere})
+  }else{
+   const rgb=new Float32Array(pos.length)
+   for(let i=0;i<g.c.length;i++){
+    const c=g.c[i];if(!mix.has(c))mix.set(c,new T.Color(c))
+    const color=mix.get(c)
+    for(let j=0;j<3;j++)color.toArray(rgb,i*9+3*j)
+   }
+   geo.setAttribute('color',new T.BufferAttribute(rgb,3));geo.computeVertexNormals()
+   const obj=new T.Mesh(geo,mat15);obj.receiveShadow=true;root.add(obj)
+  }
+ }
+}
+if(roadData)streetSurfaces()
+
 const spans=[]
 for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
  let x=(p[i]+p[i-2])/2,z=(p[i+1]+p[i-1])/2,dx=p[i]-p[i-2],dz=p[i+1]-p[i-1],d=Math.hypot(dx,dz),a=-Math.atan2(dz,dx)
  if(d<.01)continue
  let road=Math.max(.26,w*.78)
- B(x,-.024,z,d+.09,.052,road,0x586168,a)
+ if(!roadData)B(x,-.024,z,d+.09,.052,road,0x586168,a)
  spans.push([x,z,dx/d,dz/d,d,road])
  if(w>2&&d>3){
-  for(let t=-d/2+.8;t<d/2-.5;t+=1.6)B(x+dx*t/d,.008,z+dz*t/d,.74,.012,.055,white,a)
+  if(!roadData)for(let t=-d/2+.8;t<d/2-.5;t+=1.6)B(x+dx*t/d,.008,z+dz*t/d,.74,.012,.055,white,a)
   if(d>5&&rnd()<.57&&Math.abs(x+35.95+.096*(z+34.62))>3.5){
    let X=x+dz*.21*w/d,Z=z-dx*.21*w/d
-   B(X,.2,Z,1.03,.26,.46,colors[Math.floor(rnd()*6)],a)
-   B(X,.39,Z,.66,.2,.42,steel,a)
+   const paint=colors[Math.floor(rnd()*6)]
+   if(!roadData||d>8){
+    B(X,.202,Z,1.055,.235,.45,paint,a)
+    B(X,.372,Z,.643,.172,.401,0x324657,a)
+    B(X,.471,Z,.63,.036,.411,paint,a)
+    for(let r of [-1,1])for(let s of [-1,1]){
+     B(X+(.347*r*dx-.206*s*dz)/d,.109,Z+(.347*r*dz+.206*s*dx)/d,.18,.18,.066,0x212628,a)
+     B(X+(.53*r*dx-.159*s*dz)/d,.218,Z+(.53*r*dz+.159*s*dx)/d,.018,.055,.095,r>0?0xfff4ad:0xd44439,a)
+    }
+   }
   }
  }
 }
@@ -1322,23 +1469,33 @@ const roadX=z=>-35.95-.096*(z+34.62)
 const junction=-34.62
 function streetPiece(x,y,z,w,h,d,c){B(roadX(z)+x,y,z,w,h,d,c,-.096)}
 for(let s of [-1,1]){
- for(let k=-6;k<=6;k++)streetPiece(k*.32,.034,junction+s*3.1,.18,.026,.91,white)
- streetPiece(-s*1.08,.034,junction-s*4.18,1.97,.026,.11,white)
+ if(!roadData)for(let k=-6;k<=6;k++)streetPiece(k*.32,.034,junction+s*3.1,.18,.026,.91,white)
+ if(!roadData)streetPiece(-s*1.08,.034,junction-s*4.18,1.97,.026,.11,white)
  for(let j=0;j<9;j++){
   let z=junction-15+j*6
-  if(Math.abs(z-junction)<5)continue
-  streetPiece(s*2.35,.07,z,.34,.17,5.85,0xb8b4ab)
+  if(Math.abs(z-junction)<5||roadData&&[-43.57,-24.71,-21.02,-9.47,-7.19,-3.1].some(v=>Math.abs(v-z)<1.32))continue
+  if(!roadData)streetPiece(s*2.35,.07,z,.34,.17,5.85,0xb8b4ab)
   streetPiece(s*2.39,.87,z,.075,1.65,.075,steel)
   streetPiece(s*2.16,1.72,z,.55,.08,.14,white)
-  for(let i=0;i<3;i++)streetPiece(s*2.24,.28,z+i*.55,.044,.54,.044,white)
-  streetPiece(s*2.24,.51,z+.55,.04,.05,1.15,white)
-  if(j%2){
-   streetPiece(s*2.63,.76,z+1.9,.15,1.51,.16,0x84553d)
-   B(roadX(z+1.9)+s*2.63,1.68,z+1.9,1.25,1.74,1.25,0x528954,0,0,0,foliage)
+  for(let i=0;i<3;i++)streetPiece(s*2.287,.28,z+i*.55,.044,.54,.044,white)
+  streetPiece(s*2.287,.51,z+.55,.04,.05,1.15,white)
+  if((j%2||j===3||j===4)&&Math.abs(z+1.75-junction)>4.6&&![-49.19,-43.57,-24.71,-21.02,-9.47,-7.19,-3.1].some(v=>Math.abs(v-z-1.75)<1.1)){
+   const t=z+1.75,x=2.398*s
+   streetPiece(x,.052,t,.284,.038,.67,0x3d4545)
+   for(let a of [-1,1]){
+    streetPiece(x+a*.151,.074,t,.03,.058,.706,0x898b82)
+    streetPiece(x,.074,t+a*.345,.331,.058,.026,0x898b82)
+    for(let i=1;i<7;i++)streetPiece(x,.075,t+a*i*.047,.263,.011,.012,0x676d69)
+   }
+   streetPiece(x,.754,t,.099,1.415,.096,0x654c39)
+   for(let i=0;i<15;i++){
+    let a=i*2.4,r=.322*Math.sin(i*.21),d=.59+.134*Math.cos(i*1.7)
+    B(roadX(t)+x+Math.cos(a)*r,1.19+i*.066,t+Math.sin(a)*r,d,d*1.21,d,[0x3f714d,0x638749,0x4e8150,0x719656,0x457447][i%5],a,.18,a,foliage)
+   }
   }
  }
- let z=junction+3.65*s,X=roadX(z)
- streetPiece(s*2.32,1,z,.1,2,.1,steel);streetPiece(s*1.6,1.95,z,1.5,.08,.08,steel)
+ let z=junction+4.17*s,X=roadX(z)
+ streetPiece(s*2.38,1,z,.1,2,.1,steel);streetPiece(s*1.6,1.95,z,1.5,.08,.08,steel)
  streetPiece(s*1.1,1.84,z,.82,.35,.22,0x283947)
  for(let j=0;j<3;j++){
   let lamp=group();lamp.position.set(X+s*(.86+j*.23),1.84,z)
@@ -1378,11 +1535,11 @@ function traffic(time){
   if(phase<14)dist+=3.3*Math.max(0,t)
   else dist-=3.3*Math.max(0,20-phase)
   let z=junction+s*dist
-  g.position.set(roadX(z)+s*.95,.03,z);g.rotation.y=s>0?-.096:pi-.096
+  g.position.set(roadX(z)+s*.57,-.017,z);g.rotation.y=s>0?-.096:pi-.096
   g.visible=z>-60&&z<7
  }
  for(let [g,s,i] of walkers){
-  let t=Math.min(1,Math.max(0,(phase-13.35-i*.36)/6.9)),z=junction+s*3.12+(i-2)*.13
+  let t=Math.min(1,Math.max(0,(phase-13.35-i*.36)/6.9)),z=junction+s*3.07+(i-2)*.125+s*(t-.5)*.47
   g.position.set(roadX(z)+s*(t*4.93-2.465),.07+.02*Math.sin(t*62),z)
  }
 }
@@ -2647,7 +2804,10 @@ const stationViews=[
  ['昭和通り側',52,6.3,-16,12,14,12,62],
  ['神田川の南岸',-31,6,60,6,18,-21,62],
  ['外神田の街並み',-91,8,-83,9,17,18,61],
- ['神田明神周辺',-115.32,.96,-107.2,-.58,1.14,2.88,58]
+ ['神田明神周辺',-115.32,.96,-107.2,-.58,1.14,2.88,58],
+ ['中央通りの交差点',-35.95,.07,-34.62,1.1,7.65,10.45,56],
+ ['歩道と横断歩道',-34.03,.14,-31.4,-1.26,1.13,2.78,65],
+ ['昭和通りの路面',52.24,.08,-12.4,1.12,2.48,5.37,58]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -2656,7 +2816,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -2760,7 +2920,7 @@ function view(n){
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=raw14?20:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?25:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
