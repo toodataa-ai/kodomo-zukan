@@ -1438,7 +1438,8 @@ for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[
 [[-20,-75],[61.5,-75],[61.5,-90],[-20,-90],[-20,-75]],[[31,-43.5],[31,-90],[45,-90],[45,-43.5],[31,-43.5]],[[-20,-59.5],[-6,-59.5],[-6,-90],[-20,-90],[-20,-59.5]],[[17.5,-59.5],[61.5,-59.5],[61.5,-75],[17.5,-75],[17.5,-59.5]],
 [[61.5,-43.5],[-20,-43.5],[-20,-90],[61.5,-90],[61.5,-43.5]],[[45,-59.5],[-20,-59.5],[-20,-75],[45,-75],[45,-59.5]]])route(L.map(([x,z])=>[x,z+CDZ]),.55,3.4)
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
-{const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
+{// 車の数（道ごと）。にぎやかになるよう、はじめの3倍
+const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8].map(n=>n*3);routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
 vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
 const TAIL0=new T.Color(0x6a1410),TAIL1=new T.Color(0xff2a1a)
 let NV,vHead,vTail,vInd,VM,vWheel
@@ -1479,7 +1480,7 @@ for(let k of [-1,1])walks.push([SX-22,SZ+k*4.55,SX+22,SZ+k*4.55,SY+.19,1],[SX-22
 walks.push([SX-14,AV[0]+3.2,SX+14,AV[0]+3.2,.12,1],[SX-14,AV[0]+3.6,SX+14,AV[0]+3.6,.12,1])
 walks.push([27,32.7,37.3,32.7,.09],[42,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
 const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1]),0)
-for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15):Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
+for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15*3):Math.max(1,Math.round(L/total*450*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
 // 歩道が建物や水にかかる所は歩かせない：通れるいちばん長い区間だけを使う（最初の描画のときに決める）
 function walkSpan(w){let L=Math.hypot(w[2]-w[0],w[3]-w[1]);if(w[4]!==.13)return [0,L];let best=[0,0],st=-1
 for(let t=0;t<=L+.01;t+=.5){let x=w[0]+(w[2]-w[0])*t/L,z=w[1]+(w[3]-w[1])*t/L,q=fIdx(x,z),ok=q>=0&&!BLD[q]&&(groundAt(x,z)>SEA+.05||ROADR[q]===1)
@@ -1499,8 +1500,8 @@ function sigState(J,d){let t=(SIGT+J.off)%26,b=sigAx(J,d)?t-13:t;if(b>=0&&b<10)r
 const LCOL={g:new T.Color(0x22e0a0),y:new T.Color(0xffb320),r:new T.Color(0xff3324),pg:new T.Color(0x22e0a0),pr:new T.Color(0xff3324),off:new T.Color(0x1c2224)}
 function sigUpdate(){if(!LAMPM)return;let ch=false;LAMPS.forEach((l,i)=>{let [st,left]=sigState(l.J,l.dir),on=l.k==='g'?st===0:l.k==='y'?st===1:l.k==='r'?st===2:l.k==='pg'?st===0&&(left>2.5||Math.floor(SIGT*4)%2===0):!(st===0)
 if(on!==l.on){l.on=on;LAMPM.setColorAt(i,on?LCOL[l.k]:LCOL.off);ch=true}});if(ch)LAMPM.instanceColor.needsUpdate=true}
-let lifePrev=performance.now()
-function life(now){
+let lifePrev=performance.now(),LIFEF=0
+function life(now){LIFEF++
 if(SOFT)return
 let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now;SIGT+=dt;sigUpdate()
 const gate=gateState.f>.01
@@ -1513,7 +1514,7 @@ let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hyp
 vehicles.forEach((c,i)=>{
 let [x,y,z,hx,hz,pt]=pos[i],block=false,hard=false,by=-1
 // 前の車との車間：すぐ前（ぶつかる距離）にいるときは、どんなに待っても進まない（車どうしが重ならない）
-for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
+for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z;if(rx>4.5||rx<-4.5||rz>4.5||rz<-4.5)continue;let ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
 // 交差点で横から来る車（横切る車）も、前にいれば待つ
 if((ah>0||ah>-L2&&j<i&&!side)&&ah<L2+(side?1.1:.75)&&lat<(side?.95:.55)&&Math.abs(q[1]-y)<.9&&dp>-.2){if(!block||vehicles[j].blk===i)by=j;block=true;if(ah<L2+.12)hard=true}}
 // おたがいに相手を待ってしまったら、番号の小さい車が先に行く。長く待ったときも、ぶつからない間あいがあれば少しずつ進む
@@ -1558,6 +1559,8 @@ if(!pw.cwl){pw.cwl=[];let L=Math.hypot(pw[2]-pw[0],pw[3]-pw[1]),dx=(pw[2]-pw[0])
 for(let [t0,t1,c] of pw.cwl){let inn=v=>v>=t0&&v<=t1;if(!inn(p.u)&&inn(pu)){let [st,left]=sigState(c.j,[c.ux,c.uz]);if(st!==0||left<2.5)p.pause=Math.max(p.pause,.25)}}
 if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<p.ab[0]||p.u>p.ab[1]){p.d*=-1;p.u=Math.max(p.ab[0],Math.min(p.ab[1],p.u));if(rand()<(p.w[5]?.04:.3))p.pause=1+rand()*3}}
 let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.36,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
+// カメラから遠い人は小さく見えるので、形の動きは3コマに1回だけ計算する（軽くするため）
+if((x-camera.position.x)**2+(z-camera.position.z)**2>2000&&(i+LIFEF)%3)return
 const S=p.sc,cr=Math.cos(ry),sr=Math.sin(ry),P=(fx,fy,fz)=>[x+(fx*cr+fz*sr)*S,y+fy*S+bob,z+(-fx*sr+fz*cr)*S]
 // 脚：腰から下へ。前後にふる
 for(let k of [0,1]){let a=k?sw:-sw,L=.2,q=P(Math.sin(a)*L/2,.2-Math.cos(a)*L/2,k?.026:-.026);put(pLeg,i*2+k,q[0],q[1],q[2],.044*S,L/2*S,.048*S,ry,a)}
@@ -2858,7 +2861,16 @@ for(let t=t0+.14;t<t1-.1;t+=.26){let [bx,bz]=at(t,o);B(bx,bil(HY,bx-FX0,bz-FZ0)+
 CW.push({x,z,ux,uz,half:(t1-t0)/2,o,jx,jz})}}
 // 交差点ごとにまとめる（同じ交差点の横断歩道）
 for(let c of CW){let j=JX.find(J=>Math.hypot(J.x-c.jx,J.z-c.jz)<2.4);if(!j){j={x:c.jx,z:c.jz,y:bil(HY,c.jx-FX0,c.jz-FZ0),ax:c.ux,az:c.uz,off:hash2(JX.length,31)*26,cws:[]};JX.push(j)}c.j=j;j.cws.push(c)}
-NETSTAT.crosswalks=CW.length;NETSTAT.signals=JX.length}
+// 交差点のどの道（腕）にも横断歩道を引く：まわりを一周しらべて道の向きを出し、横断歩道のない腕に足す
+let added=0;for(let J of JX){let hit=[];for(let k=0;k<72;k++){let an=k/72*2*pi,ok=[2.6,4].every(r=>Fw(J.x+Math.cos(an)*r,J.z+Math.sin(an)*r)>.05);hit.push(ok)}
+let arms=[];for(let k=0;k<72;k++){if(!hit[k]||hit[(k+71)%72])continue;let n=0;while(n<72&&hit[(k+n)%72])n++;if(n<3||n>30)continue;let an=(k+(n-1)/2)/72*2*pi;arms.push([Math.cos(an),Math.sin(an)])}
+let oo=J.cws.reduce((s,c)=>s+c.o,0)/J.cws.length
+for(let [ax,az] of arms){if(J.cws.some(c=>((c.x-J.x)*ax+(c.z-J.z)*az)/c.o>.85))continue
+let px=-az,pz=ax,cx=J.x+ax*oo,cz=J.z+az*oo;if(Fw(cx,cz)<.05)continue;let s1=0,s2=0;while(s1<3&&Fw(cx+px*s1,cz+pz*s1)>-.05)s1+=.1;while(s2<3&&Fw(cx-px*s2,cz-pz*s2)>-.05)s2+=.1;if(s1>=3||s2>=3)continue
+let mx=cx+px*(s1-s2)/2,mz=cz+pz*(s1-s2)/2,half=(s1+s2)/2,ry=-Math.atan2(pz,px)
+for(let t=-half+.14;t<half-.1;t+=.26){let bx=mx+px*t,bz=mz+pz*t;B(bx,bil(HY,bx-FX0,bz-FZ0)+.012,bz,.13,.012,.7,white,ry)}
+let c={x:mx,z:mz,ux:px,uz:pz,half,o:((mx-J.x)*ax+(mz-J.z)*az),jx:J.x,jz:J.z,j:J,extra:1};CW.push(c);J.cws.push(c);added++}}
+NETSTAT.crosswalks=CW.length;NETSTAT.signals=JX.length;NETSTAT.cwAdded=added}
 const J=new Uint8Array(FN2);for(let [q] of SP)if(nbc(q)>=3){let i=q%FW,j=(q/FW)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){let n=(j+dj)*FW+i+di;if(n>=0&&n<FN2)J[n]=1}}
 NETSTAT.roadSkel=SP.size;NETSTAT.pruned=pruned
 const pos=[],ed=[],V3=(u,v,d)=>{pos.push(FX0+u,bil(HY,u,v),FZ0+v);ed.push(d)}
