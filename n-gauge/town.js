@@ -626,6 +626,8 @@ if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){let b0=block;block
 // 架線柱：ふだんは等間隔。分かれ道などで抜けて 11 より離れたら、そこにも立てる（線が宙に浮かないように）
 if(i===0||tunnel)lastM=s
 if((!fork&&i%25===0||s-lastM>11&&i%3===0)&&!cross&&!under&&!city&&!tunnel){lastM=s;let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
+// 駅の建物の中や道の橋の下は柱が立てられないので、上の構造から吊る金具で線を支える
+if((city||under)&&!tunnel&&s-lastM>7&&i%3===0){lastM=s;B(p.x,h+2.3,p.z,.05,.05,1.3,0x464942,a);B(p.x,h+2.18,p.z,.04,.22,.04,0x323b3d);for(let k of [-.62,.62]){let q=p.clone().addScaledVector(n,k);B(q.x,h+2.5,q.z,.04,.42,.04,0x464942)}}
 beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
 }
 }
