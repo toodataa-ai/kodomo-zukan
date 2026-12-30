@@ -847,7 +847,7 @@ if(K.nose){K.ng=K.ng||noseGeo(K.nosePow||1.3,K.lift||.12);B(2.44*f,.47,0,K.nose,
 b((2.44+K.nose*.22)*f,.6,0,K.nose*.44,.07,.79*.985,K.band)}
 b(2.451*f,.99,0,.048,.8,.784,K.face);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,K.fband);b(2.477*f,.515,0,.073,.152,.715,K.skirt||0xb9c1c0);if(K.fband2)b(2.492*f,.6,0,.038,.06,.79,K.fband2)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
-g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:.833,K.nose?j*.55:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:K.lampY||.833,K.nose?j*.55:K.lampY?j*1.12:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -857,7 +857,12 @@ b(2.504*f,.532,j*.279,.05,.094,.135,0x434a4b)
 b(2.496*f,.432,j*.23,.05,.095,.255,0x939da3)
 }
 b(2.501*f,1.3,0,.02,.135,.6,0x0d171b)
-sign(K.sign||'各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)}
+sign(K.sign||'各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
+// 東横線の新しい顔：白い枠に大きな黒いガラス、下のふちに銀の「笑った口」、その下は赤。先頭の側面も赤のグラデーション
+if(K.smile){b(2.505*f,.99,0,.02,.66,.71,0x111619);b(2.507*f,1.07,0,.02,.006,.66,0x2a3236)
+for(let q=-12;q<=12;q++){let zz=q*.025;b(2.52*f,.68+.045*(zz/.3)**2,zz,.012,.014,.029,0xc9d0d3)}
+b(2.5*f,.56,0,.04,.2,.79,0xee5a58)
+for(let jj of [-1,1])for(let q=0;q<10;q++){let u=q/10,hh=.55*(1-u)**1.3,c=new T.Color(0xee5a58).lerp(new T.Color(0xa9b1b4),u*u).getHex();b((2.43-q*.032)*f,.5+hh/2,jj*.398,.034,hh,.012,c)}}}
 }
 return set}
 const G1=0x8fc31f,G2=0xb5d84a,R1=0xda0442,R2=0xe9557a,R3=0xf3a0b5
@@ -865,7 +870,7 @@ buildSet('std',{body:0xd3d8d6,band:stripe,top:stripe,face:0x182e38,fband:stripe}
 // 山手線の新しい車両のイメージ：ステンレスに、黄緑の帯はドアのところで縦に。正面は黒に黄緑
 buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skirt:0x2b3033})
 // 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
-buildSet('toyoko',{body:0xeceeea,grad:[R1,R2,R3,R2],face:0xf2f2ee,fband:R1,fband2:R2,skirt:0xdedfda})
+buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf2f2ee,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.6})
 // 新幹線のイメージ：白い車体に青い帯、長い鼻
 buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
