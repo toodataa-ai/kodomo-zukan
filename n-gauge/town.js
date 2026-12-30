@@ -791,6 +791,13 @@ let ex=hw-r,ey=hh-r;if(Math.abs(zz)>ex&&Math.abs(yy)>ey){let ang=Math.atan2(sn,c
 for(let a=0;a<NU;a++)for(let k=0;k<NS;k++){let i0=a*NS+k,i1=a*NS+(k+1)%NS,j0=i0+NS,j1=i1+NS;I.push(i0,j0,i1,i1,j0,j1)}
 let tip=P.length/3;P.push(1,(1-.93+lift)/2,0);for(let k=0;k<NS;k++)I.push(NU*NS+k,tip,NU*NS+(k+1)%NS)
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+// 丸みのある前面：上下左右のふちが丸く、まん中がふくらんだ一枚の面。色は場所ごとに（白い枠・黒いガラス・銀の口・赤）
+function capGeo(L,col){const NZ=110,NY=120,P=[],C=[],I=[],c=new T.Color()
+for(let a=0;a<=NY;a++)for(let k=0;k<=NZ;k++){let v=a/NY,u=k/NZ*2-1,g=Math.pow(Math.max(0,1-Math.pow(Math.abs(u),4)),.25),h=Math.pow(Math.max(0,1-Math.pow(Math.abs(2*v-1),5)),.2),y=.47+.89*v,z=u*.395
+P.push(L*g*h,y,z);c.set(col(y,z));C.push(c.r,c.g,c.b)}
+for(let a=0;a<NY;a++)for(let k=0;k<NZ;k++){let i=a*(NZ+1)+k;I.push(i,i+NZ+1,i+1,i+1,i+NZ+1,i+NZ+2)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g}
+const capX=(L,y,z)=>L*Math.pow(Math.max(0,1-Math.pow(Math.abs(z/.395),4)),.25)*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*(y-.47)/.89-1),5)),.2)
 function buildSet(name,K){const set=[];CARSETS[name]=set
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);set.push(g);scene.add(g);g.visible=false
@@ -847,7 +854,7 @@ if(K.nose){K.ng=K.ng||noseGeo(K.nosePow||1.3,K.lift||.12);B(2.44*f,.47,0,K.nose,
 b((2.44+K.nose*.22)*f,.6,0,K.nose*.44,.07,.79*.985,K.band)}
 b(2.451*f,.99,0,.048,.8,.784,K.face);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,K.fband);b(2.477*f,.515,0,.073,.152,.715,K.skirt||0xb9c1c0);if(K.fband2)b(2.492*f,.6,0,.038,.06,.79,K.fband2)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
-g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:K.lampY||.833,K.nose?j*.55:K.lampY?j*1.12:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:K.capL?2.43+capX(K.capL,.58,.3)+.006:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:K.lampY||.833,K.nose?j*.55:K.lampY?j*1.12:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -857,11 +864,11 @@ b(2.504*f,.532,j*.279,.05,.094,.135,0x434a4b)
 b(2.496*f,.432,j*.23,.05,.095,.255,0x939da3)
 }
 b(2.501*f,1.3,0,.02,.135,.6,0x0d171b)
-sign(K.sign||'各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
+sign(K.sign||'各 駅 停 車',(K.capL?2.43+capX(K.capL,1.25,0)+.004:2.516)*f,K.capL?1.25:1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
 // 東横線の新しい顔：白い枠に大きな黒いガラス、下のふちに銀の「笑った口」、その下は赤。先頭の側面も赤のグラデーション
-if(K.smile){b(2.505*f,.99,0,.02,.66,.71,0x111619);b(2.507*f,1.07,0,.02,.006,.66,0x2a3236)
-for(let q=-12;q<=12;q++){let zz=q*.025;b(2.52*f,.68+.045*(zz/.3)**2,zz,.012,.014,.029,0xc9d0d3)}
-b(2.5*f,.56,0,.04,.2,.79,0xee5a58)
+if(K.smile){K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.665+.05*(z/.3)**2,az=Math.abs(z);if(y<.615)return 0xee5a58;if(az<.33&&Math.abs(y-sm)<.016)return 0xe8ecee;if(az<.355&&y>sm+.016&&y<1.315)return 0x101417;return 0xf1f1ec})
+K.cm=K.cm||new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.1});let cap=new T.Mesh(K.cg,K.cm);cap.position.x=2.43*f;cap.rotation.y=f>0?0:pi;cap.castShadow=true;g.add(cap)
+b(2.5*f,.41,0,.16,.13,.74,0xee5a58);b(2.5*f,.33,0,.12,.05,.5,0x1e2326)
 for(let jj of [-1,1])for(let q=0;q<10;q++){let u=q/10,hh=.55*(1-u)**1.3,c=new T.Color(0xee5a58).lerp(new T.Color(0xa9b1b4),u*u).getHex();b((2.43-q*.032)*f,.5+hh/2,jj*.398,.034,hh,.012,c)}}}
 }
 return set}
@@ -870,7 +877,7 @@ buildSet('std',{body:0xd3d8d6,band:stripe,top:stripe,face:0x182e38,fband:stripe}
 // 山手線の新しい車両のイメージ：ステンレスに、黄緑の帯はドアのところで縦に。正面は黒に黄緑
 buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skirt:0x2b3033})
 // 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
-buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf2f2ee,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.6})
+buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf2f2ee,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58,capL:.16})
 // 新幹線のイメージ：白い車体に青い帯、長い鼻
 buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
