@@ -782,13 +782,23 @@ let cars=[]
 const JOINT=[];{const cm=new T.MeshStandardMaterial({color:0x292d2e,roughness:.6}),hm=new T.MeshStandardMaterial({color:0x2f3436,roughness:.9});for(let k=0;k<11;k++){let c=new T.Mesh(box,cm),h=new T.Mesh(box,hm);c.castShadow=h.castShadow=true;scene.add(c,h);JOINT.push([c,h])}}
 const jA=new V(),jB=new V(),jC=new V(),jD=new V()
 function joint(m,a,b,w,hh){m.visible=true;m.position.lerpVectors(a,b,.5);let d=b.clone().sub(a);m.scale.set(Math.max(.02,d.length()),hh,w);m.rotation.set(0,-Math.atan2(d.z,d.x),Math.atan2(d.y,Math.hypot(d.x,d.z)),'YXZ')}
+// 車両の種類ごとに12両ぶん作っておき、えらんだ種類だけを見せる
+const CARSETS={}
+// 先頭の鼻：断面が角の丸い四角の形を、先へ行くほど低く細くつないだ一つの形（x:0→1 が先へ）
+function noseGeo(pow,lift){const NU=18,NS=20,P=[],I=[];for(let a=0;a<=NU;a++){let u=a/NU,top=1-.93*Math.pow(u,pow),bot=lift*Math.pow(u,2.2),hw=.5*(1-.42*u*u),hh=(top-bot)/2,yc=(top+bot)/2,r=Math.min(hw,hh)*.55
+for(let k=0;k<NS;k++){let t=k/NS*2*pi,c=Math.cos(t),sn=Math.sin(t),zz=Math.sign(c)*Math.min(hw,Math.abs(c)*hw*1.6),yy=Math.sign(sn)*Math.min(hh,Math.abs(sn)*hh*1.6)
+let ex=hw-r,ey=hh-r;if(Math.abs(zz)>ex&&Math.abs(yy)>ey){let ang=Math.atan2(sn,c);zz=Math.sign(c)*ex+Math.cos(ang)*r;yy=Math.sign(sn)*ey+Math.sin(ang)*r}P.push(u,yc+yy,zz)}}
+for(let a=0;a<NU;a++)for(let k=0;k<NS;k++){let i0=a*NS+k,i1=a*NS+(k+1)%NS,j0=i0+NS,j1=i1+NS;I.push(i0,j0,i1,i1,j0,j1)}
+let tip=P.length/3;P.push(1,(1-.93+lift)/2,0);for(let k=0;k<NS;k++)I.push(NU*NS+k,tip,NU*NS+(k+1)%NS)
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+function buildSet(name,K){const set=[];CARSETS[name]=set
 for(let i=0;i<12;i++){
-let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
+let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);set.push(g);scene.add(g);g.visible=false
 // 台車は車体と別にして、カーブでは線路の向きに回す
-const bog=[0,1].map(()=>{let q=new T.Group();q.scale.set(CAR_L,CAR_H,CAR_W);scene.add(q);return q});g.userData.bog=bog
+const bog=[0,1].map(()=>{let q=new T.Group();q.scale.set(CAR_L,CAR_H,CAR_W);q.visible=false;scene.add(q);return q});g.userData.bog=bog
 const bb=(X,x,y,z,w,h,d,c,rx=0,geo=box)=>B(x-X,y,z,w,h,d,c,0,0,rx,geo,bog[X<0?0:1])
 const b=(x,y,z,w,h,d,c,rx=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,rx,geo,g)
-b(0,.45,0,4.96,.14,.67,0x384049);b(0,.93,0,4.88,.86,.79,0xd3d8d6);b(0,1.39,0,4.85,.1,.74,0xb3bdc2);b(0,1.455,0,4.8,.055,.59,0xc2c9c9)
+b(0,.45,0,4.96,.14,.67,0x384049);b(0,.93,0,4.88,.86,.79,K.body);b(0,1.39,0,4.85,.1,.74,0xb3bdc2);b(0,1.455,0,4.8,.055,.59,0xc2c9c9)
 for(let j of [-1,1]){
 bb(1.67*j,1.67*j,.23,0,.91,.21,.6,0x262d31)
 for(let X of [-.26,.26])bb(1.67*j,1.67*j+X,.14,0,.27,.68,.27,0x303233,pi/2,disk)
@@ -796,17 +806,18 @@ b(.58*j,.29,0,.97,.28,.56,0x434c4f)
 b(.71*j,1.56,0,.98,.16,.55,0xa2a9aa)
 for(let t=-5;t<=5;t++)b(.71*j+t*.072,1.65,0,.037,.013,.42,0x626c70)
 let z=.4*j
-b(0,.81,z,4.87,.154,.015,stripe);b(0,1.308,z,4.87,.048,.017,stripe)
-for(let X of [-1.83,-.61,.61,1.83]){
-b(X,.907,z,.399,.735,.012,0x787f7d);b(X,.915,z*1.012,.365,.7,.014,0xd2d7d6);b(X,.911,z*1.04,.013,.719,.01,0x414b4c)
+if(K.band)b(0,.81,z,4.87,.154,.015,K.band);if(K.top)b(0,1.308,z,4.87,.048,.017,K.top);if(K.grad)for(let q=0;q<4;q++)b(-1.83+q*1.22,.81,z,1.22,.154,.015,K.grad[q])
+if(K.plain){b(0,1.1,z,4.6,.2,.02,0x1b2a33);for(let X=-2.1;X<=2.15;X+=.42)b(X,1.1,z*1.03,.05,.21,.012,K.body);for(let X of [-2.15,2.15]){b(X,.9,z,.3,.66,.012,0x9aa1a0);b(X,1.02,z*1.02,.12,.22,.012,glass)}}
+else for(let X of [-1.83,-.61,.61,1.83]){
+b(X,.907,z,.399,.735,.012,0x787f7d);b(X,.915,z*1.012,.365,.7,.014,K.door||0xd2d7d6);b(X,.911,z*1.04,.013,.719,.01,0x414b4c)
 for(let u of [-.088,.088])b(X+u,1.065,z*1.043,.139,.313,.012,glass)
-b(X,.81,z*1.06,.36,.148,.013,stripe)}
-for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,[FACM.TWIN,0x3c5b68]);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
-for(let X of [-2.215,2.215])b(X,1.07,z,.28,.36,.018,glass)
+if(K.band&&!K.door)b(X,.81,z*1.06,.36,.148,.013,K.band)}
+if(!K.plain)for(let X of [-1.22,0,1.22]){b(X,1.074,z,.736,.383,.025,0x172c36);b(X,1.077,z*1.04,.68,.328,.01,[FACM.TWIN,0x3c5b68]);b(X,1.08,z*1.06,.022,.35,.012,0xaab4b2);b(X,1.201,z*1.062,.68,.034,.012,0x708b92)}
+if(!K.plain)for(let X of [-2.215,2.215])b(X,1.07,z,.28,.36,.018,glass)
 }
 // Stainless-steel mouldings, bogie frames, suspension and side glazing
 for(let j of [-1,1]){
-for(let h of [.56,.59,.62,.65,1.26])b(0,h,j*.405,4.84,.012,.014,0x929da2)
+if(!K.plain)for(let h of [.56,.59,.62,.65,1.26])b(0,h,j*.405,4.84,.012,.014,0x929da2)
 b(0,1.368,j*.381,4.8,.061,.055,0x90999c,j*.56)
 b(0,.49,j*.382,4.85,.042,.055,0x939fa4)
 for(let X of [-1.67,1.67]){
@@ -815,22 +826,28 @@ for(let d of [-.26,.26]){
 bb(X,X+d,.148,j*.37,.117,.04,.117,0x6f7778,pi/2,disk)
 for(let t=0;t<4;t++)bb(X,X+d,.265+t*.033,j*.355,.125,.015,.083,0x788089)
 }}
-for(let X of [-1.22,0,1.22]){
+if(!K.plain)for(let X of [-1.22,0,1.22]){
 b(X,.91,j*.425,.69,.025,.015,0x8a9699)
 b(X,1.159,j*.425,.664,.05,.012,0x607880)
 b(X,1.223,j*.425,.664,.026,.012,0x9eacaa)
 }
-for(let X of [-1.83,-.61,.61,1.83]){
+if(!K.plain)for(let X of [-1.83,-.61,.61,1.83]){
 b(X,.519,j*.422,.407,.027,.056,0x687477)
 for(let d of [-.18,.18])b(X+d,.99,j*.421,.016,.51,.017,0x818b8f)
 }
-b(1.22,1.313,j*.415,.43,.103,.017,0x132529)
-for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)
+if(!K.plain){b(1.22,1.313,j*.415,.43,.103,.017,0x132529)
+for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)}
 }
 if(i>0&&i<11){if(i%3===1){for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}}
-else{let f=i===0?1:-1;b(2.451*f,.99,0,.048,.8,.784,0x182e38);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,stripe);b(2.477*f,.515,0,.073,.152,.715,0xb9c1c0)
+else{let f=i===0?1:-1
+// 新幹線・特急は先頭を長い鼻に（だんだん低く細く）
+if(K.nose){K.ng=K.ng||noseGeo(K.nosePow||1.3,K.lift||.12);B(2.44*f,.47,0,K.nose,.89,.79,K.body,f>0?0:pi,0,0,K.ng,g)
+// 運転席の窓と、鼻の下の帯
+{const Y=u=>.47+.89*(1-.93*Math.pow(u,K.nosePow||1.3)),u1=.08,u2=K.nose>1?.36:.5,x1=K.nose*u1,x2=K.nose*u2,y1=Y(u1),y2=Y(u2);B((2.44+(x1+x2)/2)*f,(y1+y2)/2+.018,0,Math.hypot(x2-x1,y2-y1),.02,.79*(1-.42*u2*u2)*.62,0x1b2a33,f>0?0:pi,Math.atan2(y2-y1,x2-x1),0,box,g)}
+b((2.44+K.nose*.22)*f,.6,0,K.nose*.44,.07,.79*.985,K.band)}
+b(2.451*f,.99,0,.048,.8,.784,K.face);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,K.fband);b(2.477*f,.515,0,.073,.152,.715,K.skirt||0xb9c1c0);if(K.fband2)b(2.492*f,.6,0,.038,.06,.79,K.fband2)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
-g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set(2.514*f+(k==='tail'?.004*f:0),.833,j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:.833,K.nose?j*.55:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -840,8 +857,20 @@ b(2.504*f,.532,j*.279,.05,.094,.135,0x434a4b)
 b(2.496*f,.432,j*.23,.05,.095,.255,0x939da3)
 }
 b(2.501*f,1.3,0,.02,.135,.6,0x0d171b)
-sign('各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)}
+sign(K.sign||'各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)}
 }
+return set}
+const G1=0x8fc31f,G2=0xb5d84a,R1=0xda0442,R2=0xe9557a,R3=0xf3a0b5
+buildSet('std',{body:0xd3d8d6,band:stripe,top:stripe,face:0x182e38,fband:stripe})
+// 山手線の新しい車両のイメージ：ステンレスに、黄緑の帯はドアのところで縦に。正面は黒に黄緑
+buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skirt:0x2b3033})
+// 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
+buildSet('toyoko',{body:0xeceeea,grad:[R1,R2,R3,R2],face:0xf2f2ee,fband:R1,fband2:R2,skirt:0xdedfda})
+// 新幹線のイメージ：白い車体に青い帯、長い鼻
+buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
+// 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
+buildSet('ltd',{plain:1,lift:.05,body:0xf2f2ee,band:0xc8202b,top:0x2b3a44,door:0xf2f2ee,face:0xf2f2ee,fband:0xc8202b,skirt:0xd9dad6,nose:.6,nosePow:1.6,sign:'特　急'})
+cars=CARSETS.toyoko
 // Ground detail and fences
 for(let k of [1]){
 for(let i=-22;i<22;i++){
@@ -2830,7 +2859,7 @@ const q=new T.Mesh(new T.PlaneGeometry(2,2),m);q.frustumCulled=false;const ps=ne
 return {rt,q,ps,oc:new T.OrthographicCamera(-1,1,1,-1,0,1),sz:new T.Vector2()}})()
 let mode=0,angle=0,tilt=.34,drag=null,lastNight=null
 // さんぽ（自由に移動）：1本指でドラッグ＝移動、2本指＝回す・つまんで拡大縮小・上下でかたむき
-const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null
+const FREE={x:0,z:0,a:0,d:26,on:false},PT=new Map();let pinch=null,FOLZ=1
 let views=el('views');views.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===7&&mode!==7){let c=camera.position,f=new V();camera.getWorldDirection(f);let k=c.y>2?Math.min(60,(c.y-1)/Math.max(.2,-f.y)):8;FREE.x=c.x+f.x*k;FREE.z=c.z+f.z*k;FREE.a=Math.atan2(-f.x,-f.z);FREE.d=Math.min(60,Math.max(14,k))}
 mode=i;angle=0;tilt=[.34,1.12,.081,.22,.22,.1,.28,.62][i];for(let a of views.children)a.classList.toggle('active',a===b);el('guide').innerHTML=i===7?'さんぽ：1本指でドラッグすると町の中を移動します。2本指で回す・広げる/つまむで拡大縮小・上下にずらすとかたむきが変わります。<br>':el('guide').innerHTML})
 // 指の下の地面の点（注視点の高さの平面）。地面をつかんで回すのに使う
@@ -2842,12 +2871,14 @@ const grabTurn=(p0,p1)=>{if(!p0||!p1)return null;if(Math.hypot(p0.x-lastTarget.x
 const pinchOf=()=>{let [p,q]=[...PT.values()];return {d:Math.hypot(p[0]-q[0],p[1]-q[1]),a:Math.atan2(q[1]-p[1],q[0]-p[0]),y:(p[1]+q[1])/2,p:p.slice(),q:q.slice()}}
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];PT.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);if(PT.size===2)pinch=pinchOf()}
 canvas.onpointermove=e=>{if(!drag)return;if(PT.has(e.pointerId))PT.set(e.pointerId,[e.clientX,e.clientY])
+// 追尾：2本指でつまむと近づく・はなれる
+if(mode===0&&PT.size>=2){let n=pinchOf();if(pinch)FOLZ=Math.min(2.2,Math.max(.18,FOLZ*pinch.d/Math.max(20,n.d)));pinch=n;drag=[e.clientX,e.clientY];return}
 if(mode===7){if(PT.size>=2){let n=pinchOf();if(pinch){FREE.d=Math.min(160,Math.max(5,FREE.d*pinch.d/Math.max(20,n.d)));{let [p,q]=[...PT.values()],g0=pinch.p&&groundPt(...pinch.p),g1=pinch.q&&groundPt(...pinch.q),h0=groundPt(...p),h1=groundPt(...q);if(g0&&g1&&h0&&h1){let d=Math.atan2(h1.z-h0.z,h1.x-h0.x)-Math.atan2(g1.z-g0.z,g1.x-g0.x);FREE.a+=Math.atan2(Math.sin(d),Math.cos(d))}else FREE.a-=n.a-pinch.a}tilt=Math.min(1.45,Math.max(.12,tilt+(n.y-pinch.y)*.006))}pinch=n}
 else{let k=FREE.d/Math.max(200,canvas.clientHeight)*1.6,dx=e.clientX-drag[0],dy=e.clientY-drag[1],c=Math.cos(FREE.a),sn=Math.sin(FREE.a);FREE.x-=(dx*c+dy*sn)*k;FREE.z-=(-dx*sn+dy*c)*k;FREE.x=Math.max(-320,Math.min(460,FREE.x));FREE.z=Math.max(-320,Math.min(210,FREE.z))}
 drag=[e.clientX,e.clientY];return}
 {let g=grabTurn(groundPt(drag[0],drag[1]),groundPt(e.clientX,e.clientY));angle+=g===null?(e.clientX-drag[0])*.008:g};tilt=Math.min(1.48,Math.max(.07,tilt+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 canvas.onpointerup=canvas.onpointercancel=e=>{PT.delete(e.pointerId);pinch=PT.size===2?pinchOf():null;drag=PT.size?[...PT.values()][0].slice():null}
-canvas.addEventListener('wheel',e=>{if(mode!==7)return;e.preventDefault();FREE.d=Math.min(160,Math.max(5,FREE.d*Math.exp(e.deltaY*.0012)))},{passive:false})
+canvas.addEventListener('wheel',e=>{if(mode===0){e.preventDefault();FOLZ=Math.min(2.2,Math.max(.18,FOLZ*Math.exp(e.deltaY*.0012)));return}if(mode!==7)return;e.preventDefault();FREE.d=Math.min(160,Math.max(5,FREE.d*Math.exp(e.deltaY*.0012)))},{passive:false})
 const gateState={f:0,prev:performance.now()}
 const lines={0:'本線',1:'灯台まわり',2:'森林まわり',3:'大周回',12:'大環状線'};setup(12)
 function selection(){
@@ -2964,7 +2995,7 @@ red.forEach((m,i)=>m.color.set((warn||g.f>0)&&Math.floor(now/340)%2===i?0xff2012
 let here=locs.find(([s0])=>Math.abs(signed(mid-s0))<7.8)
 let next=locs.map(([s0,name])=>[wrap((s0-mid)*dir),name]).sort((a,b)=>a[0]-b[0])[0]
 el('mode').textContent=warn&&Math.abs(delta)<half+22?'踏切警報・'+(g.f>=1?'遮断中':'下降中'):here?here[1]:'次は '+next[1]
-stripe.color.set(col)
+{let kind=col&&col[0]==='#'?'std':CARSETS[col]?col:'toyoko';if(cars!==CARSETS[kind]){for(let c of cars){c.visible=false;for(let o of c.userData.bog||[])o.visible=false}cars=CARSETS[kind]}if(kind==='std')stripe.color.set(col)}
 cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(car.userData.bog)for(let o of car.userData.bog)o.visible=car.visible;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')
@@ -2974,7 +3005,7 @@ A.localToWorld(jA.set(-2.47,.38,0));Bc.localToWorld(jB.set(2.47,.38,0));joint(J[
 A.localToWorld(jC.set(-2.43,.95,0));Bc.localToWorld(jD.set(2.43,.95,0));joint(J[1],jC,jD,.5,.5)})}
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
 if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(mk===1?!(active&4):mk===2?!(active&8):!mk||!!(mk&active))
-let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
+let target=track(mid+dir*(zoom?half-5:mode===0&&FOLZ<1?5.8+(1-FOLZ)/.82*Math.max(0,half-6.5):5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
 if(nearC>0){
@@ -2988,6 +3019,8 @@ for(let u=-half;u<=half+.01;u+=SP/2){
 let rel=track(mid+u).sub(target),z=rel.dot(back),y=rel.dot(up)
 dist=Math.max(dist,z+(Math.abs(rel.dot(right))-2)/(.5*camera.aspect))
 }dist*=1.18}
+// 2本指・ホイールで近づける（編成ぜんぶが入る距離を もとに）
+if(mode===0)dist*=FOLZ
 if(mode===1){target.copy(track(mid)).setY(1);a=angle;dist=Math.max(90,140/camera.aspect)*(zoom?.5:1)}
 if(mode===2){target.set(0,2.46,-24);a=pi+.37+angle;dist=zoom?10:21}
 if(mode===3){target.set(CX,1,13);a=-.5+angle;dist=zoom?7:13}
@@ -3073,4 +3106,4 @@ if(d<3.2&&FREE.d<30){found.add(best.q.name);H.last={q:best.q,t};save();label();H
 return H})()
 try{render(100,1,false,'#88c730',false)}catch(e){canvas.remove();stage.classList.remove('loading');throw e}
 stage.classList.remove('loading')
-el('world').style.display='none';views.style.display='flex';el('mode').textContent='3D 模型';el('guide').innerHTML='斜め後ろから全編成を追尾します。ドラッグで角度を変え、拡大で先頭車に寄れます。<br>';window.renderRail=render;new ResizeObserver(resize).observe(canvas)
+el('world').style.display='none';views.style.display='flex';el('mode').textContent='3D 模型';el('guide').innerHTML='斜め後ろから全編成を追尾します。ドラッグで角度を変え、2本指でつまむ（パソコンはホイール）と近づけます。<br>';window.renderRail=render;new ResizeObserver(resize).observe(canvas)
