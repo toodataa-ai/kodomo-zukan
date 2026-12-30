@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 20</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 21</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>さんぽ</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -72,6 +72,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第21版　街路と車両</b><br>駅前の見学場所に横断歩道、バスとタクシー、並木の歩道、電気街口の人通り、総武線の屋根と架線を追加しました。集電装置と架線の寸法は模型上の推定です。歩行者の経路と信号周期は演出です。</p>
 <p><b>第20版　さんぽ</b><br>今見ている場所から始まります。1本指で移動。2本指でひねると回転、広げると拡大、つまむと縮小。2本指を一緒に上下させると見下ろす角度が変わります。パソコンでは左ドラッグで移動、右ドラッグで回転・傾き、ホイールで拡大縮小。建物を選んだ後は「さんぽ」を押すとその付近から移動できます。移動中にもう一度押すとその場所で北を上に戻します。</p>
 <p><b>第19版　街区の外装と中央通り</b><br>「さんぽ」で建物を選ぶと全景、通りからの眺め、屋上を切り替えられます。「別の面」はカメラを置けるほかの壁面を探します。今回の2,488件はPLATEAUの三角形と壁面画像から7,778面の壁の両端・色・窓の輪郭候補・反復模様を抽出し、前面の空きと道路の方向に合わせて立体部品を自動配置しました。うち30件は画像を見て窓割りなどを個別調整。出入口や設備は推定です。建物0234は高さ資料と立体形状が合わないため、元の低い面を維持しました。</p>
 <p>中央通りの空白区画には<a href="https://www.office-navi.jp/building/02054901/">FTK秋葉原</a>と<a href="https://www.gdm.or.jp/crew/2024/1108/562262">1階の店舗</a>を追加。敷地境界や高さ、裏面、設備は推定です。ほかに<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop262.jsp">IMYビル</a>、<a href="https://www.bellesalle.co.jp/shisetsu/tokyo/bs_akihabara/">ベルサール秋葉原</a>などを調整。地図と外装の撮影・調査時期は異なります。</p>
@@ -276,6 +277,7 @@ const mm=.235/1000
 // Rail gauge is measured between the inside faces, not the centre lines.
 // JIS 60 reference cross-section, local rail type still to be surveyed.
 const railSection={head:65*mm,foot:145*mm,web:16.5*mm,height:174*mm,headHeight:49*mm}
+const contact21=1.271
 const railOffset=(highSpeed=false)=>((highSpeed?1435:1067)*mm+railSection.head)/2
 const routes=[[0,-.6,0xffc000,1,-2,10],[1,.6,0x72c32b,-1,2,11],[1,-2.95,0x029ed9,1,-6,10],[0,.6,0xffc000,-1,17,10],[1,-.6,0x72c32b,1,-17,11],[1,2.95,0x029ed9,-1,11,10]]
 routes.push([1,-4.45,0x208244,-1,-6,10],[1,-8.55,0x039691,1,-3,10])
@@ -807,10 +809,242 @@ function figure(x,y,z,a,k,swing,coat,bag,staff=false){
   for(let side of [-1,1])joint(side*.016,.362,.053,.006,.007,.005,hair,0,headShape)
  }
 }
-function person(x,y,z){
+// Rigs face local +Z. The stance foot follows the pavement while the
+// opposite knee flexes during the return half of the stride.
+const strolling21=[],actors21=new Set()
+function actor21(coat,k,bag,phase){
+ const g=group(),skin=0xe2ad88,shoe=0x222832,pants=0x354154
+ actors21.add(g);g.scale.setScalar(k)
+ function pivot(p,x,y,z){let q=new T.Group();q.position.set(x,y,z);p.add(q);return q}
+ function lump(p,x,y,z,w,h,d,c,geo=headShape){
+  B(x,y,z,w,h,d,c,0,0,0,geo,p)
+ }
+ const spine=pivot(g,0,.18,0),limbs=[]
+ lump(spine,0,.064,0,.111,.146,.087,coat,suitShape)
+ lump(spine,0,.121,0,.136,.053,.086,coat)
+ lump(spine,0,.147,.002,.037,.043,.039,skin,suitShape)
+ lump(spine,0,.188,.009,.078,.092,.083,skin)
+ lump(spine,0,.212,-.001,.083,.061,.087,phase%2>1?0x41312a:0x23252d)
+ lump(spine,0,.19,-.021,.082,.062,.048,0x2e2726)
+ if(bag)lump(spine,0,.062,-.06,.101,.134,.064,0x6c5040)
+ for(let side of [-1,1]){
+  const hip=pivot(g,side*.024,.18,0),knee=pivot(hip,0,-.083,0),ankle=pivot(knee,0,-.082,0)
+  const arm=pivot(spine,side*.064,.117,0)
+  lump(hip,0,-.041,0,.042,.096,.051,pants,suitShape)
+  lump(knee,0,-.039,0,.036,.09,.042,pants,suitShape)
+  lump(ankle,0,0,.013,.046,.031,.079,shoe)
+  lump(arm,0,-.043,0,.036,.099,.043,coat,suitShape)
+  lump(arm,0,-.119,.015,.032,.087,.036,coat,suitShape)
+  lump(arm,0,-.161,.028,.031,.04,.038,skin)
+  limbs.push({side,hip,knee,ankle,arm})
+ }
+ function stride(x,y,z,a,dist,amount=1){
+  let t=dist/(.307*k)*2*pi+phase
+  let lift=.013*amount*Math.cos(t)**2
+  g.position.set(x,y-k*lift,z);g.rotation.y=a
+  spine.rotation.set(.06,.09*Math.cos(t)*amount,.029*Math.sin(t)*amount)
+  for(let {side,hip,knee,ankle,arm} of limbs){
+   const swing=side*Math.cos(t)*.444*amount,bend=.68*amount*Math.max(0,-side*Math.sin(t))**2
+   hip.rotation.x=-swing-bend*.5;knee.rotation.x=bend;ankle.rotation.x=swing-bend*.5
+   arm.rotation.x=swing*.87-.065
+  }
+ }
+ return stride
+}
+const coats21=[0x38495b,0x8d603f,0x326463,0xb34232,0xd6bd8e,0x333038,0xffcf66,0x627694]
+function promenade21(x,z,X,Z,y,n,spread=.11){
+ let len=Math.hypot(X-x,Z-z),a=Math.atan2(X-x,Z-z)
+ for(let j=0;j<n;j++){
+  let i=strolling21.length+1,k=.87+(i*73%23)*.01
+  let pace=.267+(i*19%12)*.009,offset=(j+.23)/n*len+(j%2?len:0)
+  const step=actor21(coats21[i%8],k,i%3!==0,i*2.16)
+  strolling21.push(t=>{
+   const d=t*pace+offset,u=((d%(2*len))+2*len)%(2*len),p=Math.min(u,2*len-u)
+   const side=Math.sin(2*pi*u/(len*2)),lane=spread*Math.tanh(side*7)
+   const turn=clamp19((u-len+.16)/.32,0,1)+clamp19((u-2*len+.16)/.32,0,1)+clamp19((u+.16)/.32,0,1)-1
+   step(x+(X-x)*p/len+lane*Math.cos(a),y,z+(Z-z)*p/len-lane*Math.sin(a),a+pi*turn,d)
+  })
+ }
+}
+// Individual branch junctions, secondary twigs and irregular crown surfaces.
+const wood21=new T.CylinderGeometry(.31,.53,1,8),bud21=new T.IcosahedronGeometry(.52,0)
+const crown21=Array.from({length:5},(_,j)=>{
+ const g=new T.IcosahedronGeometry(.54,1),v=g.attributes.position
+ for(let i=0;i<v.count;i++){
+  let x=v.getX(i),y=v.getY(i),z=v.getZ(i)
+  let k=1+.15*Math.sin(13*x+5*z+j)*Math.cos(16*y-j*3)+.082*Math.sin(18*z+j)
+  v.setXYZ(i,x*k+.14*y,y*k,z*k)
+ }
+ g.computeVertexNormals();g.type='Crown';return g
+})
+// Clusters of folded, pointed leaves. Each blade has a raised vein and
+// a closed underside, with the leaf tips distributed around the local stem.
+const sprays21=Array.from({length:3},(_,q)=>{
+ const v=[],ix=[]
+ for(let i=0;i<9;i++){
+  const a=i*2.399+q,b=-.85+.216*i,dx=Math.cos(a),dz=Math.sin(a)
+  let start=v.length/3
+  for(let [u,r,h]of [[0,-.064,-.025],[-.154,.251,.027],[0,.539,.044],[.154,.251,.01],[0,.28,.118],[0,.267,-.041]]){
+   const d=r*Math.cos(b),y=r*Math.sin(b)+h
+   v.push(dx*d-dz*u,y,dz*d+dx*u)
+  }
+  for(let j=0;j<4;j++){
+   let a=start+j,b=start+(j+1)%4
+   ix.push(a,b,start+4,b,a,start+5)
+  }
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals()
+ return g
+})
+function branch21(x,y,z,X,Y,Z,w,c){
+ const axis=new T.Vector3(X-x,Y-y,Z-z),len=axis.length()
+ const rot=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()))
+ B((x+X)/2,(y+Y)/2,(z+Z)/2,w,len,w,c,rot.y,rot.x,rot.z,wood21)
+}
+function tree21(x,z,s,y=.075){
+ let seed=(Math.abs(Math.round(x*15683+z*35771))%2147483646)+1
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ s*=.92+.15*rand()
+ let h=s*(1.82+.35*rand()),skew=.095*(rand()-.5),L=rand()*6.28
+ const bark=0x675344,shade=0x514339
+ const palette=rand()<.48?[0x294e36,0x416939,0x547d48,0x71964c,0x91aa58]:[0x314f3a,0x3a6747,0x487d4d,0x639257,0x81a864]
+ branch21(x,y,z,x+skew,y+h*.54,z,.109*s,bark)
+ branch21(x+skew,y+h*.54,z,x-skew,y+h,z+.03,.078*s,shade)
+ for(let n=0;n<5;n++){
+  let a=n*1.257+L
+  branch21(x+.118*s*Math.cos(a),y,z+.118*s*Math.sin(a),x,y+.212*s,z,.048*s,bark)
+ }
+ for(let i=0;i<12;i++){
+  let a=L+i*2.4,rx=Math.cos(a),rz=Math.sin(a),r=s*(.29+rand()*.178)*(i>=9?.46:1)
+  const X=x+rx*r,Z=z+rz*r,Y=y+h*(.587+i*.041+rand()*.047)
+  let u=x+rx*r*.61,v=z+rz*r*.61
+  branch21(x+skew*(1-i/6),Y-.397*s,z,u,Y-.24*s,v,.048*s,shade)
+  branch21(u,Y-.24*s,v,X,Y,Z,.032*s,bark)
+  let d=(.48+.192*rand())*s
+  B(X,Y,Z,d,d*(.91+.25*rand()),d*.92,palette[1+Math.floor(i/6)],a,.2,i,crown21[i%5])
+  for(let j=0;j<6;j++){
+   let t=a+j*2.399,b=d*(.28+rand()*.19),yy=(j-2.2)*.124*d
+   let U=X+b*Math.cos(t),V=Z+b*Math.sin(t)
+   if(j<2)branch21(u,Y-.24*s,v,U,Y+yy,V,.023*s,bark)
+   let e=d*(.31+.22*rand())
+   B(U,Y+yy,V,e*1.22,e,e*1.04,palette[Math.min(4,Math.floor((j+i/4)*.48+rand()))],t,i,a,bud21)
+   B(U+.27*e*Math.cos(t),Y+yy+.168*e,V+.27*e*Math.sin(t),e*1.56,e*1.13,e*1.41,palette[Math.min(4,1+Math.floor((j+i/4)*.49))],t,i,a,sprays21[j%3])
+  }
+ }
+}
+// Coachwork lofted across transverse stations. The side windows follow the
+// narrower roof, and the front and rear screens have separate rake angles.
+const rubber21=new T.CylinderGeometry(.5,.5,1,20),panels21=new Map()
+function motor21(g,L,W,bus,van,paint,taxi){
+ const dark=0x1d2931,chrome=0xb5bdc1,glass=0x314959,white=0xe7e6db,tyre=0x20252a
+ function bit(x,y,z,w,h,d,c,rx=0,rz=0,geo=box,parent=g){B(x,y,z,w,h,d,c,0,rx,rz,geo,parent)}
+ function shell(id,rings,c){
+  const key=id+':'+L+':'+W
+  if(!panels21.has(key)){
+   const v=[],idx=[]
+   for(let [t,y,h,b,q]of rings){
+    let w=b*W/2,u=q*W/2
+    for(let [x,Y]of [[-w*.88,y],[w*.88,y],[w,y+.018],[u,h-.017],[u*.9,h],[-u*.9,h],[-u,h-.017],[-w,y+.018]])v.push(x,Y,L*t)
+   }
+   for(let j=0;j<rings.length-1;j++)for(let i=0;i<8;i++){
+    let p=j*8+i,q=j*8+(i+1)%8;idx.push(p,q,q+8,p,q+8,p+8)
+   }
+   let end=(rings.length-1)*8
+   for(let i=1;i<7;i++)idx.push(0,i+1,i,end,end+i,end+i+1)
+   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx)
+   geo=geo.toNonIndexed();geo.computeVertexNormals();panels21.set(key,geo)
+  }
+  bit(0,0,0,1,1,1,c,0,0,panels21.get(key))
+ }
+ const D=bus?.223:.154,H=bus?.773:van?.552:.397,base=bus?.365:.238
+ shell('lower',[[-.5,.095,base-.024,.91,.9],[-.46,.081,base,.99,1],[.31,.081,base,1,1],[.469,.093,base-(bus?0:.035),.984,.97],[.5,.108,base-(bus?.01:.052),.88,.87]],paint)
+ bit(0,.094,0,W*.77,.07,L*.85,dark)
+ const rear=bus?-.49:van?-.484:-.375,front=bus?.49:van?.449:.299,A=bus?-.487:van?-.48:-.235,F=bus?.486:van?.371:.137
+ shell('window',[[rear,base-.027,base+.014,.94,.933],[A,base-.022,H-.025,.97,bus?.94:.806],[F,base-.022,H-.025,.97,bus?.94:.806],[front,base-.027,base+.012,.938,.92]],glass)
+ shell('roof',[[A-.009,H-.041,H-.007,.865,.791],[A+.023,H-.041,H+.006,.963,.868],[F-.024,H-.041,H+.006,.96,.87],[F+.012,H-.041,H-.009,.844,.806]],bus?white:paint)
+ if(van){
+  bit(0,.355,-L*.159,W*1.026,.479,L*.67,white)
+  bit(0,.58,-L*.159,W*1.048,.041,L*.685,chrome)
+  bit(0,.345,-L*.496,.012,.419,.021,dark)
+ }
+ if(taxi){
+  bit(0,H+.036,0,.135,.068,.084,0xffdd65,0,0,headShape)
+  bit(0,H+.025,0,.158,.022,.099,chrome)
+ }
+ if(bus){
+  bit(0,H+.043,-.17,.429,.092,1.18,white)
+  for(let j=-5;j<=5;j++)bit(0,H+.092,-.17+j*.069,.29,.01,.027,chrome)
+  bit(0,.711,L*.49,W*.82,.089,.029,0x202931)
+  for(let j=-4;j<=4;j++)bit(j*.035,.712,L*.497,.019,.042,.01,0xffbe53)
+ }
+ // Rear louvres, emergency hatch, tailgate trim and inset route display.
+ if(bus){
+  const back=-L*.504
+  bit(0,.714,back,.285,.081,.035,dark)
+  for(let j=-2;j<=2;j++)bit(j*.038,.717,back-.02,.021,.034,.009,0xffc849)
+  bit(0,.369,back,W*.92,.025,.022,paint)
+  bit(0,.335,back,W*.919,.021,.023,0x268b76)
+  for(let j=0;j<6;j++)bit(0,.185+j*.022,back,W*.337,.011,.022,0x565c5f)
+  for(let s of [-1,1]){
+   bit(s*W*.26,.53,back,.012,.313,.022,dark)
+   bit(s*W*.401,.217,back,.042,.143,.026,dark)
+   for(let j=0;j<3;j++)bit(s*W*.401,.174+j*.043,back-.016,.036,.033,.014,[0x92221b,0xbe3a21,0xffb73c][j])
+   bit(s*W*.481,.592,0,.013,.016,L*.947,chrome)
+   for(let j=-3;j<=3;j++){
+    bit(s*W*.484,.461,L*.133*j,.012,.109,L*.112,0x253a43)
+    bit(s*W*.484,.513,L*.133*j,.014,.016,L*.11,0x607580)
+   }
+  }
+ }else{
+  bit(0,.103,-L*.508,W*.71,.019,.022,dark)
+  bit(0,.197,-L*.504,W*.369,.012,.018,chrome)
+  for(let s of [-1,1]){
+   bit(s*.094,.092,-L*.506,.042,.025,.047,chrome)
+   bit(s*W*.358,.217,-L*.488,.079,.033,.022,0xb02f2c)
+   if(!van){
+    bit(s*W*.441,.303,.003,.021,.136,.036,dark,0,s*.202)
+    bit(s*W*.468,.26,-.039,.017,.012,.589,chrome)
+   }
+  }
+ }
+ const rims=[]
+ for(let s of [-1,1]){
+  for(let q of [-1,1]){
+   const wheel=new T.Group();wheel.position.set(s*W*.469,D/2+.016,q*L*.326);g.add(wheel);rims.push(wheel)
+   bit(0,0,0,D,.069,D,tyre,0,pi/2,rubber21,wheel)
+   bit(s*.036,0,0,D*.67,.014,D*.67,chrome,0,pi/2,rubber21,wheel)
+   bit(s*.045,0,0,D*.447,.01,D*.447,dark,0,pi/2,rubber21,wheel)
+   for(let i=0;i<3;i++)bit(s*.051,0,0,.012,D*.555,.013,chrome,i*pi/3,0,box,wheel)
+   bit(s*.053,0,0,D*.21,.017,D*.21,chrome,0,pi/2,disk,wheel)
+   bit(s*W*.31,base-(bus?.098:.071),q*L*.498,W*.223,.047,.028,q>0?0xfff4ad:0xce382b)
+   bit(s*W*.31,base-(bus?.127:.099),q*L*.501,W*.16,.013,.024,0xfaa443)
+   bit(0,.122,q*L*.503,W*.87,.035,.026,chrome)
+   bit(0,.142,q*L*.519,.087,.043,.009,0xf3f3db)
+  }
+  bit(s*W*.495,base-.032,-.035,.014,.027,L*.88,bus?0x26987b:taxi?0xc4a641:chrome)
+  bit(s*W*.49,.108,0,.018,.024,L*.498,dark)
+  const x=s*W*(bus?.476:.444)
+  for(let u of bus?[-.467,-.36,-.225,-.09,.046,.181,.316,.45]:van?[.199,.366]:[-.235,-.052,.137]){
+   bit(x,(H+base)/2-.009,L*u,.028,H-base-.014,bus?.038:.023,paint,0,bus?0:s*.244)
+   if(!bus){bit(s*W*.5,.17,L*u,.008,.114,.009,dark);bit(s*W*.507,.207,L*u+.049,.012,.012,.064,chrome)}
+  }
+  if(bus&&s<0)for(let u of [-.16,.397]){
+   bit(s*W*.507,.394,L*u,.029,.577,.263,dark)
+   for(let i of [-1,1])bit(s*W*.538,.449,L*u+i*.065,.014,.431,.104,glass)
+  }
+  let mz=L*(F+.032),my=base+(bus?.257:.056)
+  bit(s*W*.525,my,mz,.09,.016,.018,dark)
+  bit(s*W*.606,my+.017,mz,.059,bus?.112:.049,.049,paint)
+  bit(s*W*.606,my+.017,mz-.026,.045,bus?.092:.033,.008,chrome)
+ }
+ for(let i=0;i<3;i++)bit(0,(bus?.224:.17)+i*.013,L*.502,W*.357,.008,.017,dark)
+ g.userData.spin=d=>{for(let wheel of rims)wheel.rotation.x=d*2/D}
+}
+function person(x,y,z,skip=false){
  let a=rnd()*6.28,k=.86+rnd()*.24,swing=(rnd()-.5)*.77
  let coat=[0x304254,0x59605b,0x9d7244,0x294355,0x675451,0xbd5242,0xdecfb8,0xe0b665,0x30363b][Math.floor(rnd()*9)]
- figure(x,y,z,a,k,swing,coat,rnd()<.5)
+ const bag=rnd()<.5;if(!skip)figure(x,y,z,a,k,swing,coat,bag)
 }
 const names=['ラジオ会館','秋葉原UDX','ヨドバシAkiba','秋葉原ダイビル','電気の森','ゲーム館','無線堂','パーツ屋','模型百貨','AKIBA']
 const tiles=new Map()
@@ -1577,11 +1811,7 @@ for(let s of [-1,1]){
     streetPiece(x,.074,t+a*.345,.331,.058,.026,0x898b82)
     for(let i=1;i<7;i++)streetPiece(x,.075,t+a*i*.047,.263,.011,.012,0x676d69)
    }
-   streetPiece(x,.754,t,.099,1.415,.096,0x654c39)
-   for(let i=0;i<15;i++){
-    let a=i*2.4,r=.322*Math.sin(i*.21),d=.59+.134*Math.cos(i*1.7)
-    B(roadX(t)+x+Math.cos(a)*r,1.19+i*.066,t+Math.sin(a)*r,d,d*1.21,d,[0x3f714d,0x638749,0x4e8150,0x719656,0x457447][i%5],a,.18,a,foliage)
-   }
+   tree21(roadX(t)+x,t,.89)
   }
  }
  let z=junction+4.17*s,X=roadX(z)
@@ -1594,47 +1824,38 @@ for(let s of [-1,1]){
  }
  for(let j=0;j<4;j++){
   let car=group(),bus=j===1,van=j===2,L=bus?2.32:van?1.48:1.1,paint=[0x273844,0x169e87,0xe8e7dd,0xf49a25][j]
-  function auto(x,y,z,w,h,d,c){B(x,y,z,w,h,d,c,0,0,0,box,car)}
-  auto(0,.24,0,.51,.27,L,paint)
-  auto(0,bus?.56:.42,0,.47,bus?.45:.22,L*(bus?.97:.66),0x233d50)
-  auto(0,bus?.8:.55,0,.5,.07,L*(bus?.98:.68),bus?white:paint)
-  if(van)auto(0,.56,-.24,.55,.6,.98,white)
-  if(j===0)auto(0,.64,0,.18,.11,.14,0xffd654)
-  for(let k of [-1,1]){
-   for(let q of [-1,1])auto(k*.24,.13,L*.31*q,.09,.21,.23,0x172630)
-   auto(k*.16,.23,L/2,.13,.09,.03,0xffefbc)
-   auto(k*.16,.23,-L/2,.14,.09,.03,0xc5262f)
-   if(bus)for(let t=-.9;t<1;t+=.38)auto(k*.24,.57,t,.028,.4,.06,white)
-  }
+  motor21(car,L,bus?.588:van?.48:.429,bus,van,paint,j===0)
   moving.push([car,s,j])
  }
  for(let i=0;i<5;i++){
-  let g=group()
-  B(0,.24,0,.15,.23,.12,colors[i],0,0,0,box,g)
-  B(0,.41,0,.13,.14,.13,0xe3b185,0,0,0,box,g)
-  B(0,.47,0,.14,.06,.14,steel,0,0,0,box,g)
-  for(let q of [-1,1])B(.043*q,.09,0,.06,.18,.08,steel,0,0,0,box,g)
-  walkers.push([g,s,i])
+  walkers.push([actor21(coats21[(i+(s>0?2:0))%8],.9+.047*i,i%2===0,i),s,i])
  }
 }
 function traffic(time){
  const phase=(time%24+24)%24
  for(let [g,k]of signals)g.visible=k===(phase<11?0:phase<13?1:2)
  for(let [g,s,j] of moving){
-  let t=phase-.84*j,dist=-5.6-j*2.8
-  if(phase<14)dist+=3.3*Math.max(0,t)
-  else dist-=3.3*Math.max(0,20-phase)
-  let z=junction+s*dist
-  g.position.set(roadX(z)+s*.57,-.017,z);g.rotation.y=s>0?-.096:pi-.096
-  g.visible=z>-60&&z<7
+  // Stop behind the line, accelerate in sequence and clear both crossings.
+  const tau=phase-.64*j,base=-5.14-j*2.62
+  let dist=base
+  if(tau>0&&tau<14.7)dist+=3.95*(tau<1?tau*tau*.5:tau-.5)
+  else if(tau>=14.7){
+   let t=Math.max(0,22.9-phase)
+   dist-=3.95*(t<1?t*t*.5:t-.5)
+  }
+  const z=junction+s*dist
+  g.position.set(roadX(z)+s*.65,.012,z);g.rotation.y=s>0?-.096:pi-.096
+  g.userData.spin(dist);g.visible=z>-85&&z<8
  }
- for(let [g,s,i] of walkers){
-  let t=Math.min(1,Math.max(0,(phase-13.35-i*.36)/6.9)),z=junction+s*3.07+(i-2)*.125+s*(t-.5)*.47
-  g.position.set(roadX(z)+s*(t*4.93-2.465),.07+.02*Math.sin(t*62),z)
+ const cycle=Math.floor(time/24)
+ for(let [stride,s,i] of walkers){
+  const t=clamp19((phase-13.36-i*.32)/8.52,0,1),dir=cycle%2?-s:s
+  const dx=dir*(t-.5)*5.12,z=junction+s*3.07+(i-2)*.146+dx*.096
+  stride(roadX(z)+dx,.073,z,dir*pi/2-.096,t*5.12,Math.min(1,t*17,(1-t)*17))
  }
+ for(let go of strolling21)go(time)
 }
-
-// Two independent bridge decks. No supports inside the lower track envelope.
+// Two independent bridge// Two independent bridge decks. No supports inside the lower track envelope.
 function platformPerson(idx,off,y){
  let p=rnd()*44-22,t=off+(rnd()-.5)*.58
  if(Math.abs(p)<10.5)t=off+.495*Math.sign(t-off)
@@ -1718,7 +1939,7 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  beam(0,-.053,t,235,.055,.81,0x796f62)
  for(let x=-117;x<117;x+=.34)beam(x,-.042,t,.13,.055,.64,0x78695f)
  for(let s of [-1,1])beam(0,.01689-railSection.headHeight/2,t+s*railOffset(),235,railSection.headHeight,railSection.head,0xc0bfb7)
- beam(0,1.39,t,235,.018,.018,steel)
+ beam(0,contact21,t,235,.012,.012,steel)
  }
  if(idx)for(let k=0;k<18;k++){
  let p=56+k*.48,off=.6-1.2*k/17
@@ -1729,7 +1950,7 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  if(Math.abs(x)<4)continue
  for(let s of [-1,1])beam(x,.89,s*(width/2-.04),.07,1.78,.07,steel)
  beam(x,1.73,0,.09,.1,width,steel)
- for(let t of tracks)beam(x,1.56,t,.025,.34,.025,steel)
+ for(let t of tracks)beam(x,(1.73+contact21)/2,t,.019,1.73-contact21,.019,steel)
  }
  for(let s of [-1,1]){
  let off=s*(idx?1.775:1.79)
@@ -2553,7 +2774,25 @@ for(let k of [-1,1]){
 for(let i=0;i<34;i++){
  let u=-6.72+(i*4.067%10.65),d=3.11+(i*1.7297%6.913)
  if([4.55,8.06].some(t=>Math.abs(d-t)<.54)&&Math.abs(Math.abs(u+3.695)-2.94)<1.21)continue
- let [X,Z]=north.point(u,d);figure(X,.054,Z,i*1.363,.89+(i*7%13)*.015,.29,[0x4a5058,0xb2684b,0x5f6b65,0x383d61,0x8e704d,0xd7c7b3,0x344057][i%7],i%3===0)
+ if(i%2)continue;let [X,Z]=north.point(u,d);figure(X,.054,Z,i*1.363,.89+(i*7%13)*.015,.29,[0x4a5058,0xb2684b,0x5f6b65,0x383d61,0x8e704d,0xd7c7b3,0x344057][i%7],i%3===0)
+}
+promenade21(...north.point(-1.74,3.05),...north.point(-1.74,9.94),.054,6)
+promenade21(...north.point(-6.66,6.28),...north.point(3.65,6.28),.054,9)
+promenade21(-16.28,1.846,-9.34,2.57,.043,7)
+promenade21(-10.51,-16.98,-10.51,-23.21,2.056,4)
+promenade21(23.01,-105.82,23.63,-92.12,.058,6)
+for(let side of [-1,1]){
+ const x=z=>roadX(z)+side*2.93
+ promenade21(x(-41.6),-41.6,x(-37.53),-37.53,.063,4)
+ promenade21(x(-31.82),-31.82,x(-28.32),-28.32,.063,4)
+ for(let i=0;i<3;i++){
+  const stride=actor21(coats21[i+(side>0?3:0)],1,i===0,i)
+  strolling21.push(t=>{
+   const cycle=Math.floor(t/24),p=clamp19((t-cycle*24-.5-i*.35)/9.36,0,1)
+   const dir=cycle%2?-1:1,z=junction+dir*(p-.5)*5.94
+   stride(x(z)+side*.095+(i-1)*.16,.064,z,dir>0?-.096:pi-.096,p*5.94,Math.min(1,p*16,(1-p)*16))
+  })
+ }
 }
 // Replace the long solid outlines leading to UDX with an open elevated walkway.
 const deckPath=[[-10.55,-15.89],[-10.55,-21.4],[-11.15,-26.4],[-11.95,-30],[-14.54,-37.4]]
@@ -2673,7 +2912,7 @@ for(let i=0;i<4;i++){
 for(let i=0;i<32;i++){
  let x=-7.21-rnd()*9.88,z=.26+rnd()*2.97
  if(x>-8.83&&z>3||z<.102*x+2.16)continue
- person(x,.035,z)
+ person(x,.035,z,i%2===0)
 }
 for(let i=0;i<5;i++){
  let x=-16.61+i*.361,z=3.38
@@ -2788,11 +3027,7 @@ function plazas17(){
   }
   for(let j=0;j<trees;j++){
    let [X,Z]=f.point((j+.5)*l/trees-l/2,0)
-   pole(X,Z,1.52,.092,0x6b513d)
-   for(let k=0;k<8;k++){
-    let t=k*2.4+x,r=k<6?.398:.15
-    B(X+r*Math.cos(t),1.343+k*.107,Z+r*Math.sin(t),.884,.98,.849,[0x416741,0x61864c,0x71924a,0x497649][k%4],t,.25,t,foliage)
-   }
+   tree21(X,Z,1.04,.227)
   }
  }
  function shelter(x,z,a,L,title){
@@ -2815,43 +3050,13 @@ function plazas17(){
  }
  // Local +u follows the vehicle's long axis
  function vehicle(x,z,a,bus,c){
-  const f=frontage(x,z,a),L=bus?2.788:1.096,W=bus?.591:.429,H=bus?.719:.38
-  f(0,H*.41+.059,0,L,H*.59,W,c)
-  f(0,H*.808+.061,0,bus?L-.017:.714,H*.328,W-.039,0x233d50)
-  f(0,H+.06,0,bus?L-.021:.686,.051,W-.032,c)
-  if(bus)f(-.26,H+.125,0,1.26,.092,.361,curb)
-  else f(0,H+.124,0,.169,.072,.101,0xffe295)
-  const [X,Z]=f.point(L/2+.014,0),front=frontage(X,Z,a+pi/2)
-  front(0,.164,0,W*.85,.044,.022,steel)
-  front(0,.208,.014,.092,.05,.013,0xebeae2)
+  const g=group(a+pi/2),L=bus?2.788:1.096,W=bus?.591:.429
+  g.position.set(x,.031,z)
+  motor21(g,L,W,bus,false,c,!bus)
   if(bus){
-   front(0,.736,.006,.497,.109,.028,black)
-   front.text(0,.736,.024,.461,.084,'秋葉原駅','#ffc14d','#191f22').userData.survey=true
-   front(0,.455,.008,.52,.033,.022,0x228568)
-   for(let j=0;j<4;j++)front(0,.268+j*.023,.009,.236,.013,.017,steel)
-   for(let k of [-1,1]){
-    front(k*.307,.697,.04,.159,.019,.029,frame)
-    front(k*.375,.639,.048,.049,.11,.04,black)
-    front(k*.124,.509,.004,.177,.013,.017,black)
-   }
-  }else{
-   front(0,.268,0,.183,.049,.022,steel)
-   f(0,.12,0,L-.06,.047,W+.012,black)
-  }
-  for(let s of [-1,1]){
-   f(0,.288,s*W/2,L-.012,bus?.084:.033,.016,bus?0x278572:0xdbb34e)
-   for(let i=-1;i<=1;i+=2){
-    let [X,Z]=f.point(i*L*.325,s*W*.48),r=bus?.226:.158
-    B(X,r/2+.013,Z,r,.063,r,black,a,pi/2,0,round)
-    ;[X,Z]=f.point(i*L*.325,s*(W*.48+.034))
-    B(X,r/2+.013,Z,r*.52,.012,r*.52,zinc,a,pi/2,0,round)
-    f(i*L*.5,.232,s*W*.339,.021,.055,.092,i>0?litBar:0xd24538)
-   }
-   for(let j=0;j<(bus?9:3);j++)f((j-(bus?4:1))*(bus?.298:.299),H*.83+.055,s*(W/2-.013),.024,H*.337,.027,steel)
-   if(bus){
-    for(let u of [-.58,1.09])f(u,.427,s*(W/2+.009),.289,.553,.021,inkBlue)
-    f(.54,.721,s*W/2,.659,.121,.034,black)
-   }
+   const [X,Z]=frontage(x,z,a).point(L/2+.014,0)
+   const front=frontage(X,Z,a+pi/2)
+   front.text(0,.74,.024,.461,.084,'秋葉原駅','#ffc14d','#191f22').userData.survey=true
   }
  }
  // East terminal island and approach from the central exit
@@ -3041,12 +3246,10 @@ function north18(){
   const f=frontage(X,z,pi/2+(x<0?-.1:.09))
   f(0,.074,0,1.14,.061,.497,0x6b6657)
   for(let k of [-1,1])f(0,.119,k*.224,1.16,.071,.05,0xc3bba9)
-  pole(X,z,1.41,.065,0x6f5242)
-  for(let i=0;i<7;i++){
-   let t=i*2.399
-   B(X+.221*Math.cos(t),1.13+i*.133,z+.23*Math.sin(t),.79,.841,.864,[0x4e763c,0x6b8e45,0x558049][i%3],t,.4,t,foliage)
-  }
-  for(let i=-1;i<=1;i++)person(X-sign*(.43+.135*Math.cos(i+z)),.057,z+i*.766)
+  tree21(X,z,.922,.133)
+  const walkX=X-sign*.47
+  promenade21(walkX-.21,z+2.16,walkX+.21,z-2.16,.057,2,.093)
+  for(let i=-1;i<=1;i++){person(X-sign*(.43+.135*Math.cos(i+z)),.057,z+i*.766,true)}
  }
  // Narrow open space next to the east viaduct. Preserve the cross street south of it.
  const park=frontage(23.32,-98.95,-.046)
@@ -3064,11 +3267,7 @@ function north18(){
     B(x,.41,t,.696,.499,.563,i%2?0x557d44:0x658a52,i,0,0,foliage)
    }
    const [x,t]=park.point(k*1.31,z)
-   pole(x,t,1.84,.092,0x6a533c)
-   for(let i=0;i<11;i++){
-    const r=i>7?.203:.489
-    B(x+r*Math.sin(i*2.4),1.31+i*.091,t+r*Math.cos(i*2.4),.973,1.07,.966,[0x486f42,0x608344,0x81a14d,0x527949][(i+j+4)%4],i,.244,i,foliage)
-   }
+   tree21(x,t,1.1,.266)
    if(j%2===0){
     for(let i=0;i<4;i++)park(k*(.589+.068*i),.177,z,.057,.04,1.53,timber)
     for(let i of [-1,1])park(k*.691,.112,z+i*.541,.265,.123,.057,graphite)
@@ -3261,8 +3460,9 @@ function infill19(){
  for(let j=0;j<12;j++)f(-2.65+j*.493,H+.155,-1.529,.053,.076,.299,steel)
  for(let j=0;j<10;j++){
   let [xx,zz]=f.point(-2.79+j*.64,.684+.196*Math.cos(j*2.6))
-  person(xx,.05,zz)
+  person(xx,.05,zz,j%3!==0)
  }
+ promenade21(...f.point(-3.03,1.04),...f.point(3.07,1.04),.05,6,.095)
  // Hardscape to the north and west, stopping at the neighbouring footprints.
  f(0,.013,-2.31,W+.18,.058,5.359,0xa8a8a4)
  for(let j=0;j<9;j++)f(W/2+.48,.052,-.381-j*.481,.031,.041,.246,trim)
@@ -3377,7 +3577,31 @@ for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*
 for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
 // 屋根：クーラー、パンタグラフ（2両目と5両目）
 for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
-if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1]){B(.4+a*.18,1.72,0,.04,.42,.04,0x30363a,0,0,a*.7,box,car);B(.4-a*.18,1.92,0,.04,.42,.04,0x30363a,0,0,-a*.7,box,car)}part(.4,2.1,0,.08,.03,.62,0x30363a)}
+// Collecting strip touches the underside of the contact wire in model coordinates.
+if(j===1||j===4){
+ const graphite=0x37424a,metal=0x717878,top=(contact21-.006)/car.scale.y
+ const cx=.29
+ function rod(x,y,X,Y,z,w,c){
+  part((x+X)/2,(y+Y)/2,z,Math.hypot(X-x,Y-y),w,w,c,Math.atan2(Y-y,X-x))
+ }
+ for(let s of [-1,1]){
+  for(let t of [-1,1]){
+   part(cx+s*.135,1.505,t*.115,.04,.068,.039,0x6c7776)
+   for(let j=0;j<3;j++)part(cx+s*.135,1.488+j*.017,t*.115,.056,.009,.054,0xbcc5bd)
+  }
+  part(cx,1.545,s*.112,.359,.024,.027,graphite)
+  part(cx+.034*s,top-.011,0,.018,.022,.341,graphite)
+  for(let t of [-1,1])part(cx+.034*s,top-.027,t*.181,.015,.012,.047,metal,0)
+ }
+ part(cx+.106,1.568,0,.042,.044,.267,metal)
+ rod(cx+.106,1.571,cx-.191,1.742,0,.027,graphite)
+ rod(cx+.055,1.568,cx-.221,1.723,.049,.012,metal)
+ rod(cx-.191,1.742,cx,top-.06,0,.019,graphite)
+ rod(cx-.221,1.723,cx-.046,top-.064,.039,.011,metal)
+ part(cx-.191,1.742,0,.042,.045,.131,metal)
+ part(cx,top-.062,0,.022,.019,.268,metal)
+ for(let s of [-1,1])part(cx,top-.039,s*.122,.101,.039,.023,metal)
+}
 // 連結部（ほろ）と運転台
 for(let k of [-1,1]){
 if(k===cab&&paint===0x72c32b){
@@ -3427,6 +3651,37 @@ for(let [idx,t,color,dir,phase,count] of routes.slice(6)){
  }
 }
 
+// GPU: submit the whole crowd in one draw per geometry. The software
+// renderer caches rigid bone geometry and follows the bone matrices instead.
+const actorBanks21=new Map(),world21=new T.Matrix4()
+if(!renderer.cpu){
+ for(let [parent,bank] of batches){
+  let node=parent
+  while(node&&!actors21.has(node))node=node.parent
+  if(!node)continue
+  for(let [key,{geo,arr,surface}] of bank){
+   if(!actorBanks21.has(key))actorBanks21.set(key,{geo,surface,parts:[]})
+   for(let [m,col] of arr)actorBanks21.get(key).parts.push([parent,m,col])
+  }
+  batches.delete(parent)
+ }
+ for(let bank of actorBanks21.values()){
+  const mesh=bank.mesh=new T.InstancedMesh(bank.geo,bank.surface,bank.parts.length)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true
+  bank.parts.forEach((p,i)=>mesh.setColorAt(i,p[2]));root.add(mesh)
+ }
+}
+function syncActors21(){
+ if(!actorBanks21.size)return
+ for(let g of actors21)g.updateMatrixWorld(true)
+ for(let {parts,mesh} of actorBanks21.values()){
+  for(let i=0;i<parts.length;i++){
+   const [parent,m]=parts[i]
+   mesh.setMatrixAt(i,world21.multiplyMatrices(parent.matrixWorld,m))
+  }
+  mesh.instanceMatrix.needsUpdate=true
+ }
+}
 for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
  let mesh=new T.InstancedMesh(geo,surface,arr.length)
  arr.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
@@ -3440,6 +3695,7 @@ for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
 batches.clear()
 function update(time){
  traffic(time)
+ syncActors21()
  for(let b of boards){
   let dt=elapsed(time,b.phase),msg=b.num+' '+(Math.abs(dt)<3?'停車中':dt<0&&dt>-8?'まもなく到着':b.dest)
   if(b.last===msg)continue
@@ -3692,7 +3948,12 @@ const stationViews=[
  ['昭和通りのオフィス街',46.83,1.51,-11.12,5.97,-.54,4.19,61],
  ['昭和通り口の南側',46.7,2.2,10.58,6.59,-.89,-3.05,64],
  ['神田川北岸の街並み',-24.93,2.54,23.54,4.62,-1.21,-3.52,66],
- ['万世橋へ向かう通り',-36.04,2.72,25.28,-5.93,-1.26,-3.75,68]
+ ['万世橋へ向かう通り',-36.04,2.72,25.28,-5.93,-1.26,-3.75,68],
+ ['中央通りの横断歩道',-35.64,.344,-37.53,-2.54,.626,-1.828,62],
+ ['駅前のバスとタクシー',14.35,.416,-16.65,1.74,.532,-3.903,58],
+ ['並木の歩道',-36.52,.887,-56.05,.052,-.137,3.892,64],
+ ['電気街口の人通り',-12.8,.413,2.111,-3.157,.219,-.266,63],
+ ['総武線の屋根と架線（一時停止）',-48,6.981,-6.49,.686,.483,-1.46,46]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -3701,7 +3962,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59,.72,.56,.55,.58,.51,.53,.52,.55,.6,.51,.65,.53,.59,.62,.58,.53][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59,.72,.56,.55,.58,.51,.53,.52,.55,.6,.51,.65,.53,.59,.62,.58,.53,.56,.55,.48,.51,.49][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -3811,7 +4072,12 @@ browse.onchange=()=>{face19=+browse.value===945?1:0;look19=relief19?.catalog.has
 const frontBtn=document.querySelector('#shopfront')
 let closeUp=true
 const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
+let roofPause21=null
 function view(n){
+ if(roofPause21){
+  running=roofPause21.running;time=roofPause21.time;roofPause21=null
+  document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生'
+ }
  const resume20=n===8&&mode===8&&selected14<0
  safePose=null
  browse.hidden=n!==8||!records14.length
@@ -3833,6 +4099,11 @@ function view(n){
  let [x,y,z,dx,dy,dz]=[[-7,3.6,.4,-10,9.4,3.9],[-24,6,10,13,7,4],[-5,3,35,-9,5,1],[0,0,0,-6,89,14],[0,5,0,-10,11,3],[0,4,0,0,1,5],[0,4,0,0,1,5],[0,2,0,0,1,5],[-9,2,0,-14,21,15],[-36,1,-35,0,2,9]][n]
  if(n===0){
   [x,y,z,dx,dy,dz]=stationViews[stationMenu.selectedIndex].slice(1)
+  if(stationMenu.selectedIndex===61){
+   roofPause21={time,running};running=false;document.querySelector('#run').textContent='▶ 再生'
+   time=routes[0][4]*-1-5-((48-4.7*3.5+.29*.92)/9.5)
+   ;[x,z]=line(0,-48,-.6)
+  }
   if(!stationMenu.selectedIndex&&camera.aspect<.8){x+=.94;dx-=.94}
  }
  if(n===1)[x,y,z,dx,dy,dz]=tours[shop].slice(1)
@@ -3887,7 +4158,7 @@ function view(n){
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
 btns.forEach((b,i)=>b.onclick=()=>{if(i===8)browse.value='-1';if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?48:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
-document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
+document.querySelector('#run').onclick=e=>{roofPause21=null;running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 // Match n-gauge/town.js FREE gestures. Sample both contacts against the
 // same displayed plane, even when several events arrive between frames.
