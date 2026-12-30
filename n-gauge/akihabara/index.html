@@ -15,18 +15,18 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 13</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 14</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
 nav button{font-size:13px;padding:9px 12px}
 footer{bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px))}
-body.map #concourseMenu,body.ring #concourseMenu,body.map #stationMenu, body.ring #stationMenu{display:none}
-#concourseMenu,#stationMenu,#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
+body.map #browse14,body.ring #browse14,body.map #concourseMenu,body.ring #concourseMenu,body.map #stationMenu, body.ring #stationMenu{display:none}
+#browse14,#concourseMenu,#stationMenu,#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
 #note{position:fixed;top:max(145px,calc(env(safe-area-inset-top) + 138px));left:50%;transform:translateX(-50%);background:#122837ee;color:white;border-radius:9px;white-space:nowrap;font-size:12px;padding:7px 12px}
 #note:empty{display:none}
 body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #platforms,body.map #note{display:none}
-@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
+@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#browse14,#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
 @media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu,#openloop{top:70px}details{bottom:56px}}
 </style>
 <select id="platforms" aria-label="追跡する電車">
@@ -65,6 +65,8 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第14版　秋葉原の街区</b><br>「自由」で建物を選ぶと、その棟を中心に回転できます。番号は元の区画番号で、同一の建物はまとめています。高さは屋上設備を含むモデルの概算です。</p>
+<p>出典　国土交通省 Project PLATEAU 2025年 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">千代田区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13102-chuo-ku-2025">中央区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2025">台東区</a>。建築物3Dタイルを加工し区画と照合。<a href="./survey/sources.json">区画と建物IDの対応表</a>。2,551件のうち歩行者デッキは既存の開放構造を使用。外壁画像のない2件は推定。稲荷神社は<a href="https://visit-chiyoda.tokyo/app/spot/detail/263">千代田区観光協会の写真</a>を参考に造形。店舗の内装と一部の看板は創作です。建物の画像には撮影当時の広告や遮蔽物が含まれます。</p>
 <p><b>第13版　駅前の外壁</b><br>国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025</a> の建築物LOD2を加工。UDX・ダイビル・ヨドバシの本体、側面、屋上に使用。窓枠、掲示物、入口と照明の寸法は写真から推定。アトレは既存の模型に外装を追加。広告とテナントは撮影当時のものを含みます。</p>
 <p>写真を切り出し、遠近とサイズを補正。ヨドバシの看板・広告は正和 <a href="https://commons.wikimedia.org/wiki/File:Yodobashi-Akiba_2015.JPG">Yodobashi-Akiba 2015</a>。加工画像も <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。UDXの表示は Steve Nagata <a href="https://commons.wikimedia.org/wiki/File:AKIBA_BRIDGE_%26_UDX_Building.jpg">AKIBA BRIDGE &amp; UDX Building</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）。駅名と壁面は Matthide127 <a href="https://commons.wikimedia.org/wiki/File:20240118_Akihabara_Station_Electric_Town.jpg">20240118 Akihabara Station Electric Town</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>）。北口の形状参考　<a href="https://commons.wikimedia.org/wiki/File:JR_Akihabara_Station_Electric_Town_entrance_in_August_2025.jpg">2025年8月の外観</a>。</p>
 <p><b>ラジオ会館の正面・屋上</b><br>写真提供　Stephen Kelly / <a href="https://commons.wikimedia.org/wiki/File:Akihabara_Radio_Kaikan_Shopping_Building_(53416976349).jpg">Akihabara Radio Kaikan Shopping Building</a>（2023年10月18日、<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）。館名・店舗表示6点を切り抜き、遠近補正・一部背景除去。形状参考　<a href="https://commons.wikimedia.org/wiki/File:2nd_generation_Akihabara_Radio_Kaikan.JPG">2015年の外観</a>。建物本体は国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025 LOD2</a>（bldg_36c39baf-8d4c-48ef-80e3-026660ac9619）を加工。正面の寸法は写真から推定。上階の窓は写真の色分布を参考に透過光を表現し、絵柄は未再現。ビジョン・模型展の広告と内装は創作です。</p>
@@ -83,6 +85,152 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
+// Each row maps an original GML building to all matching pieces in the railway layout.
+const base14=new URL('./survey/',import.meta.url)
+async function grab14(name){
+ const res=await fetch(new URL(name,base14))
+ if(!res.ok)throw Error(name+' '+res.status)
+ return res
+}
+const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async name=>{
+ const res=await grab14(name)
+ if(name.endsWith('json'))return res.json()
+ const data=await res.arrayBuffer()
+ return new Float32Array(new Uint8Array(data)[0]===31?await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():data)
+})).catch(e=>{console.error(e);return null})
+const [tiles14,records14,raw14]=await ready14||[[],[],null]
+const boxes14=new Map(),heights14=new Map(),atlas14=[],drawn14=new Set()
+for(const [,rows]of tiles14)for(const [k,n,l,z,u,w,y]of rows){
+ const b=boxes14.get(k)||[l,z,u,w,y]
+ boxes14.set(k,[Math.min(l,b[0]),Math.min(z,b[1]),Math.max(u,b[2]),Math.max(w,b[3]),Math.max(y,b[4])])
+}
+for(const [ids]of records14)for(const i of ids){
+ drawn14.add(i)
+ if(boxes14.has(ids[0]))heights14.set(i,boxes14.get(ids[0])[4])
+}
+function shrine14(B){
+ const stone=0xa89e8e,copper=0x527a72,red=0x873b2a,timber=0x5a392a,gold=0xc49752
+ function local(x,z,a){return(u,y,v,w,h,d,c,rx=0)=>B(x+Math.cos(a)*u+Math.sin(a)*v,y,z-Math.sin(a)*u+Math.cos(a)*v,w,h,d,c,a,rx)}
+ const f=local(-115.32,-107.29,-.113)
+ for(let i=0;i<4;i++)f(0,.045+i*.082,.13+i*.08,1.06-i*.08,.088,1.02,stone)
+ f(0,.38,-.05,1,.12,.81,timber)
+ f(0,.824,-.128,.86,.83,.582,0x61483a)
+ for(let k of [-1,1]){
+  for(let d of [-.395,.147,.324]){
+   f(k*.425,.823,d,.072,.913,.07,red);f(k*.425,1.24,d,.136,.08,.131,gold)
+  }
+  f(k*.187,.799,.179,.35,.674,.032,timber)
+  for(let i=0;i<8;i++)f(k*(.024+i*.044),.894,.2,.013,.428,.023,0xac8058)
+  f(k*.048,.71,.217,.024,.079,.023,gold)
+ }
+ for(let y of [.48,1.09,1.195,1.294])f(0,y,.256,1.05,.052,.15,red)
+ for(let j=0;j<14;j++)f((j-6.5)*.078,1.315,0,.036,.041,1.15,timber)
+ for(let k of [-1,1])for(let j=0;j<8;j++){
+  const t=(j+.5)/8
+  f(0,1.79-.61*t+.194*t*t,k*t*.637,1.294,.05,.12,copper,k*Math.atan((.61-.388*t)/.637))
+ }
+ f(0,1.826,0,1.34,.098,.104,0x374a47)
+ for(let k of [-1,1]){
+  f(k*.474,.478,.946,.073,.935,.073,stone)
+  f(k*.474,.11,.946,.143,.21,.142,0x777674)
+ }
+ f(0,.808,.946,1.182,.065,.067,stone);f(0,.977,.946,1.311,.085,.088,stone)
+ f(0,1.039,.946,1.388,.049,.128,0x706861);f(0,.907,1,.14,.206,.035,timber)
+ const g=local(-116.57,-104.5,.97)
+ g(0,.064,0,1.41,.128,.544,stone)
+ for(const k of [-1,1])for(const j of [-1,1]){
+  g(k*.532,.204,j*.173,.167,.21,.151,stone)
+  g(k*.532,1.034,j*.173,.085,1.62,.084,timber)
+  g(k*.532,1.706,j*.173,.185,.101,.141,0xae8252)
+ }
+ for(const y of [1.531,1.78])g(0,y,0,1.42,.088,.49,timber)
+ for(let j=-7;j<=7;j++)g(.099*j,1.838,0,.054,.06,.71,red)
+ for(let k of [-1,1])g(0,1.978,k*.206,1.64,.064,.494,copper,k*.61)
+ g(0,2.143,0,1.72,.085,.107,0x394849)
+}
+function add14(root){
+ if(!raw14)return
+ let off=0
+ const dummy=document.createElement('canvas');dummy.width=dummy.height=2
+ const ctx=dummy.getContext('2d');ctx.fillStyle='#9f9e97';ctx.fillRect(0,0,2,2)
+ for(const [key,entries]of tiles14){
+  const group={key,entries,mat:new T.MeshStandardMaterial({map:new T.CanvasTexture(dummy),side:T.DoubleSide,roughness:.86}),level:0,want:1}
+  group.mat.map.colorSpace=T.SRGBColorSpace
+  atlas14.push(group)
+  const chunks=new Map()
+  for(const [k,n,l,z,u,w,y]of entries){
+   const a=raw14.subarray(off,off+5*n);off+=5*n
+   // Existing open pedestrian bridge has railings, piers and soffit. Do not fill its underside.
+   if(k===2)continue
+   const cell=Math.floor((l+u)/25)+','+Math.floor((z+w)/25)
+   if(!chunks.has(cell))chunks.set(cell,[])
+   chunks.get(cell).push(a)
+  }
+  for(const arrays of chunks.values()){
+   const count=arrays.reduce((s,a)=>s+a.length/5,0),p=new Float32Array(3*count),uv=new Float32Array(2*count)
+   let j=0
+   for(const a of arrays)for(let i=0;i<a.length;i+=5,j++){
+    p[j*3]=a[i];p[j*3+1]=a[i+1];p[j*3+2]=a[i+2];uv[j*2]=a[i+3];uv[j*2+1]=a[i+4]
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(uv,2))
+   g.computeBoundingSphere()
+   if(!renderer.cpu)g.computeVertexNormals()
+   const mesh=new T.Mesh(g,group.mat)
+   mesh.userData.isRoof=mesh.userData.survey=true;mesh.userData.cityAtlas=group
+   mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
+  }
+  group.mat.onBeforeCompile=s=>{
+   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
+   #include <map_fragment>
+   }`)
+  }
+ }
+ if(off!==raw14.length)throw Error('街区データ不整合')
+}
+let active14=0,stamp14=-1000,selected14=-1
+function set14(g,img,level){
+ const t=new T.Texture(img)
+ t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
+ g.mat.map.dispose();g.mat.map=t;g.level=level;g.rgba=null
+}
+async function load14(g){
+ const level=g.want;g.busy=true;active14++
+ try{
+  const img=new Image();img.src=new URL(g.key+(level===1?'s':'')+'.webp',base14).href
+  await img.decode()
+  if(level===1)g.small=img
+  if(level===1||g.want===2)set14(g,img,level)
+ }catch(e){g.retry=performance.now()+20000;console.warn(g.key,e)}
+ finally{active14--;g.busy=false;pump14()}
+}
+function pump14(){
+ for(const g of atlas14){
+  if(active14>=4)return
+  if(!g.busy&&g.level<g.want&&!(g.retry>performance.now()))load14(g)
+ }
+}
+function refresh14(now){
+ if(now-stamp14<460)return
+ stamp14=now
+ const p=camera.position
+ for(const g of atlas14){
+  g.d=Infinity
+  for(const [k,n,l,z,u,w,h]of g.entries){
+   const d=k===selected14?-1:Math.hypot(Math.max(0,l-p.x,p.x-u),Math.max(0,z-p.z,p.z-w),Math.max(0,p.y-h))
+   if(d<g.d)g.d=d
+  }
+ }
+ atlas14.sort((a,b)=>a.d-b.d)
+ atlas14.forEach((g,i)=>{
+  g.want=g.d<0||i<2&&g.d<30?2:1
+  if(g.level===2&&g.want===1){
+   if(g.small)set14(g,g.small,1)
+   else if(!g.busy){g.level=0;load14(g)}
+  }
+ })
+ pump14()
+}
 const {blocks,water,streets,loop,axis}=city
 // Follow the LOD2 footprint around the curved corner and delivery entrance.
 blocks[252][1]=[30.57,-23.28,30.05,-21,29.67,-19.21,29.2,-16.75,28.99,-12.99,28.93,-10.78,29.28,-6.93,29.46,-5.68,29.69,-4.59,30.23,-3.85,30.84,-3.17,31.52,-2.83,32.17,-2.55,39.97,-1.65,39.61,1.48,41.65,1.72,41.56,-11.79,41.35,-14.06,41.52,-24.82,34.71,-25.16,34.52,-22.35,31.07,-22.46,31.12,-23.11,31.06,-23.37,30.98,-23.45,30.82,-23.46,30.68,-23.43,30.57,-23.28]
@@ -300,12 +448,13 @@ function mapped(o,night){
   if(bs&&!new T.Frustum().setFromProjectionMatrix(p).intersectsSphere(bs))return
  }
  const iw=image.width,ih=image.height
- if(!o.userData.rgba){
+ const cache14=o.userData.cityAtlas||o.userData
+ if(!cache14.rgba){
   const tmp=document.createElement('canvas');tmp.width=iw;tmp.height=ih
   const ct=tmp.getContext('2d');ct.drawImage(image,0,0)
-  o.userData.rgba=ct.getImageData(0,0,iw,ih).data
+  cache14.rgba=ct.getImageData(0,0,iw,ih).data;tmp.width=tmp.height=1
  }
- const data=o.userData.rgba,g=o.geometry,idx=g.index?.array,xyz=g.attributes.position,uv=g.attributes.uv
+ const data=cache14.rgba,g=o.geometry,idx=g.index?.array,xyz=g.attributes.position,uv=g.attributes.uv
  const proj=M.multiplyMatrices(p,o.matrixWorld),verts=[],roof=o.userData.isRoof
  const gain=roof?(night?.43:1.06):1
  for(let i=0;i<xyz.count;i++){
@@ -326,6 +475,7 @@ function mapped(o,night){
    const q=a[2]*A+b[2]*B+c[2]*C,k=y*w+x
    if(q+1e-6<z[k]||q>7)continue
    const u=Math.min(iw-1,(a[3]*A+b[3]*B+c[3]*C)/q|0),v=Math.min(ih-1,(a[4]*A+b[4]*B+c[4]*C)/q|0),m=4*(v*iw+u)
+   if(a[3]<0&&o.userData.cityAtlas){pixels[k]=night?0xff414346:0xff929799;z[k]=q;continue}
    if(data[m+3]<96)continue
    pixels[k]=0xff000000|Math.min(255,data[m]*gain)|Math.min(255,data[m+1]*gain)<<8|Math.min(255,data[m+2]*gain)<<16
    z[k]=q
@@ -488,7 +638,7 @@ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
 const boards=[],doorGroups=[],platformDoors=[],foliage=new T.IcosahedronGeometry(.55,0)
 const steel=0x475667,con=0xadb4b4,white=0xfff9e9,river=0x418b99,colors=[0xef5648,0x2484c3,0xffce35,0x20ae9e,0xf28339,0x5555ac]
 // Geometry uses the same local coordinates as the overview, 0.235 units/m.
-B(0,-.18,0,235,.28,235,0xd2cbbd)
+B(0,-.18,0,250,.28,250,0xd2cbbd)
 // Shared, low-poly figures. Keep the original five random samples per pedestrian.
 const suitShape=new T.CylinderGeometry(.5,.44,1,7),headShape=new T.SphereGeometry(.5,8,5)
 function figure(x,y,z,a,k,swing,coat,bag,staff=false){
@@ -580,9 +730,9 @@ function shopFrontage(id,h){
   F(u,y,d-.034,W+.031,H+.034,.06,dark)
   label(X(u,d+.003),y,Y(u,d+.003),W,H,title,color,a)
  }
- F(0,(h+1)/2,.021,w,h-1,.065,wall)
+ if(!raw14||id===95)F(0,(h+1)/2,.021,w,h-1,.065,wall)
  const N=Math.round((h-1.35)/1.02),pitch=(h-1.35)/N,bays=Math.max(1,Math.round(w/(id===217?.48:.69)))
- for(let j=0;j<N&&id!==95;j++){
+ for(let j=0;j<N&&!raw14&&id!==95;j++){
   let y=1.35+pitch*(j+.5)
   for(let i=0;i<bays;i++){
    const m=w/bays,u=(i+.5)*m-w/2
@@ -813,6 +963,7 @@ function shopFrontage(id,h){
  F(0,.96,.37,w*.93,.022,.032,lamp)
  sign(0,1.228,.26,w*.95,.337,name,id===95?'#ffdb32':bg)
  }
+ if(raw14&&id!==95)return
  // Different silhouettes, not just different colours
  if([57,186,184].includes(id)){
   const side=id===57?1:-1
@@ -1116,7 +1267,8 @@ function solid(h,p,n,water=false,id=-1){
 }
 function pickRoof(){return [0xbec6c5,0xd7d9d3,0x9ea5a5,0xc9c4b7][Math.floor(rnd()*4)]}
 for(let p of water)solid(-.022,p,-1,true)
-blocks.forEach(([h,p,n],id)=>{if(id!==2&&id!==3)solid(h,p,n,false,id)})
+blocks.forEach(([h,p,n],id)=>{if(drawn14.has(id)&&n<0){if(row.has(id))shopFrontage(id,h);return}if(id!==2&&id!==3)solid(h,p,n,false,id)})
+if(raw14){shrine14(B);add14(root)}
 for(let {points,colors} of tiles.values()){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
@@ -2336,7 +2488,7 @@ function display(){
 toggle.onclick=()=>{flat=!flat;display()}
 if(renderer){
 renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.shadowMap.enabled=true
-renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),117),new T.Plane(new T.Vector3(-1,0,0),117),new T.Plane(new T.Vector3(0,0,1),117),new T.Plane(new T.Vector3(0,0,-1),117)]
+renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),125),new T.Plane(new T.Vector3(-1,0,0),125),new T.Plane(new T.Vector3(0,0,1),125),new T.Plane(new T.Vector3(0,0,-1),125)]
 renderer.shadowMap.type=T.PCFSoftShadowMap
 }
 // Single-pass depth-based contact shading and miniature lens for WebGL 2.
@@ -2411,7 +2563,7 @@ function barrier(p,h,pad){
 for(let [l,r,d,e,h] of [[-18.93,-6.4,-2.81,2.83,5.37],[9.36,11.99,-3.9,3.95,4.26],[42.24,45.31,-2.62,2.62,3.95]]){
  barrier([[l,d],[r,d],[r,e],[l,e]].flatMap(([x,z])=>line(0,x,z).slice(0,2)),h,.27)
 }
-blocks.forEach(([h,p],i)=>{if(i!==2&&i!==3)barrier(p,i===95?13.2:h,.49)})
+blocks.forEach(([h,p],i)=>{if(i!==2&&i!==3)barrier(p,i===95?13.2:heights14.get(i)||h,.49)})
 for(let [l,z,r,k]of town.row.values())barrier([l,z,r,k,r,k+.8,l,z+.8],4,.89)
 function ceiling(x,z){
  let top=0
@@ -2489,16 +2641,22 @@ const stationViews=[
  ['ヨドバシ 屋上',35.2,11.4,-12.4,-12.5,16.1,15.55,66],
  ['ダイビル 全景',-19.54,15.64,-22.75,16.3,-1.8,16.63,82],
  ['ダイビル 屋上',-19.64,32.66,-24,8.53,11.68,12.69,58],
- ['UDX 屋上',-10.34,23.87,-53.53,17.53,20.67,24.63,60]
+ ['UDX 屋上',-10.34,23.87,-53.53,17.53,20.67,24.63,60],
+ ['中央通り沿い',-41,6.3,-15,5,9,16,64],
+ ['電気街の屋根',-26.5,6.7,10,7.8,14.3,-14,60],
+ ['昭和通り側',52,6.3,-16,12,14,12,62],
+ ['神田川の南岸',-31,6,60,6,18,-21,62],
+ ['外神田の街並み',-91,8,-83,9,17,18,61],
+ ['神田明神周辺',-115.32,.96,-107.2,-.58,1.14,2.88,58]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
-stationViews.forEach(([title],i)=>stationMenu.add(new Option('駅前　'+title,i)))
+stationViews.forEach(([title],i)=>stationMenu.add(new Option((i>=19?'街歩き　':'駅前　')+title,i)))
 select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -2526,11 +2684,37 @@ const tour=document.createElement('select')
 tour.id='tour';tour.setAttribute('aria-label','電気街の建物')
 tours.forEach(([title],i)=>tour.add(new Option((i+1)+' / 7　'+title,i)))
 select.after(tour);tour.value=shop;tour.onchange=()=>{shop=+tour.value;view(1)}
+const browse=document.createElement('select')
+browse.id='browse14';browse.setAttribute('aria-label','街区の建物');browse.hidden=true
+select.after(browse)
+browse.add(new Option('建物を選ぶ　全 '+records14.length.toLocaleString('ja-JP')+' 件','-1'))
+const special={2:'歩行者デッキ',95:'ラジオ会館',216:'秋葉原ダイビル',252:'ヨドバシAkiba',1032:'秋葉原UDX',1506:'無壁舎（推定）',1521:'稲荷神社（推定）'}
+const bounds14=k=>{
+ if(boxes14.has(k))return boxes14.get(k)
+ const [h,a]=blocks[k],x=a.filter((_,i)=>i%2===0),z=a.filter((_,i)=>i%2)
+ return [Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z),k===95?13.2:h]
+}
+const areas14=new Map()
+for(const [[k]]of records14){
+ const [l,z,u,w,h]=bounds14(k),x=(l+u)/2,y=(z+w)/2
+ const area=special[k]?'主な建物・施設':(y<-32?'北':y>32?'南':'中央')+(x<-32?'西側':x>32?'東側':'・線路沿い')
+ if(!areas14.has(area))areas14.set(area,[])
+ areas14.get(area).push([k,x,y,h])
+}
+for(const [label,items]of [...areas14].sort((a,b)=>Number(b[0].startsWith('主'))-Number(a[0].startsWith('主')))){
+ const group=document.createElement('optgroup');group.label=label
+ for(const [k,x,y,h]of items)group.append(new Option(String(k+1).padStart(4,'0')+'　'+(special[k]||label+'　高さ約'+Math.round(h/.235)+'m'),k))
+ browse.append(group)
+}
+browse.onchange=()=>view(8)
 const frontBtn=document.querySelector('#shopfront')
 let closeUp=true
 const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
 function view(n){
  safePose=null
+ browse.hidden=n!==8||!records14.length
+ if(n!==8)browse.value='-1'
+ selected14=n===8?+browse.value:-1;stamp14=-1000
  frontBtn.hidden=n!==1
  frontBtn.textContent=closeUp?'ビル全景':'店先に寄る'
 
@@ -2553,26 +2737,44 @@ function view(n){
  if(n===4||n===5)time=(focus>=6?-4.4:-10)-routes[focus][4]
  if(n===9)time=19.8
  note.textContent=['','','','','','前面展望','② 山手線　上野・池袋方面','','ドラッグで移動 ・ ピンチで拡大','中央通り'][n]
+ if(selected14>=0){
+  const [l,v,u,w,h]=bounds14(selected14),size=Math.max(1.6,u-l,w-v,h*.75)
+  x=(l+u)/2;z=(v+w)/2;y=h*.64
+  let best=Infinity
+  for(let j=0;j<24;j++){
+   const angle=j*Math.PI/12+.24,X=size*1.39*Math.sin(angle),Z=size*1.39*Math.cos(angle)
+   let rise=size*.94
+   for(let i=4;i<=30;i++){
+    const t=i/24,tx=x+X*t,tz=z+Z*t
+    if(tx>l-.5&&tx<u+.5&&tz>v-.5&&tz<w+.5)continue
+    rise=Math.max(rise,(ceiling(tx,tz)+.36-y)/t)
+   }
+   const score=rise-.04*Z
+   if(score<best){best=score;dx=X;dz=Z;dy=Math.min(rise,2.15*size)}
+  }
+  if(selected14===1521){dx=-.58;dy=1.14;dz=2.88;y=.96}
+  note.textContent='ドラッグで回転 ・ ピンチで拡大'
+ }
  target.set(x,y,z);r=Math.hypot(dx,dy,dz);el=Math.asin(dy/r);ax=Math.atan2(dx,dz)
  lights();btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=7;view(0)
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=raw14?20:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):mode===0?1.8:5,r*k))}
+function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):mode===0||selected14>=0?1.8:5,r*k))}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
 canvas.onpointermove=e=>{
  let last=pts.get(e.pointerId);if(!last)return
  let d=pts.size===2?dist():0;pts.set(e.pointerId,e)
  if(d)zoom(d/Math.max(1,dist()))
- else if(mode===8){
+ else if(mode===8&&selected14<0){
  let dx=(e.x-last.x)*r/canvas.clientHeight,dy=(e.y-last.y)*r/canvas.clientHeight
- target.x=Math.max(-96,Math.min(96,target.x-dx*Math.cos(ax)-dy*Math.sin(ax)))
- target.z=Math.max(-96,Math.min(96,target.z+dx*Math.sin(ax)-dy*Math.cos(ax)))
+ target.x=Math.max(-124,Math.min(124,target.x-dx*Math.cos(ax)-dy*Math.sin(ax)))
+ target.z=Math.max(-124,Math.min(124,target.z+dx*Math.sin(ax)-dy*Math.cos(ax)))
  }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(mode===0?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+(e.y-last.y)*.006))}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
@@ -2697,7 +2899,7 @@ function frame(now){
  requestAnimationFrame(frame);return
  }
  town.update(time)
- updateCamera();protect()
+ updateCamera();protect();refresh14(now)
  if(mode===4||mode===5||mode===6){
   let t=routes[focus],stop=elapsed(time,t[4])
   note.textContent=(mode===6?'② 山手線　上野方面':select.selectedOptions[0].textContent)+'　'+(focus>=6?'通過':Math.abs(stop)<3?opening(time,t[4])>.1?'ドア開':'停車':stop<0?'まもなく到着':'出発')
