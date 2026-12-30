@@ -627,6 +627,18 @@ if(!fork&&i%25===0&&!cross&&!under&&!city&&!tunnel){let q=p.clone().addScaledVec
 beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
 }
 }
+layer=0
+// 分かれ道（ポイント）：転てつ機と、轍叉（線路が交わる所）のガードレール。路線どうしが分かれる4か所
+for(let [ra,rb,k,sg,ly] of [[0,1,1,1,1],[0,2,3,1,2],[0,1,2,-1,1],[0,2,0,-1,2],[0,12,1,1,4],[0,12,0,-1,8]]){
+const pts=id=>{setup(id);let s0=k?starts[k]:L,o=[];for(let d=0;d<40;d+=.1){let u=s0+sg*d,p=track(u),a=yaw(u);o.push([p,new V(Math.sin(a),0,Math.cos(a)),a])}return o}
+let A=pts(ra),Bp=pts(rb),i0=A.findIndex((q,i)=>q[0].distanceTo(Bp[i][0])>.03),iF=A.findIndex((q,i)=>q[0].distanceTo(Bp[i][0])>.44)
+if(i0<0||iF<0)continue
+layer=ly
+let [p0,n0,a0]=A[Math.max(0,i0+3)],side=Math.sign(Bp[iF][0].clone().sub(A[iF][0]).dot(A[iF][1]))||1
+// 転てつ機（分かれる側と反対の、線路の外）と、レールへの棒
+let m=p0.clone().addScaledVector(n0,-side*.78),h=p0.y-.26;B(m.x,h+.1,m.z,.56,.16,.24,0x6b7073,a0);B(m.x,h+.19,m.z,.6,.03,.27,0x8b9093,a0);let r=p0.clone().addScaledVector(n0,-side*.47);B((m.x+r.x)/2,h+.12,(m.z+r.z)/2,.04,.03,.36,0x50565a,a0)
+// ガードレール：轍叉の向かいの、それぞれ外側のレールの内わき
+for(let [P,sd] of [[A,-side],[Bp,side]])for(let j=-6;j<=6;j++){let [q,n,a]=P[Math.min(P.length-1,iF+j)],g=q.clone().addScaledVector(n,sd*.15);B(g.x,q.y-.26+.205,g.z,.11,.06,.035,[RAILM,0xa7aba8],a)}}
 layer=0;setup(0)
 for(let z of [13]){
 B(12,-.16,z+.73,8.3,.35,3.3,0x9f3825)
@@ -2949,7 +2961,7 @@ cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
-if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(!mk||(active&mk)>0)
+if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(mk===1?!(active&4):mk===2?!(active&8):!mk||!!(mk&active))
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
 let nearC=mode===0?Math.max(0,Math.min(1,1-(Math.abs(signed(mid-A))-half-4)/22)):0
