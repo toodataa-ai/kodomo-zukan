@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 17</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 18</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -65,6 +65,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第18版　御徒町方面の高架下</b><br><a href="https://www.jrtk.jp/chabara/">ちゃばら</a>、<a href="https://www.jrtk.jp/seekbase/">SEEKBASE</a>とホテル、<a href="https://filmcommission.city.taito.lg.jp/location/akihabara-neribei-park/">秋葉原練塀公園</a>を追加。高架の柱と街路に合わせた推定配置で、外壁・棟の間隔・商品・公園の形状は模型用です。周辺25棟は既存の立体形状に入口や窓枠を追加。階数・窓割りは未実測です。</p>
 <p><b>第17版　駅の東西と中央通り</b><br>東側交通広場の<a href="https://www.489.fm/ridedetail-106.html">屋根付きバス停</a>、西側交通広場の<a href="https://www.navitime.co.jp/poi?spot=01315-00010303">シェアサイクル</a>を参考に制作。乗り場の配置、車種、待機列、植栽は推定です。中央通り13棟と駅周辺4棟に外装を追加。窓割りや店先の細部は模型用に調整しています。</p>
 <p><b>第16版　中央通りの店舗</b><br>PLATEAUの壁面と建物形状に合わせて7棟を加筆。看板の寸法、店頭商品、入口の位置は推定で、広告は模型用の創作です。参考　<a href="https://www.onoden.co.jp/view/company">オノデン</a>・<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop121.jsp">ビックカメラ</a>・<a href="https://www.gigo.co.jp/shops/akihabara3">GiGO</a>・<a href="https://www.sofmap.com/tenpo/?id=shops&sid=akiba_ams">ソフマップ</a></p>
 <p><b>第15版　道路と歩道</b><br>国土地理院の道路中心線と幅員区分をもとに交差部を接続。歩道の舗装、縁石、排水設備、路面標示、街灯、横断歩道は模型用に配置した推定表現です。</p>
@@ -304,7 +305,7 @@ function makeMap(){
  tag(-12,-50,'秋葉原UDX');tag(yx,yz,'ヨドバシAkiba');tag(rx,rz,'ラジオ会館')
  tag(-18,-11,'秋葉原駅','#168355');tag(mx-5,mz,'万世橋');tag(23,46,'JR神田川橋梁')
  txt(-23,36,'神 田 川','#155374');tag(-60,-6,'中央通り');tag(51,8,'昭和通り')
- tag(-46,-27,'電気街','#b95430')
+ tag(15,-41,'ちゃばら','#865335');tag(10,-66,'SEEKBASE','#345263');tag(33,-99,'秋葉原練塀公園','#387457');tag(-46,-27,'電気街','#b95430')
  txt(45,-53,'↑ 北');rect(44,-48,11.75,.36,'#192e41');txt(44,-49,'50 m')
  return a+'</g>'
 }
@@ -2822,6 +2823,242 @@ function plazas17(){
 }
 plazas17()
 
+// Station north: keep the service streets and the gaps between the elevated railway spans open.
+function north18(){
+ const graphite=0x34383a,timber=0x946544,cream=0xe9debf
+ function board(f,u,y,d,w,h,title,bg,fg='#fff'){
+  f(u,y,d,w+.03,h+.032,.075,graphite)
+  f.text(u,y,d+.042,w,h,title,fg,bg).userData.survey=true
+ }
+ // Use the track tangent at each bay. The spine bends towards Okachimachi.
+ function face(s,t,dir){
+  let [x,z,a]=line(1,s,t)
+  return frontage(x,z,a+(dir<0?pi:0))
+ }
+ function aisle(s,L,type,title,secondary){
+  let tone=[0x8c4932,0x293f49,0x733b2e,0x4d514b,0x334047,0x3a3936][type]
+  let roof=face(s,-3.62,1)
+  roof(0,.037,0,L,.061,11.45,0xa6a29b)
+  roof(0,1.843,0,L,.113,10.55,graphite)
+  for(let side of [1,-1]){
+   let f=face(s,side===1?1.58:-8.82,side)
+   let bays=Math.max(3,Math.round(L/1.38)),b=L/bays
+   // Rear wall, end returns, recessed soffit and curb.
+   f(0,.931,-1.14,L,1.718,.098,0x554b40)
+   f(0,.134,-.48,L,.127,1.17,0x8c8880)
+   for(let k of [-1,1])f(k*(L/2-.045),.938,-2.58,.09,1.74,5.28,tone)
+   f(0,1.474,-.15,L,.427,.51,tone)
+   f(0,1.705,.033,L,.071,.326,steel)
+   f(0,1.225,.055,L,.066,.334,graphite)
+   for(let j=0;j<bays;j++){
+    let u=(j+.5)*b-L/2
+    f(u-b/2,.67,.01,.072,1.22,.14,graphite)
+    f(u,1.17,.105,b*.68,.027,.049,litBar)
+    if(j===Math.floor(bays/2)){
+     for(let k of [-1,1]){
+      f(u+k*b*.216,.624,-.243,.41*b,1.04,.052,0x294357)
+      f(u+k*.047,.555,-.197,.02,.309,.049,type===0?cream:zinc)
+      if(type===5)for(let r=0;r<4;r++)f(u+k*b*.229,.231+r*.18,-.205,.39*b,.018,.033,timber)
+      if(type===1||type===3)f(u+k*.254,.895,-.198,b*.365,.192,.056,0x768c91)
+      f(u+k*b*.436,.658,-.112,.052,1.15,.306,timber)
+      f(u+k*b*.225,.52,-.202,.39*b,.031,.018,ash)
+     }
+     f(u,.084,.023,b*.83,.022,.48,frame)
+     f(u,1.058,-.183,b*.82,.102,.095,black18)
+    }else if(type===5){
+     f(u,.656,-.126,b-.074,1.104,.203,tone)
+     f(u,.711,.012,b*.68,.642,.066,0x294357)
+     for(let n=-2;n<3;n++)f(u+n*b*.149,.711,.067,.028,.694,.06,timber)
+    }else{
+     f(u,.298,-.081,b-.06,.246,.155,timber)
+     for(let r=0;r<2;r++){
+      f(u,.42+r*.333,-.291,b-.087,.056,.46,0xbd926a)
+      for(let m=-2;m<3;m++){
+       let v=u+m*b*.157,H=.122+((j*3+m+4+r)%4)*.031
+       let col=[cream,0xa13928,0x887043,0xf2c463,0x669088,0xc69c72][(m+3+type+r+j)%6]
+       if(type===1||type===4){
+        if(m%2===0){
+         f(v,.562+r*.333,-.216,b*.238,.211,.221,black18)
+         for(let n=0;n<2;n++){
+          let [x,z]=f.point(v,-.097),a=line(1,s)[2]
+          B(x,.513+r*.333+n*.103,z,n?.055:.107,.022,n?.055:.107,n?zinc:0xb6a584,a,pi/2,0,round)
+         }
+        }
+       }else if(type===2){
+        f(v,.577+r*.33,-.259,b*.144,.256,.138,graphite)
+        f(v,.581+r*.33,-.181,b*.12,.157,.027,col)
+       }else{
+        f(v,.45+r*.333+H/2,-.225,b*.098,H,.137,col)
+        f(v,.516+r*.333,-.15,b*.073,.045,.015,ash)
+        if(type===0)f(v,.465+r*.333+H,-.224,.049,.053,.065,0x824b32)
+       }
+      }
+     }
+     f(u,.978,-.026,.029,.397,.044,steel)
+     f(u,1.086,-.032,b-.064,.034,.066,steel)
+    }
+   }
+   for(let j=0;j<L-.08;j+=.111)f(j-L/2+.048,1.494,.126,.027,.366,.049,type===0?timber:steel)
+   board(f,0,1.477,.166,Math.min(L-.26,type===5?4.3:3.43),.327,title,type===0?'#793923':'#252b30')
+   if(L>6&&type!==5)board(f,-L*.34,1.464,.171,L*.255,.232,secondary,'#efe6cf','#3a3631')
+   for(let k of [-1,1]){
+    f(k*(L/2-.085),.869,.067,.128,1.582,.142,graphite)
+    for(let j=0;j<5;j++)f(k*(L/2-.085),.26+j*.29,.148,.06,.034,.022,trim)
+   }
+  }
+  // South gable and entrance at the end of each market hall.
+  let [x,z,a]=line(1,s+L/2,-3.64),g=frontage(x,z,a+pi/2)
+  g(0,.942,0,10.41,1.735,.072,tone)
+  for(let k of [-1,1]){
+   g.windows(k*3.35,.711,.075,3.27,.974,7)
+   g(k*.684,.672,.096,1.326,1.17,.102,0x294357)
+   g(k*.085,.613,.164,.029,.317,.05,cream)
+   for(let m=0;m<3;m++)g(k*(1.42+m*.093),.734,.153,.051,1.352,.185,timber)
+  }
+  g(0,1.338,.156,4.15,.086,.59,graphite)
+  g(0,1.278,.335,3.86,.023,.053,litBar)
+  board(g,0,1.563,.162,3.97,.315,title,'#23282a')
+  for(let i=-2;i<=2;i++){
+   let [X,Z]=g.point(i*.537,.503+Math.sin(i*2)*.123)
+   person(X,.063,Z)
+  }
+ }
+ const black18=0x292e33
+ aisle(-42.76,12.36,0,'CHABARA','日本百貨店 しょくひんかん')
+ aisle(-53.45,6.85,1,'SEEKBASE','AKI-OKA')
+ aisle(-60.88,6.07,2,'RECORDS','SEEKBASE')
+ aisle(-67.67,5.52,3,'SEEKBASE','AKI-OKA')
+ aisle(-74.18,5.72,4,'AUDIO','SEEKBASE')
+ aisle(-81.47,6.73,5,'UNDER RAILWAY HOTEL','AKIHABARA')
+ // Rail-side pavement, shop approaches and curbside planting.
+ for(let i=0;i<23;i++){
+  let s=-37.39-i*2.087,f=face(s,2.39,1)
+  f(0,.013,0,2.094,.058,1.39,0xb9b4aa)
+  f(0,.057,.627,2.1,.064,.125,0xe0dcd2)
+  for(let j=-2;j<=2;j++)f(j*.417,.046,0,.011,.006,1.305,0x948f86)
+  for(let j=-1;j<=1;j++)f(0,.046,j*.313,2.086,.005,.011,0x938e87)
+  if(i%3===1){
+   f(0,.185,.384,1.53,.271,.456,0x625951)
+   for(let j=-2;j<=2;j++){
+    let [x,z]=f.point(j*.289,.384)
+    B(x,.36,z,.497,.442,.468,j%2?0x557b40:0x739451,j,0,0,foliage)
+   }
+  }
+  let [X,Z]=f.point(Math.sin(i)*.61,-.162+Math.cos(i*2.4)*.12)
+  person(X,.053,Z)
+ }
+ // Pedestrian scale details on the approaches. Stay out of cross streets.
+ for(let [x,z,sign] of [[26.38,-40,1],[27.01,-47,1],[27.63,-54,1],[28.18,-61,1],[32.36,-64,-1],[31.83,-55,-1],[31.28,-48,-1],[30.57,-40,-1],[-36.07,-56,1],[-35.59,-61,1],[-34.99,-66,1],[-33.88,-77,1],[-33.36,-82,1],[-31.8,-58,-1],[-31.37,-62,-1],[-30.82,-67,-1],[-29.76,-77,-1],[-29.18,-82,-1]]){
+  const X=x-sign*.4
+  if(streetItems&&streetItems[2].some(([l,t])=>Math.hypot(X-l,z-t)<.83))continue
+  const f=frontage(X,z,pi/2+(x<0?-.1:.09))
+  f(0,.074,0,1.14,.061,.497,0x6b6657)
+  for(let k of [-1,1])f(0,.119,k*.224,1.16,.071,.05,0xc3bba9)
+  pole(X,z,1.41,.065,0x6f5242)
+  for(let i=0;i<7;i++){
+   let t=i*2.399
+   B(X+.221*Math.cos(t),1.13+i*.133,z+.23*Math.sin(t),.79,.841,.864,[0x4e763c,0x6b8e45,0x558049][i%3],t,.4,t,foliage)
+  }
+  for(let i=-1;i<=1;i++)person(X-sign*(.43+.135*Math.cos(i+z)),.057,z+i*.766)
+ }
+ // Narrow open space next to the east viaduct. Preserve the cross street south of it.
+ const park=frontage(23.32,-98.95,-.046)
+ park(0,.009,0,3.62,.078,15.73,0xc4b9a3)
+ for(let i=-6;i<=6;i++)park(i*.271,.052,0,.012,.007,15.63,0xb8ab93)
+ for(let j=-20;j<=20;j++)park(0,.053,j*.382,3.6,.006,.011,0xa59987)
+ for(let k of [-1,1]){
+  for(let j=-2;j<=2;j++){
+   let z=j*3.057
+   if(j===-2&&k===1||j===2&&k===1)continue
+   park(k*1.31,.128,z,.877,.176,2.835,0x8c8d84)
+   park(k*1.31,.232,z,.909,.055,2.874,0xd2cbb8)
+   for(let i=-4;i<=4;i++){
+    let [x,t]=park.point(k*1.31,z+i*.289)
+    B(x,.41,t,.696,.499,.563,i%2?0x557d44:0x658a52,i,0,0,foliage)
+   }
+   const [x,t]=park.point(k*1.31,z)
+   pole(x,t,1.84,.092,0x6a533c)
+   for(let i=0;i<11;i++){
+    const r=i>7?.203:.489
+    B(x+r*Math.sin(i*2.4),1.31+i*.091,t+r*Math.cos(i*2.4),.973,1.07,.966,[0x486f42,0x608344,0x81a14d,0x527949][(i+j+4)%4],i,.244,i,foliage)
+   }
+   if(j%2===0){
+    for(let i=0;i<4;i++)park(k*(.589+.068*i),.177,z,.057,.04,1.53,timber)
+    for(let i of [-1,1])park(k*.691,.112,z+i*.541,.265,.123,.057,graphite)
+    for(let i=0;i<3;i++)park(k*.81,.251+i*.063,z,.039,.051,1.51,timber)
+   }
+  }
+ }
+ for(let j=-1;j<=1;j++){
+  let [x,z]=park.point(.875,j*5.84+1.2)
+  pole(x,z,1.16,.038,steel)
+  park(.875,1.172,j*5.84+1.2,.133,.19,.133,litBar)
+  park(.875,1.287,j*5.84+1.2,.165,.041,.166,frame)
+ }
+ park(.995,.334,7.374,1.393,.572,.149,0x68635b)
+ board(park,.995,.364,7.475,1.287,.262,'秋葉原練塀公園','#414c42')
+ for(let i=0;i<10;i++){
+  let [x,z]=park.point(.331*Math.sin(i*1.4),-6.62+i*1.49)
+  person(x,.06,z)
+ }
+}
+north18()
+// Wall spans use the frontage endpoints and parapet returns of each PLATEAU mesh.
+function northFacades18(){
+ const walls=[
+ // id, perimeter offset, fitted height, horizontal courses, vertical bays, finish, doorway fraction
+ [789,0,4.66,4,4,0x865243,.24],[883,6,11.83,11,13,0x4c697a,.62],
+ [1059,2,7.84,8,19,0x52595a,.34],[780,2,8.24,8,11,0x5e706a,.47],
+ [1109,24,10.23,10,12,0x897666,.7],[804,0,7.74,7,12,0x455365,.26],
+ [830,2,10.14,10,5,0x984a43,.51],[989,4,30.03,27,14,0x869497,.62],
+ [788,2,6.83,7,5,0x865848,.31],[60,0,5.21,5,5,0x65554e,.45],
+ [715,6,8.62,8,7,0x485667,.69],[881,0,17.34,16,8,0x79929a,.53],
+ [1141,2,24.22,22,23,0x435666,.37],[221,8,8.82,8,18,0x915140,.76],
+ [1154,0,7.12,7,4,0x454953,.48],[816,40,5.54,5,24,0x5b7379,.62],
+ [1099,10,21.61,17,17,0x3b484c,.5],[990,6,9.81,10,9,0x6f6962,.26],
+ [936,6,14.24,13,11,0x778691,.71],[951,0,2.93,3,5,0x664c40,.4],
+ [1191,2,9.02,9,6,0x455061,.56],[1231,10,11.24,10,14,0x786458,.39],
+ [2327,14,7.31,7,8,0x866458,.49],[2335,2,9.51,9,6,0x495458,.29],
+ [2340,4,7.42,7,5,0x666455,.61]]
+ for(let [id,i,h,n,m,tone,offset] of walls){
+  const [f,w]=edge(blocks[id][1],i),step=(h-1.1)/(n-1),u=w*(offset-.5)
+  const jamb=w>7?1.59:w>4?1.14:.87,deep=w>7?.481:.287
+  for(let j=0;j<n;j++){
+   const y=1.08+j*step
+   f(0,y,.026,w,.037,.065,tone)
+   if(j%3===0||h>15)f(0,y+.037,.048,w,.019,.081,trim)
+  }
+  for(let j=0;j<=m;j++){
+   const X=(w-.058)*(j/m-.5)
+   if(j%2===0||h>12||j===m)f(X,(h+1.08)/2,.043,j%4?.019:.042,h-1.08,.072,h>12?zinc:tone)
+   if(Math.abs(X-u)<jamb*.56)continue
+   f(X,.54,.058,.038,1.02,.112,steel)
+   if(j<m&&Math.abs(X+w/m*.5-u)>jamb*.68){
+    f(X+w/m*.5,.131,.064,w/m-.038,.189,.129,tone)
+    f(X+w/m*.5,.829,.073,w/m-.037,.029,.089,zinc)
+   }
+  }
+  f(u,.511,.049,jamb,.972,.088,inkBlue)
+  f(u,.995,deep*.5,jamb+.42,.079,deep,tone)
+  f(u,.948,deep*.79,jamb*.96,.022,.032,litBar)
+  f(u,.053,deep*.5,jamb+.26,.059,deep,trim)
+  for(let k of [-1,1]){
+   f(u+k*jamb*.495,.519,.118,.058,.908,.205,zinc)
+   f(u+k*jamb*.241,.489,.106,jamb*.44,.77,.022,0x294357)
+   f(u+k*.05,.48,.14,.017,.215,.046,ash)
+   f(u+k*jamb*.237,.38,.129,jamb*.434,.021,.013,trim)
+  }
+  if(w>5){
+   const side=offset<.5?1:-1,X=side*(w/2-.728)
+   f(X,.509,.087,1.145,.916,.12,frame)
+   for(let j=0;j<14;j++)f(X,.132+j*.056,.153,1.05,.027,.072,zinc)
+   f(X,.976,.191,1.28,.081,.424,tone)
+   if(w>9)for(let j=-2;j<=2;j++)f(X+side*(1.35+j*.136),.598,.135,.063,1.148,.199,trim)
+  }
+ }
+}
+northFacades18()
+
 // Escalator at the east concourse with circulating steps and two balustrades.
 const steps=[]
 for(let s of [-1,1]){
@@ -3192,7 +3429,14 @@ const stationViews=[
  ['西側交通広場',-8.81,.33,-17.81,.24,4.79,4.04,61],
  ['中央通り 北側',-31.77,2.25,-28.91,-5.63,-.82,4.11,66],
  ['中央通り 西側',-41.99,2.63,-21.71,6.32,-.72,4.76,66],
- ['電気街口の街並み',-19.89,2.35,-9.11,4.25,-.82,3.24,68]
+ ['電気街口の街並み',-19.89,2.35,-9.11,4.25,-.82,3.24,68],
+ ['ちゃばら 南口',6.53,1.05,-36.15,-.91,.24,2.06,75],
+ ['高架下の商店',2.18,.93,-42.52,-3.44,.24,2.89,57],
+ ['SEEKBASE',3.23,1.01,-53.43,-3.42,.42,2.41,58],
+ ['高架下ホテル',6.37,1.02,-81.52,-3.85,.38,-1.72,66],
+ ['秋葉原練塀公園',23.27,.32,-98.79,.54,3.14,8.34,58],
+ ['練塀通り',27.41,1.46,-52.54,1.52,.35,8.42,61],
+ ['中央通りの北へ',-33.46,1.42,-66.32,-.54,1.04,10.19,61]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -3201,7 +3445,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59,.72,.56,.55,.58,.51,.53,.52][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -3305,7 +3549,7 @@ function view(n){
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?35:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?42:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
