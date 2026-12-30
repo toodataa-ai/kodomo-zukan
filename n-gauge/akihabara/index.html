@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 15</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 16</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -65,6 +65,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第16版　中央通りの店舗</b><br>PLATEAUの壁面と建物形状に合わせて7棟を加筆。看板の寸法、店頭商品、入口の位置は推定で、広告は模型用の創作です。参考　<a href="https://www.onoden.co.jp/view/company">オノデン</a>・<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop121.jsp">ビックカメラ</a>・<a href="https://www.gigo.co.jp/shops/akihabara3">GiGO</a>・<a href="https://www.sofmap.com/tenpo/?id=shops&sid=akiba_ams">ソフマップ</a></p>
 <p><b>第15版　道路と歩道</b><br>国土地理院の道路中心線と幅員区分をもとに交差部を接続。歩道の舗装、縁石、排水設備、路面標示、街灯、横断歩道は模型用に配置した推定表現です。</p>
 <p><b>第14版　秋葉原の街区</b><br>「自由」で建物を選ぶと、その棟を中心に回転できます。番号は元の区画番号で、同一の建物はまとめています。高さは屋上設備を含むモデルの概算です。</p>
 <p>出典　国土交通省 Project PLATEAU 2025年 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">千代田区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13102-chuo-ku-2025">中央区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2025">台東区</a>。建築物3Dタイルを加工し区画と照合。<a href="./survey/sources.json">区画と建物IDの対応表</a>。2,551件のうち歩行者デッキは既存の開放構造を使用。外壁画像のない2件は推定。稲荷神社は<a href="https://visit-chiyoda.tokyo/app/spot/detail/263">千代田区観光協会の写真</a>を参考に造形。店舗の内装と一部の看板は創作です。建物の画像には撮影当時の広告や遮蔽物が含まれます。</p>
@@ -2021,6 +2022,150 @@ function shopping(){
  }
 }
 crossfield();shopping()
+function chuo16(){
+ const silver=0xbcc4c7,ink=0x202c39,red=0xc32331
+ const walls=[
+[-30.77,-42.54,-31.27,-37.87],
+[-31.27,-37.87,-29.84,-36.15],
+[-29.84,-36.15,-23.82,-35.59],
+[-32.39,-23.23,-32.72,-18.02],
+[-42.21,-13.12,-41.9,-17.07],
+[-42.37,-8.48,-42.1,-11.77],
+[-43.03,2.73,-42.63,-.90],
+[-43.24,6.06,-43.08,4.45],
+[-43.56,10.95,-43.24,6.4],
+ ]
+ walls.forEach((p,i)=>{
+  const [f,w]=edge(p,0)
+  function panel(u,y,W,H,str,bg,fg='#fff',style='900'){
+   f(u,y,.086,W+.04,H+.045,.16,ink)
+   f.text(u,y,.171,W,H,str,fg,bg,style).userData.survey=true
+  }
+  function screen(u,y,W,H,theme){
+   f(u,y,.08,W+.12,H+.12,.15,ink)
+   f.art(u,y,.162,W,H,(g,h)=>{
+    g.scale(1,h/600)
+    let grad=g.createLinearGradient(0,0,920,600)
+    grad.addColorStop(0,['#00447a','#37256a','#171244','#131d38'][theme])
+    grad.addColorStop(1,['#17bcc4','#f7a5ca','#cb2067','#336994'][theme])
+    g.fillStyle=grad;g.fillRect(0,0,1024,600)
+    g.save();g.translate(737,286);g.rotate(-.16)
+    for(let j=0;j<9;j++){
+     g.strokeStyle=['#8effff','#fff4ae','#ff9cfb','#63d8ff'][theme]
+     g.lineWidth=4;g.rotate(theme===2?.02:.13);g.strokeRect(-158,-158,316,316)
+    }
+    g.rotate(theme===2?0:-1.01)
+    g.fillStyle='#111e35';g.fillRect(-155,-155,310,310)
+    g.fillStyle='#fff';g.font='900 166px sans-serif';g.fillText(['4K','PC','▶','8K'][theme],0,10)
+    g.restore()
+    g.fillStyle='#fff';g.textAlign='left';g.font='bold 44px sans-serif';g.fillText('A K I H A B A R A',42,106)
+    g.font='900 108px sans-serif';g.fillText(['映像体験','ゲームの','PLAY','大画面'][theme],36,253,472)
+    g.fillText(['フェア','世界へ','NOW','テレビ'][theme],36,382,472)
+    for(let j=0;j<5;j++)g.fillRect(42+j*76,475,63,11)
+   }).userData.survey=true
+   for(let s of [-1,1])f(u+s*(W/2+.04),y,.155,.032,H+.13,.04,silver)
+  }
+  function entry(center,width,n,trim){
+   f(0,.54,.04,w-.03,1.08,.07,ink)
+   const display=(a,b)=>{
+    const span=(b-a)/n
+    for(let j=0;j<n;j++){
+     let x=a+span*(j+.5)
+     f(x,.51,.088,span-.02,.94,.027,0x294357)
+     f(x,.92,.121,span-.04,.02,.032,0xfff8d0)
+     for(let y of [.16,.46]){
+      f(x,y,.125,span-.04,.026,.075,silver)
+      for(let k=-1;k<=1;k++){
+       let h=.11+.034*((k+2+j+i)%4)
+       f(x+k*span*.26,y+h/2+.013,.118,span*.215,h,.043,[0xe9e5da,trim,0x69869d,0xe1b159][(i+j+k+1)%4])
+      }
+     }
+     f(a+j*span,.53,.164,.024,1,.04,silver)
+    }
+   }
+   display(-w/2,center-width/2);display(center+width/2,w/2)
+   for(let s of [-1,1]){
+    let u=center+s*width/4
+    f(u,.43,.084,width/2-.019,.79,.021,0x233d50)
+    f(u,.382,.109,width/2-.015,.037,.018,trim)
+    f(center+s*.046,.43,.128,.014,.197,.044,silver)
+    f(center+s*width/2,.49,.143,.053,.97,.18,silver)
+   }
+   f(center,.054,.17,width,.04,.31,0x969797)
+   f(0,1.025,.189,w,.093,.38,trim)
+   for(let j=-2;j<=2;j++)f(j*w*.185,.97,.293,w*.117,.017,.065,0xfff8d0)
+  }
+  if(i<=2){
+   entry(i===0?.67:i===2?-1:0,i===1?1.43:1.1,i===1?1:4,red)
+   for(let y of [1.38,8.56])panel(0,y,w-.065,y>2?.83:.49,i===1?'BIC':'ビックカメラ','#c91021')
+   if(i===1){
+    screen(0,5.91,2.04,2.51,0)
+    panel(0,3.86,2.12,.91,'AKIBA','#bb1321')
+    for(let j=0;j<8;j++)f((j-3.5)*.261,2.51,.061,.074,1.46,.11,silver)
+   }else{
+    for(let j=0;j<6;j++)f(0,1.83+j*1.15,.04,w,.039,.07,0xb7aea0)
+    for(let j=0;j<=10;j++)f((j/10-.5)*(w-.1),4.88,.034,.019,6.21,.061,0xaca69d)
+    panel(0,2.32,w*.76,.45,'カメラ　 家電　 パソコン','#fff8ef','#c61025')
+   }
+  }
+  if(i===3){
+   entry(-.72,1.24,4,0x124976)
+   panel(-.58,11.05,3.94,2.19,'AOKI','#033f82')
+   for(let j=0;j<10;j++)f((j-4.5)*.565,5.25,.037,.031,7.84,.074,0x5f717a)
+   for(let j=0;j<7;j++)f(0,2.07+j*1.14,.052,w,.055,.09,0x88939b)
+   panel(0,1.51,w-.1,.78,'AOKI','#0d3c72')
+   panel(1.71,3.62,1.16,1.64,'SUIT','#17263b')
+  }
+  if(i===4){
+   entry(.38,1.26,3,0x164796)
+   panel(0,6.11,w-.13,.54,'ソフマップ　AKIBA','#0651a3')
+   screen(0,4.43,w-.38,2.48,1)
+   panel(0,1.32,w-.1,.42,'パソコン・ゲーム　　買取','#073378')
+   for(let j=0;j<7;j++)f((j-3)*.552,5.73,.237,.145,.071,.16,ink)
+  }
+  if(i===5){
+   entry(-.47,1.36,2,red)
+   for(let s of [-1,1]){
+    f(s*1.51,3.98,.057,.24,5.96,.109,red)
+    for(let j=0;j<14;j++)f(s*1.51,1.22+j*.423,.132,.24,.023,.05,silver)
+   }
+   for(let y of [6.52,1.54])panel(0,y,w-.18,.83,'GiGO','#064987','#fff','italic 900')
+   screen(0,4.42,2.57,1.83,2)
+   panel(0,2.71,2.64,.52,'GAME CENTER','#bd1531')
+  }
+  if(i===6){
+   entry(.22,1.23,3,red)
+   panel(0,6.84,w-.09,.94,'オノデン','#cf2321','#fff','italic 900')
+   panel(.12,5.56,2.4,.68,'BOOK・OFF','#ffd641','#174679')
+   screen(.12,4.03,2.25,1.99,3)
+   panel(0,1.37,w-.14,.51,'オノデン本館','#fff9eb','#cb2624')
+   for(let j=0;j<9;j++)f(-1.55,2.12+j*.475,.056,.38,.048,.1,silver)
+  }
+  if(i===7){
+   entry(0,.89,1,0x315580)
+   f(0,9.72,.071,w-.045,4.4,.137,0xeae7dc)
+   f.art(0,9.72,.148,1.39,4.31,(g,H)=>{
+    g.fillStyle='#f6f4eb';g.fillRect(0,0,1024,H);g.translate(512,H/2);g.rotate(Math.PI/2);g.font='900 967px sans-serif'
+    g.textAlign='right';g.fillStyle='#244c7b';g.fillText('La',0,46)
+    g.textAlign='left';g.fillStyle='#ec862d';g.fillText('ox',0,46)
+   }).userData.survey=true
+   for(let j=0;j<2;j++)panel(.19,6.58-j*1.18,1.09,1.14,'免税'[j],'#f9f6ee','#b92d24')
+   panel(0,2.87,w-.08,.68,'Laox','#fff6ec','#214c76')
+   panel(0,1.37,w-.08,.43,'TAX FREE','#c5262a')
+  }
+  if(i===8){
+   entry(.54,1.31,3,0x173665)
+   panel(0,10.9,w-.18,2.07,'EDION','#f8f6ee','#183768')
+   f(.23,11.52,.19,.26,.24,.044,0xf39723)
+   for(let s of [-1,1])f(s*1.57,5.66,.053,.109,7.93,.095,0xe39a46)
+   for(let j=0;j<16;j++)f(0,1.84+j*.494,.031,3,.039,.055,silver)
+   for(let j=0;j<5;j++)panel(-.69,8.21-j*.64,.54,.59,'エディオン'[j],'#163564')
+   panel(0,1.4,w-.11,.58,'エディオン　AKIBA','#113268')
+  }
+ })
+}
+chuo16()
+
 const south=frontage(-12,-2.224,A),north=frontage(-12,-2.224,A+pi)
 const hall=frontage(-6.06,-1.625,-pi/2+A)
 const central=frontage(10.25,.05,pi/2+A)
@@ -2807,7 +2952,14 @@ const stationViews=[
  ['神田明神周辺',-115.32,.96,-107.2,-.58,1.14,2.88,58],
  ['中央通りの交差点',-35.95,.07,-34.62,1.1,7.65,10.45,56],
  ['歩道と横断歩道',-34.03,.14,-31.4,-1.26,1.13,2.78,65],
- ['昭和通りの路面',52.24,.08,-12.4,1.12,2.48,5.37,58]
+ ['昭和通りの路面',52.24,.08,-12.4,1.12,2.48,5.37,58],
+ ['ビックカメラの角',-30.54,4.3,-37,-6.3,-2.41,5.3,71],
+ ['AOKI',-32.57,5.4,-20.61,-7.3,-3.2,1.8,82],
+ ['ソフマップ AKIBA',-42,3.05,-15.12,5.64,-1.08,-1.58,74],
+ ['GiGO',-42.25,3.15,-10.13,6.48,-1.91,-1.65,69],
+ ['オノデン本館',-42.82,3.32,.94,6.69,-2.08,2.11,70],
+ ['ラオックス',-43.13,5.17,5.23,7.66,-3.63,-1.12,80],
+ ['エディオン AKIBA',-43.41,5.24,8.68,7.86,-3.87,-2.1,80]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -2816,7 +2968,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -2848,7 +3000,7 @@ const browse=document.createElement('select')
 browse.id='browse14';browse.setAttribute('aria-label','街区の建物');browse.hidden=true
 select.after(browse)
 browse.add(new Option('建物を選ぶ　全 '+records14.length.toLocaleString('ja-JP')+' 件','-1'))
-const special={2:'歩行者デッキ',95:'ラジオ会館',216:'秋葉原ダイビル',252:'ヨドバシAkiba',1032:'秋葉原UDX',1506:'無壁舎（推定）',1521:'稲荷神社（推定）'}
+const special={189:'ビックカメラ',265:'AOKI',269:'ソフマップ',207:'GiGO',289:'オノデン',115:'ラオックス',4:'エディオン',2:'歩行者デッキ',95:'ラジオ会館',216:'秋葉原ダイビル',252:'ヨドバシAkiba',1032:'秋葉原UDX',1506:'無壁舎（推定）',1521:'稲荷神社（推定）'}
 const bounds14=k=>{
  if(boxes14.has(k))return boxes14.get(k)
  const [h,a]=blocks[k],x=a.filter((_,i)=>i%2===0),z=a.filter((_,i)=>i%2)
@@ -2920,7 +3072,7 @@ function view(n){
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?25:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?31:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
