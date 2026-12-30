@@ -124,7 +124,8 @@ if(scrubEnd&&Math.abs(d)<1){scrub=null;scrubEnd=false;dwell=0;$('speed').textCon
 if(revPend){v=Math.max(0,v-DEC*dt);$('speed').textContent=Math.round(v);if(v<=0)doReverse()}
 else if(dwell>0){dwell-=dt;v=0;$('speed').textContent=0}
 else{
-let st=window.railStops.map((a,i)=>[(((a+(window.railShift?window.railShift[i]:0))*10+51-x)*dir+total)%total,i]).sort((p,q)=>p[0]-q[0])[0],ahead=st[0]
+// 新幹線は大都市の駅だけに止まり、ほかの駅は通過する
+let st=window.railStops.map((a,i)=>[(((a+(window.railShift?window.railShift[i]:0))*10+51-x)*dir+total)%total,i]).filter(q=>$('train').value!=='shin'||q[1]===window.railBig).sort((p,q)=>p[0]-q[0])[0],ahead=st[0]
 if(!locked&&ahead>=0&&ahead<1.2&&v<14){x+=dir*ahead;v=0;dwell=DWELL[st[1]]??5;stopIdx=st[1]}
 else{
 // めざす速さ：駅の手前は止まれる速さ、カーブの手前は曲がれる速さ

@@ -307,6 +307,8 @@ window.railStops=id===12?[H]:[H,A]
 if(id&4){locs.push([starts[1]+bayM,"青海岬駅"],[starts[1]+bayM+ISLE[0],'汐見島駅'],[starts[1]+M20+10,'東浜駅'],[starts[1]+bayM+ISLE[1],'みなと町駅']);window.railStops.push(starts[1]+bayM,starts[1]+bayM+ISLE[0],starts[1]+M20+10,starts[1]+bayM+ISLE[1]);if(id===12){locs.push([NC,'新中央駅']);window.railStops.push(NC)}}else if(id&1){locs.push([sea,'灯台前駅']);window.railStops.push(sea)}
 if(id&8){locs.push([A3+pineM,"白樺高原駅"],[(P+Q)/2,"杉山トンネル"]);window.railStops.push(A3+pineM);if(id===12){locs.push([starts[1]+KITA_U,'北山駅'],[starts[1]+HIGA_U,'ひがし野駅'],[A3+INAHO_U,'稲穂駅']);window.railStops.push(starts[1]+KITA_U,starts[1]+HIGA_U,A3+INAHO_U)}}else if(id&2){locs.push([hill,'杉の森駅']);window.railStops.push(hill)}
 else locs.push([(P+Q)/2,'杉山トンネル'])
+// 新幹線が止まる大都市の駅（新中央駅がある路線はそこ、ない路線は中央ビル駅）
+window.railBig=id===12?window.railStops.indexOf(NC):1
 // 信号機がこの路線の線路のどこにあるか（ほかの路線だけの信号は消す）
 if(typeof SIG!=='undefined'&&SIG.length){const sm=[];for(let u=0;u<L;u+=.5){let p=track(u);sm.push([u,p.x,p.z])}for(let g of SIG){let b=null,bd=4;for(let [u,x,z] of sm){let d=(x-g.x)**2+(z-g.z)**2;if(d<bd){bd=d;b=u}}g.s=b;for(let m of g.lamps)m.visible=b!==null}}
 // ホームの中心が駅の中心からずれている駅は、止まる位置もホームの中心へずらす
@@ -911,7 +913,56 @@ buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skir
 // 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
 buildSet('toyoko',{capL:.22,body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf3f3ef,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58})
 // 新幹線のイメージ：白い車体に青い帯、長い鼻
-buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
+// 新幹線（東海道新幹線 N700S がモデル）：丸い断面の車体を一枚のなめらかな面で作る。先頭は長い「翼」の形の鼻と、盛り上がった運転席。
+// 白い車体に、窓の下の太い青と、その下の細い青。先頭では2本の青が鼻の横を下りて前照灯へ向かう
+const SH={yc:.93,H:.51,W:.40,n:4.6,xs:.95,Ln:2.55,NV:110,BL:0x1d4f9c,WH:0xf4f5f2}
+function shinRing(P,C,x,yc,H,W,n,bump,col,u){const c=new T.Color()
+for(let side of [1,-1])for(let k=side>0?0:1;k<=(side>0?SH.NV:SH.NV-1);k++){let v=side>0?k/SH.NV:1-k/SH.NV,t=(1-Math.cos(pi*v))/2,q=Math.abs(2*t-1),g=Math.pow(Math.max(0,1-Math.pow(q,n)),1/n),y=yc+H*(2*t-1),z=side*W*g*(1-.1*Math.max(0,(yc-y)/(H||1)))
+y+=bump*Math.pow(Math.max(0,2*t-1),2)*Math.pow(Math.max(0,1-(z/(W||1))**2),2);P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
+function shinNose(u){let f=Math.pow(Math.max(0,1-Math.pow(u,10)),.45),top=.60+.84*Math.pow(Math.max(0,1-Math.pow(u,1.4)),1.8),bot=.42+.16*Math.pow(u,2.5)
+return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2*f,W:SH.W*(1-.32*Math.pow(u,1.8))*f,n:SH.n+1.6*u,bump:.08*Math.exp(-(((u-.2)/.1)**2))}}
+// 青い帯は、断面の高さに対する位置で決める（鼻が低くなると、帯もいっしょに下がって横を走る）
+const SHR=[(.905-.93)/.51,(.8-.93)/.51]
+function shinCol(x,y,z,u,W,yc,H){let r=(y-yc)/(H||1),fade=u<0||u<.78
+if(u>=.1&&u<=.36&&r>.42&&Math.abs(z)<.64*W)return 0x16212a
+if(fade&&Math.abs(r-SHR[0])<.1)return SH.BL
+if(fade&&Math.abs(r-SHR[1])<.022)return SH.BL
+if(y<.47&&u<0)return 0x9aa0a2
+return SH.WH}
+function shinGeo(lead){const P=[],C=[],I=[],R=2*SH.NV;let n=0
+const ring=(x,o,u)=>{shinRing(P,C,x,o.yc,o.H,o.W,o.n,o.bump,shinCol,u);n++}
+const body={yc:SH.yc,H:SH.H,W:SH.W,n:SH.n,bump:0}
+ring(-2.44,body,-1);if(lead){ring(SH.xs,body,-1);for(let a=1;a<=150;a++){let u=a/150,o=shinNose(u);ring(o.x,o,u)}}else ring(2.44,body,-1)
+for(let a=0;a<n-1;a++)for(let k=0;k<R;k++){let i0=a*R+k,i1=a*R+(k+1)%R,j0=i0+R,j1=i1+R;I.push(i0,j0,i1,i1,j0,j1)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g}
+// 車体の横の面の位置（窓やドアの線を面にのせるため）
+const shinZ=y=>{let t=(y-(SH.yc-SH.H))/(2*SH.H),q=Math.abs(2*t-1);return SH.W*Math.pow(1-Math.pow(q,SH.n),1/SH.n)*(1-.1*Math.max(0,(SH.yc-y)/SH.H))}
+{const set=[];CARSETS.shin=set;const M=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.06}),GL=shinGeo(true),GM=shinGeo(false)
+for(let i=0;i<12;i++){
+let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);set.push(g);scene.add(g);g.visible=false
+const bog=[0,1].map(()=>{let q=new T.Group();q.scale.set(CAR_L,CAR_H,CAR_W);q.visible=false;scene.add(q);return q});g.userData.bog=bog
+const bb=(X,x,y,z,w,h,d,c,rx=0,geo=box)=>B(x-X,y,z,w,h,d,c,0,0,rx,geo,bog[X<0?0:1])
+const b=(x,y,z,w,h,d,c,rx=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,rx,geo,g)
+const lead=i===0||i===11,f=i===0?1:-1
+let m=new T.Mesh(lead?GL:GM,M);m.castShadow=true;m.receiveShadow=true;if(lead&&f<0)m.rotation.y=pi;g.add(m)
+// 車体の端のふた（連結面）と、床下の機器
+if(lead)b(-2.425*f,.93,0,.03,1.0,.78,SH.WH);else for(let e of [-1,1])b(e*2.425,.93,0,.03,1.0,.78,SH.WH)
+b(0,.38,0,4.5,.1,.62,0x2c3135)
+for(let j of [-1,1]){
+// 台車（車輪・枠）
+bb(1.67*j,1.67*j,.23,0,.91,.21,.6,0x262d31);for(let X of [-.26,.26])bb(1.67*j,1.67*j+X,.14,0,.27,.68,.27,0x303233,pi/2,disk)
+for(let k of [-1,1])bb(1.67*j,1.67*j,.22,k*.35,.83,.085,.065,0x42484d)
+// 窓（小さな窓が1つずつ並ぶ）とドア
+let zw=shinZ(1.04)+.004,zd=shinZ(.8)+.004,x0=lead?(f>0?-1.92:-(SH.xs-.3)):-1.92,x1=lead?(f>0?SH.xs-.3:1.92):1.92
+for(let X=-1.92;X<=1.921;X+=.255)if(X>=Math.min(x0,x1)-.01&&X<=Math.max(x0,x1)+.01){b(X,1.04,j*zw,.16,.13,.012,0x1a2830);b(X,1.04,j*(zw+.002),.15,.02,.01,0x2d4450)}
+for(let e of (lead?[-f]:[-1,1])){let X=e*2.16;b(X-.1,.86,j*zd,.012,.62,.01,0x8d9598);b(X+.1,.86,j*zd,.012,.62,.01,0x8d9598);b(X,1.17,j*shinZ(1.17),.21,.012,.01,0x8d9598);b(X,1.05,j*(zw-.001),.08,.13,.012,0x1a2830)}
+// 乗務員用の小さなドア（運転席のうしろ）
+if(lead){let X=(SH.xs-.12)*f;b(X-.07,.9,j*zd,.01,.5,.01,0x8d9598);b(X+.07,.9,j*zd,.01,.5,.01,0x8d9598)}}
+// パンタグラフ（覆いつき）
+if(!lead&&i%3===1){for(let k of [-1,1])b(-1.62,1.49,k*.27,.95,.1,.02,0xdfe2e0);for(let j of [-.18,.18]){beam(new V(-1.94,1.44,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
+// 前照灯と尾灯：鼻の横、青い帯の行きつく所
+if(lead){g.userData.lamps={head:[],tail:[]};let o=shinNose(.8),b1=o.yc+o.H*SHR[0];for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+(k==='tail'?.004:0))*f,b1,j*(o.W*.97+.004));q.rotation.y=j*.35*f;q.scale.set(.17,.032,.02);g.add(q);g.userData.lamps[k].push(q)}}
+}}
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
 buildSet('ltd',{plain:1,lift:.05,body:0xf2f2ee,band:0xc8202b,top:0x2b3a44,door:0xf2f2ee,face:0xf2f2ee,fband:0xc8202b,skirt:0xd9dad6,nose:.6,nosePow:1.6,sign:'特　急'})
 cars=CARSETS.toyoko
