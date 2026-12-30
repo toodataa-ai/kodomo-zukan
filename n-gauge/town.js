@@ -778,6 +778,10 @@ for(let k of [-1,1])for(let i=-44;i<-18;i++)B(12+k*4,-.53,i,.18,1.03,.976,i%5?0x
 for(let i=-46;i>-150;i-=2){let c=hash2(i,7)<.5?0x9a958a:0x928d81;B(15.05,-.13,i,2.45,.12,2.02,c,0,.57);B(16.25,.42,i,.18,.08,2.02,0xb3ada0)}
 const TLM=new T.MeshBasicMaterial({color:0xff3b23})
 let cars=[]
+// 連結器とほろ：車体とは別にして、となりの車両との間に毎回置き直す（カーブでは「く」の字に曲がる）
+const JOINT=[];{const cm=new T.MeshStandardMaterial({color:0x292d2e,roughness:.6}),hm=new T.MeshStandardMaterial({color:0x2f3436,roughness:.9});for(let k=0;k<11;k++){let c=new T.Mesh(box,cm),h=new T.Mesh(box,hm);c.castShadow=h.castShadow=true;scene.add(c,h);JOINT.push([c,h])}}
+const jA=new V(),jB=new V(),jC=new V(),jD=new V()
+function joint(m,a,b,w,hh){m.visible=true;m.position.lerpVectors(a,b,.5);let d=b.clone().sub(a);m.scale.set(Math.max(.02,d.length()),hh,w);m.rotation.set(0,-Math.atan2(d.z,d.x),Math.atan2(d.y,Math.hypot(d.x,d.z)),'YXZ')}
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
 // 台車は車体と別にして、カーブでは線路の向きに回す
@@ -823,8 +827,7 @@ for(let d of [-.18,.18])b(X+d,.99,j*.421,.016,.51,.017,0x818b8f)
 b(1.22,1.313,j*.415,.43,.103,.017,0x132529)
 for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)
 }
-for(let end of [-1,1])b(end*2.495,.38,0,.12,.12,.2,0x292d2e)
-if(i>0&&i<11){if(i%3===1)for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
+if(i>0&&i<11){if(i%3===1){for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}}
 else{let f=i===0?1:-1;b(2.451*f,.99,0,.048,.8,.784,0x182e38);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,stripe);b(2.477*f,.515,0,.073,.152,.715,0xb9c1c0)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
 g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set(2.514*f+(k==='tail'?.004*f:0),.833,j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
@@ -2966,6 +2969,9 @@ cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(car.userData.bog)for(let o o
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
 let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')
 let BG=car.userData.bog;if(BG)[[b1,u-1.67*CAR_L],[b2,u+1.67*CAR_L]].forEach(([q,v],k)=>{let o=BG[k],e=track(v+.25),f=track(v-.25);o.visible=true;o.position.copy(q);o.rotation.set(0,-Math.atan2(e.z-f.z,e.x-f.x),pitch(v),'YXZ')})})
+{const ord=[...Array(n-1).keys(),11];JOINT.forEach((J,k)=>{if(k>=ord.length-1){J[0].visible=J[1].visible=false;return}let A=cars[ord[k]],Bc=cars[ord[k+1]];A.updateMatrixWorld();Bc.updateMatrixWorld()
+A.localToWorld(jA.set(-2.47,.38,0));Bc.localToWorld(jB.set(2.47,.38,0));joint(J[0],jA,jB,.1,.07)
+A.localToWorld(jC.set(-2.43,.95,0));Bc.localToWorld(jD.set(2.43,.95,0));joint(J[1],jC,jD,.5,.5)})}
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
 if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(mk===1?!(active&4):mk===2?!(active&8):!mk||!!(mk&active))
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
