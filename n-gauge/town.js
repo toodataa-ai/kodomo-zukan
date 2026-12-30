@@ -916,21 +916,32 @@ buildSet('toyoko',{capL:.22,body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf3f3
 // 新幹線（東海道新幹線 N700S がモデル）：丸い断面の車体を一枚のなめらかな面で作る。先頭は長い「翼」の形の鼻と、盛り上がった運転席。
 // 白い車体に、窓の下の太い青と、その下の細い青。先頭では2本の青が鼻の横を下りて前照灯へ向かう
 const SH={yc:.93,H:.51,W:.40,n:4.6,xs:.95,Ln:2.55,NV:110,BL:0x1d4f9c,WH:0xf4f5f2}
-function shinRing(P,C,x,yc,H,W,n,bump,col,u){const c=new T.Color()
+function shinRing(P,C,x,yc,H,W,n,bump,col,u,sh=0){const c=new T.Color()
 for(let side of [1,-1])for(let k=side>0?0:1;k<=(side>0?SH.NV:SH.NV-1);k++){let v=side>0?k/SH.NV:1-k/SH.NV,t=(1-Math.cos(pi*v))/2,q=Math.abs(2*t-1),g=Math.pow(Math.max(0,1-Math.pow(q,n)),1/n),y=yc+H*(2*t-1),z=side*W*g*(1-.1*Math.max(0,(yc-y)/(H||1)))
-y+=bump*Math.pow(Math.max(0,2*t-1),2)*Math.pow(Math.max(0,1-(z/(W||1))**2),2);P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
-function shinNose(u){let f=Math.pow(Math.max(0,1-Math.pow(u,10)),.45),top=.64+.80*Math.pow(Math.max(0,1-Math.pow(u,1.9)),1.05),bot=.42+.13*Math.pow(u,2)
-return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2*f,W:SH.W*(1-.32*Math.pow(u,1.8))*f,n:SH.n-2*u,bump:.08*Math.exp(-(((u-.2)/.1)**2))}}
+let up=Math.max(0,2*t-1),qz=Math.abs(z/(W||1));y+=bump*Math.pow(up,2)*Math.pow(Math.max(0,1-(qz/.62)**2),2)
+// 鼻の上：左右が翼のように盛り上がり（前照灯の入る所）、まん中は浅くくぼむ
+if(sh)y+=sh*Math.pow(up,1.2)*(.06*Math.exp(-(((qz-.76)/.1)**2))-.02*Math.exp(-((qz/.3)**2)));P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
+// 鼻の形は、JR東海の公式資料（N700Sのデザイン発表・2017年）の真上とななめ前の絵の輪郭から決めた。
+// 真上から見ると、先の近くまで車体とほぼ同じ幅で、先は幅の広い丸い形。横から見ると、低い先から運転席の丸い盛り上がりへ長くゆるやかに上がる
+const SHTOP=[[0,1.44],[.12,1.4],[.3,1.2],[.5,1.06],[.7,.95],[.85,.88],[.95,.84],[1,.8]]
+const shinTop=u=>{for(let k=1;k<SHTOP.length;k++)if(u<=SHTOP[k][0]){let [u0,y0]=SHTOP[k-1],[u1,y1]=SHTOP[k],t=(u-u0)/(u1-u0),m0=k>1?(y1-SHTOP[k-2][1])/(u1-SHTOP[k-2][0]):(y1-y0)/(u1-u0),m1=k<SHTOP.length-1?(SHTOP[k+1][1]-y0)/(SHTOP[k+1][0]-u0):(y1-y0)/(u1-u0),h=u1-u0
+return (2*t**3-3*t*t+1)*y0+(t**3-2*t*t+t)*h*m0+(-2*t**3+3*t*t)*y1+(t**3-t*t)*h*m1}return SHTOP.at(-1)[1]}
+function shinNose(u){const sm=(a,b,v)=>{let t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+let cw=Math.sqrt(Math.max(0,1-Math.max(0,(u-.74)/.26)**2.2)),ch=Math.sqrt(Math.max(0,1-Math.max(0,(u-.84)/.16)**2)),top=shinTop(u),bot=.42
+top-=(top-bot)*.25*(1-ch);bot+=(top-bot)*.55*(1-ch)
+return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2,W:SH.W*(1-.06*u)*cw,n:SH.n+1.2*sm(.3,.6,u),bump:.15*Math.exp(-(((u-.24)/.1)**2)),sh:sm(.3,.5,u)*(1-sm(.93,1,u))}}
 // 青い帯は、断面の高さに対する位置で決める（鼻が低くなると、帯もいっしょに下がって横を走る）
 const SHR=[(.905-.93)/.51,(.8-.93)/.51]
-function shinCol(x,y,z,u,W,yc,H){let r=(y-yc)/(H||1),fade=u<0||u<.78
-if(u>=.1&&u<=.36&&r>.42&&Math.abs(z)<.64*W)return 0x16212a
-if(fade&&Math.abs(r-SHR[0])<.1)return SH.BL
-if(fade&&Math.abs(r-SHR[1])<.022)return SH.BL
-if(y<.47&&u<0)return 0x9aa0a2
+function shinCol(x,y,z,u,W,yc,H){let r=(y-yc)/(H||1),az=Math.abs(z)
+// 運転席の窓（盛り上がりの前の面）
+if(u>=.12&&u<=.34&&r>.3&&az<.5*W*(1-.25*Math.max(0,u-.2)/.14))return 0x16212a
+// 青い帯：太い青は運転席の横で、前へ下りながら細くとがる（公式の「S」の形）。細い青はその手前で終わる
+if(u<0&&Math.abs(r-SHR[0])<.1||u>=0&&u<.36&&Math.abs(r-(SHR[0]-1.1*u))<.1*(1-u/.36))return SH.BL
+if(u<.04&&Math.abs(r-SHR[1])<.022)return SH.BL
+if(u<0?y<.5:r<-.75)return 0x8c9295
 return SH.WH}
 function shinGeo(lead){const P=[],C=[],I=[],R=2*SH.NV;let n=0
-const ring=(x,o,u)=>{shinRing(P,C,x,o.yc,o.H,o.W,o.n,o.bump,shinCol,u);n++}
+const ring=(x,o,u)=>{shinRing(P,C,x,o.yc,o.H,o.W,o.n,o.bump,shinCol,u,o.sh||0);n++}
 const body={yc:SH.yc,H:SH.H,W:SH.W,n:SH.n,bump:0}
 ring(-2.44,body,-1);if(lead){ring(SH.xs,body,-1);for(let a=1;a<=150;a++){let u=a/150,o=shinNose(u);ring(o.x,o,u)}}else ring(2.44,body,-1)
 for(let a=0;a<n-1;a++)for(let k=0;k<R;k++){let i0=a*R+k,i1=a*R+(k+1)%R,j0=i0+R,j1=i1+R;I.push(i0,j0,i1,i1,j0,j1)}
@@ -961,7 +972,8 @@ if(lead){let X=(SH.xs-.12)*f;b(X-.07,.9,j*zd,.01,.5,.01,0x8d9598);b(X+.07,.9,j*z
 // パンタグラフ（覆いつき）
 if(!lead&&i%3===1){for(let k of [-1,1])b(-1.62,1.49,k*.27,.95,.1,.02,0xdfe2e0);for(let j of [-.18,.18]){beam(new V(-1.94,1.44,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
 // 前照灯と尾灯：鼻の横、青い帯の行きつく所
-if(lead){g.userData.lamps={head:[],tail:[]};let o=shinNose(.8),b1=o.yc+o.H*SHR[0];for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+(k==='tail'?.004:0))*f,b1,j*(o.W*.97+.004));q.rotation.y=j*.35*f;q.scale.set(.17,.032,.02);g.add(q);g.userData.lamps[k].push(q)}}
+if(lead){g.userData.lamps={head:[],tail:[]};for(let j of [-1,1]){let o2=shinNose(.86),q2=Math.pow(1-Math.pow(.78,o2.n),1/o2.n);b(o2.x*f,o2.yc+o2.H*q2*.85-.004,j*o2.W*.78,.2,.03,.075,0x3a4248);}
+let o=shinNose(.88),qt=Math.pow(1-Math.pow(.78,o.n),1/o.n),b1=o.yc+o.H*qt*.85;for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+.01+(k==='tail'?.004:0))*f,b1,j*o.W*.78);q.rotation.y=-j*.5*f;q.scale.set(.13,.025,.04);g.add(q);g.userData.lamps[k].push(q)}}
 }}
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
 buildSet('ltd',{plain:1,lift:.05,body:0xf2f2ee,band:0xc8202b,top:0x2b3a44,door:0xf2f2ee,face:0xf2f2ee,fband:0xc8202b,skirt:0xd9dad6,nose:.6,nosePow:1.6,sign:'特　急'})
