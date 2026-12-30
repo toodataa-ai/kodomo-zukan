@@ -15,7 +15,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 18</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 19</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
@@ -28,6 +28,13 @@ body.map #browse14,body.ring #browse14,body.map #concourseMenu,body.ring #concou
 body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #platforms,body.map #note{display:none}
 @media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#browse14,#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
 @media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu,#openloop{top:70px}details{bottom:56px}}
+#views19{position:fixed;top:max(142px,calc(env(safe-area-inset-top) + 132px));right:14px;display:flex;gap:2px;padding:4px;border-radius:13px;background:#102032ec;box-shadow:0 3px 12px #14243332}
+#views19[hidden],body.map #views19,body.ring #views19{display:none}
+#views19 button{font-size:12px;padding:9px 10px;background:transparent;color:#fff}
+#views19 button[aria-pressed=true]{background:#ffda64;color:#182839}
+#views19 button[hidden]{display:none}#views19 button:last-child{color:#98e7c7}
+@media(max-width:680px){#views19{top:127px;right:8px}#views19 button{padding:8px 8px;font-size:11px}}
+@media(max-height:520px){#views19{top:116px}}
 </style>
 <select id="platforms" aria-label="追跡する電車">
 <option value="1">② 山手線・上野方面</option><option value="4">③ 山手線・東京方面</option>
@@ -65,6 +72,8 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第19版　街区の外装と中央通り</b><br>「自由」で建物を選ぶと全景、通りからの眺め、屋上を切り替えられます。「別の面」はカメラを置けるほかの壁面を探します。今回の2,488件はPLATEAUの三角形と壁面画像から7,778面の壁の両端・色・窓の輪郭候補・反復模様を抽出し、前面の空きと道路の方向に合わせて立体部品を自動配置しました。うち30件は画像を見て窓割りなどを個別調整。出入口や設備は推定です。建物0234は高さ資料と立体形状が合わないため、元の低い面を維持しました。</p>
+<p>中央通りの空白区画には<a href="https://www.office-navi.jp/building/02054901/">FTK秋葉原</a>と<a href="https://www.gdm.or.jp/crew/2024/1108/562262">1階の店舗</a>を追加。敷地境界や高さ、裏面、設備は推定です。ほかに<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop262.jsp">IMYビル</a>、<a href="https://www.bellesalle.co.jp/shisetsu/tokyo/bs_akihabara/">ベルサール秋葉原</a>などを調整。地図と外装の撮影・調査時期は異なります。</p>
 <p><b>第18版　御徒町方面の高架下</b><br><a href="https://www.jrtk.jp/chabara/">ちゃばら</a>、<a href="https://www.jrtk.jp/seekbase/">SEEKBASE</a>とホテル、<a href="https://filmcommission.city.taito.lg.jp/location/akihabara-neribei-park/">秋葉原練塀公園</a>を追加。高架の柱と街路に合わせた推定配置で、外壁・棟の間隔・商品・公園の形状は模型用です。周辺25棟は既存の立体形状に入口や窓枠を追加。階数・窓割りは未実測です。</p>
 <p><b>第17版　駅の東西と中央通り</b><br>東側交通広場の<a href="https://www.489.fm/ridedetail-106.html">屋根付きバス停</a>、西側交通広場の<a href="https://www.navitime.co.jp/poi?spot=01315-00010303">シェアサイクル</a>を参考に制作。乗り場の配置、車種、待機列、植栽は推定です。中央通り13棟と駅周辺4棟に外装を追加。窓割りや店先の細部は模型用に調整しています。</p>
 <p><b>第16版　中央通りの店舗</b><br>PLATEAUの壁面と建物形状に合わせて7棟を加筆。看板の寸法、店頭商品、入口の位置は推定で、広告は模型用の創作です。参考　<a href="https://www.onoden.co.jp/view/company">オノデン</a>・<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop121.jsp">ビックカメラ</a>・<a href="https://www.gigo.co.jp/shops/akihabara3">GiGO</a>・<a href="https://www.sofmap.com/tenpo/?id=shops&sid=akiba_ams">ソフマップ</a></p>
@@ -97,6 +106,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
+const detailsReady19=import('./survey/relief19.js').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -201,6 +211,7 @@ function add14(root){
  }
  if(off!==raw14.length)throw Error('街区データ不整合')
 }
+let relief19=null
 let active14=0,stamp14=-1000,selected14=-1
 function set14(g,img,level){
  const t=new T.Texture(img)
@@ -283,6 +294,7 @@ function makeMap(){
  for(let p of water)a+='<polygon points="'+p+'" fill="#76c7dc"/>'
  for(let [w,p]of streets)a+='<polyline points="'+p+'" fill="none" stroke="white" stroke-width="'+w+'"/>'
  for(let [h,p,n]of blocks)a+='<polygon points="'+p+'" fill="'+(['#e9b844','#218880','#d55a48','#778ea6'][n]||'#d3cbb9')+'"/>'
+ a+='<polygon points="-38.53,-55.49 -37.94,-62.134 -42.2,-62.512 -42.79,-55.868" fill="#4c667a"/>'
  for(let idx of [1,0]){
  function pathAt(t,w,c,size=117){
  let d=[]
@@ -324,10 +336,77 @@ for(let y=top;y<=bot;y++){
 let a=(l-ax)*t-(y-ay)*s,b=(y-ay)*u-(l-ax)*v,q=d+dx*(l-ax)+dy*(y-ay)
 for(let x=l,i=y*w+l;x<=r;x++,i++,a+=t,b-=v,q+=dx)if(a<=.001&&b<=.001&&a+b>=det-.001&&q>z[i]){pixels[i]=color;z[i]=q}
 }}
+// Share the 8 points of a rectangular extrusion. Keep matrices in typed buffers,
+// rather than allocating 24 points and 12 separate face arrays for each instance.
+const blockV=Array.from({length:8},()=>new Float64Array(6))
+const blockF=[[0,2,3,1],[4,5,7,6],[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3]]
+const blockColor=new T.Color()
+function drawBlocks(g,a,light,shadowOnly){
+ const o=g.o,A=o.instanceMatrix.array
+ if(!g.blockCache){
+  g.blockCache=new Float32Array(o.count*10)
+  const L=g.blockCache
+  for(let i=0,k=0,j=0;i<o.count;i++,k+=16,j+=10){
+   let radius=0
+   for(let t=0;t<3;t++){
+    const u=k+[8,0,4][t],x=A[u],y=A[u+1],z=A[u+2],len=Math.hypot(x,y,z)||1
+    radius+=len*len
+    let c=(-.52*x+.79*y+.34*z)/len
+    L[j+t*2]=.64+.34*Math.max(0,-c)-.065*y/len
+    L[j+t*2+1]=.64+.34*Math.max(0,c)+.065*y/len
+   }
+   L[j+6]=Math.sqrt(radius)*.5+.011
+  }
+ }
+ const L=g.blockCache
+ if(g.tint!==o.instanceColor.version){
+  g.tint=o.instanceColor.version
+  for(let i=0,j=0;i<o.count;i++,j+=10){
+   o.getColorAt(i,blockColor);blockColor.convertLinearToSRGB()
+   L[j+7]=blockColor.r*255;L[j+8]=blockColor.g*255;L[j+9]=blockColor.b*255
+  }
+ }
+ for(let i=0,k=0,j=0;i<o.count;i++,k+=16,j+=10){
+  const x=A[k+12],y=A[k+13],Z=A[k+14],r=L[j+6]
+  if(shadowOnly){
+   if(y<.06||r>26||Math.abs(x+.718*y)>41+2*r||Math.abs(Z-.522*y)>41+2*r)continue
+  }else{
+   let d=a[3]*x+a[7]*y+a[11]*Z+a[15]
+   if(d+r<.12||Math.abs(a[0]*x+a[4]*y+a[8]*Z+a[12])>d+5*r||Math.abs(a[1]*x+a[5]*y+a[9]*Z+a[13])>d+4*r||r*h<d*.7)continue
+  }
+  let near=false
+  for(let q=0;q<8;q++){
+   const s=q&1?.5:-.5,t=q&2?.5:-.5,u=q&4?.5:-.5,v=blockV[q]
+   const px=x+A[k]*s+A[k+4]*t+A[k+8]*u,py=y+A[k+1]*s+A[k+5]*t+A[k+9]*u,pz=Z+A[k+2]*s+A[k+6]*t+A[k+10]*u
+   if(shadowOnly){v[0]=N/2+(px+.718*py)*scale;v[1]=N/2+(pz-.522*py)*scale;v[2]=py+2;continue}
+   const D=a[3]*px+a[7]*py+a[11]*pz+a[15],inv=1/Math.max(.12,D)
+   if(D<.12)near=true
+   v[3]=D;v[4]=a[0]*px+a[4]*py+a[8]*pz+a[12];v[5]=a[1]*px+a[5]*py+a[9]*pz+a[13]
+   v[0]=w*.5*(1+v[4]*inv);v[1]=h*.5*(1-v[5]*inv);v[2]=inv
+  }
+  for(let f=0;f<6;f++){
+   const list=blockF[f],P=blockV[list[0]],Q=blockV[list[1]],R=blockV[list[2]],S=blockV[list[3]]
+   if(!near&&(Q[0]-P[0])*(R[1]-P[1])>=(Q[1]-P[1])*(R[0]-P[0]))continue
+   let b=L[j+f]*light,c=0xff000000|Math.min(255,L[j+7]*b)|Math.min(255,L[j+8]*b)<<8|Math.min(255,L[j+9]*b)<<16
+   if(!near){tri(P,Q,R,c);tri(P,R,S,c);continue}
+   let prev=S,out=[]
+   for(let v of [P,Q,R,S]){
+    if((v[3]>.12)!==(prev[3]>.12)){
+     let t=(.12-prev[3])/(v[3]-prev[3])
+     out.push([w*.5*(1+(prev[4]+(v[4]-prev[4])*t)/.12),h*.5*(1-(prev[5]+(v[5]-prev[5])*t)/.12),1/.12])
+    }
+    if(v[3]>.12)out.push(v)
+    prev=v
+   }
+   for(let v=2;v<out.length;v++)tri(out[0],out[v-1],out[v],c)
+  }
+ }
+}
+
 function prepare(scene){
 // 描画するもの：InstancedMesh と、道路などの頂点色つきのふつうの Mesh
 scene.traverse(o=>{
-if(o.isInstancedMesh||o.isMesh&&o.geometry?.attributes?.position&&o.userData.masks)groups.push({o,list:null})
+if(o.isInstancedMesh||o.isMesh&&o.geometry?.attributes?.position&&o.userData.masks)groups.push({o,list:null,block:o.isInstancedMesh&&o.instanceColor&&o.geometry.type==='BoxGeometry'})
 })
 }
 function unpack(o,wide=false){
@@ -373,6 +452,7 @@ function bake(){
 let save=[w,h,z,pixels];w=h=N;z=shadow;shadow.fill(0);pixels=new Uint32Array(N*N)
 // 影は、いま見えている物だけから作る（路線を切りかえて消えた線路の影を残さない）
 for(let g of groups){let {o}=g;if(!o.userData.staticTown||!o.castShadow||!o.visible||!o.parent.visible||!(o.boundingSphere?.center.length()<52))continue
+if(g.block){drawBlocks(g,null,1,true);continue}
 let list=g.list||(g.list=unpack(o))
 for(let item of list){
 if(item.y<.06||item.r>26)continue
@@ -461,6 +541,7 @@ function shade(cam,night){
 }
 const o0ok=t=>t.lengthSq()>0
 // Interpolate u/depth and v/depth for both the survey mesh and the storefront.
+const texVerts=[]
 function mapped(o,night){
  const image=o.material.map.image
  if(!image?.width||!o.visible)return
@@ -476,11 +557,14 @@ function mapped(o,night){
   cache14.rgba=ct.getImageData(0,0,iw,ih).data;tmp.width=tmp.height=1
  }
  const data=cache14.rgba,g=o.geometry,idx=g.index?.array,xyz=g.attributes.position,uv=g.attributes.uv
- const proj=M.multiplyMatrices(p,o.matrixWorld),verts=[],roof=o.userData.isRoof
+ const proj=M.multiplyMatrices(p,o.matrixWorld).elements,verts=texVerts,roof=o.userData.isRoof
  const gain=roof?(night?.43:1.06):1
  for(let i=0;i<xyz.count;i++){
-  const v=new T.Vector4(xyz.getX(i),xyz.getY(i),xyz.getZ(i),1).applyMatrix4(proj),r=1/v.w
-  verts.push([(1+v.x*r)*w/2,(1-v.y*r)*h/2,r,uv.getX(i)*iw*r,(roof?uv.getY(i):1-uv.getY(i))*ih*r])
+  const x=xyz.getX(i),y=xyz.getY(i),Z=xyz.getZ(i),m=proj,r=1/(m[3]*x+m[7]*y+m[11]*Z+m[15])
+  const v=verts[i]||(verts[i]=[0,0,0,0,0])
+  v[0]=(1+(m[0]*x+m[4]*y+m[8]*Z+m[12])*r)*w/2
+  v[1]=(1-(m[1]*x+m[5]*y+m[9]*Z+m[13])*r)*h/2
+  v[2]=r;v[3]=uv.getX(i)*iw*r;v[4]=(roof?uv.getY(i):1-uv.getY(i))*ih*r
  }
  for(let j=0;j<(idx?.length||xyz.count);j+=3){
   const a=verts[idx?idx[j]:j],b=verts[idx?idx[j+1]:j+1],c=verts[idx?idx[j+2]:j+2]
@@ -547,6 +631,7 @@ let o=group.o
 if(o.geometry.boundingSphere&&o.geometry.attributes.color&&o.geometry.boundingSphere.center.distanceTo(cp)>Math.max(74,cam.position.y+55)+o.geometry.boundingSphere.radius)continue
 if(!o.visible||!o.parent.visible||o.parent.parent?.visible===false){if(group.list&&last-group.used>3500)group.list=null;continue}
 group.used=last
+if(group.block){drawBlocks(group,M.multiplyMatrices(p,o.matrixWorld).elements,light,false);continue}
 let wide=!scene.fog.density&&cam.position.length()>290&&o.parent.type==="Scene"
 if(group.wide!==wide){group.wide=wide;if(wide||group.lite)group.list=null;group.lite=wide}
 if(group.version!==o.instanceColor?.version){group.list=null;group.version=o.instanceColor?.version}
@@ -583,6 +668,7 @@ for(let i=2;i<out.length;i++)tri(out[0],out[i-1],out[i],color)
 }
 }
 }}
+relief19?.draw(p.elements,w,h,tri,night)
 shade(cam,night)
 scene.traverse(o=>{if(o.userData.survey)mapped(o,night)})
 ctx.putImageData(img,0,0)
@@ -3059,6 +3145,156 @@ function northFacades18(){
 }
 northFacades18()
 
+// Chuo-dori infill. The building envelope is fitted to the empty parcel
+// north of IMY. Ten floors, wrap-around glass, paired fins and a recessed shop.
+function infill19(){
+ const W=6.67,D=4.28,H=10.07,dy=.96,ground=1.43
+ const [f]=edge([-38.53,-55.49,-37.94,-62.134],0)
+ const [x,z]=f.point(0,-D/2),a=-Math.atan2(-6.644,.59)
+ const carbon=0x212630,nickel=0xcac8c2,fin=0x313941,stone=0x958f89,brand=0xf9d922
+ function text19(F,u,y,d,w,h,t,fg,bg){
+  F.text(u,y,d,w,h,t,fg,bg).userData.survey=true
+ }
+ const back=frontage(x-D/2*Math.sin(a),z-D/2*Math.cos(a),a+pi)
+ const sides=[-1,1].map(s=>{let [X,Z]=f.point(s*W/2,-D/2);return frontage(X,Z,a+s*pi/2)})
+ f(0,H/2,-D/2,W-.29,H,D-.3,0x2f3f4c)
+ for(let n=0;n<=9;n++){
+  const y=ground+dy*n
+  f(0,y-.052,-D/2,W+.065,.104,D+.069,n===0?nickel:carbon)
+  if(n===9)continue
+  f(0,y+.014,-D/2,W-.035,.037,D-.038,0x8999a2)
+ }
+ function skin(F,w,N,face){
+  const bw=w/N
+  for(let j=0;j<N;j++){
+   let u=(j+.5)*bw-w/2
+   for(let n=0;n<9;n++){
+    let y=ground+n*dy,t=(n*7+j*2+face)%11
+    const col=[0x354859,0x436071,0x364f63,0x506978,0x455c70,0x334957][(n+(j>>1)+face)%6]
+    F(u,y+.432,-.066,bw-.012,.811,.093,col)
+    F(u,y+.698,-.009,bw-.016,.201,.031,t===1||t===2?0x9b9e97:0x637b8b)
+    if(t===5||t===8||t===0)F(u,y+.574,.008,bw*.68,.019,.023,t===8?litBar:0xb9c7c7)
+    F(u,y+.319,.004,bw,.028,.037,carbon)
+    F(u,y+.634,.004,bw,.026,.044,carbon)
+    if(n<3)F(u,y+.747,.012,bw*.82,.01,.022,0xa0adb2)
+   }
+   F(u-bw/2,5.723,.006,.032,8.599,.067,carbon)
+  }
+  for(let j=0;j<=N;j+=2){
+   let U=(j-N/2)*bw
+   F(U,5.75,.047,.077,8.665,.139,carbon)
+   F(U-.024,5.75,.124,.021,8.665,.031,0x6e7071)
+   if(j%4===0){
+    F(U+.101,5.755,.055,.047,8.643,.142,nickel)
+    for(let n=0;n<9;n++)F(U+.102,ground+.031+n*dy,.13,.052,.018,.017,fin)
+   }
+  }
+  F(0,H+.058,.018,w,.165,.085,fin)
+  F(0,H+.156,.018,w+.12,.037,.136,nickel)
+ }
+ skin(f,W,16,0);skin(sides[1],D,10,1);skin(sides[0],D,10,2)
+ back(0,H*.5,-.073,W,H,.145,0x898c8d)
+ for(let i=-4;i<=4;i++)back(i*.725,H/2,.021,.031,H,.057,0x747c80)
+ for(let n=0;n<9;n++){
+  const y=ground+dy*n
+  back.windows(.94,y+.438,.034,3.17,.518,6)
+  back(-1.61,y+.143,.12,1.43,.071,.294,steel)
+  for(let j=0;j<4;j++)back(-1.61,y+.244+j*.063,.239,1.37,.031,.039,0xb4baba)
+ }
+ for(let s of [-1,1]){
+  const F=sides[s<0?0:1]
+  F(0,.661,-.059,D,1.319,.088,0x756f6b)
+  F(-s*1.238,.571,.015,1.67,.936,.065,0x294357)
+  for(let i=0;i<=4;i++)F(-s*(.45+i*.388),.599,.073,.033,1.113,.071,fin)
+  for(let j=0;j<10;j++)F(s*.784,.2+j*.082,.023,1.81,.043,.046,0x585f61)
+  F(0,1.242,.022,D,.189,.149,nickel)
+ }
+ f(0,.716,-.162,W,1.408,.095,0x334758)
+ f(0,.056,.177,W,.06,.724,0xbcbab0)
+ for(let i=-8;i<9;i++)f(i*.401,.089,.18,.009,.007,.698,0x8c8a86)
+ f(0,1.225,.042,W+.074,.208,.328,nickel)
+ f(0,1.097,.101,W,.048,.173,brand)
+ f(0,1.058,.149,W-.13,.021,.049,litBar)
+ // Shop windows, cosmetics shelving, sliding doors and a separate office lobby
+ for(let j=0;j<13;j++){
+  let u=-3.041+j*.451
+  f(u-.218,.573,-.012,.03,1.023,.066,fin)
+  if([2,3,9,10].includes(j)){
+   f(u,.575,-.064,.415,.929,.043,0x294357)
+   f(u,.436,-.034,.421,.033,.034,brand)
+   f(u,.974,-.018,.409,.051,.058,carbon)
+   f(u,.542,-.008,.012,.189,.032,nickel)
+  }else if(j===0||j===7){
+   f(u,.592,-.023,.419,.997,.127,brand)
+   text19(f,u,.665,.048,.364,.293,'m','#171718','#ffdd12')
+  }else{
+   for(let n=0;n<4;n++){
+    f(u,.166+n*.18,-.017,.399,.031,.145,ash)
+    for(let j2=-2;j2<=2;j2++){
+     let col=[0xebece2,0x88a6a2,0xc2dce0,0xc98984,0xf0b355][(j+n*2+j2+7)%5]
+     f(u+.074*j2,.243+n*.18,-.031,.054,.103+.018*((j2+n+2)%3),.078,col)
+    }
+   }
+  }
+ }
+ f(-.455,1.23,.217,3.49,.253,.059,brand)
+ text19(f,-.455,1.23,.251,3.46,.228,'マツモトキヨシ','#222221','#ffda1c')
+ f(2.817,.642,.021,.993,1.24,.136,carbon)
+ f(2.816,.508,.108,.737,.869,.043,0x294357)
+ f(2.816,.516,.137,.023,.849,.03,0xb4baba)
+ text19(f,2.817,1.057,.101,.958,.128,'FTK  AKIHABARA','#fff','#232834')
+ for(let u of [-3.314,2.298,3.308])f(u,.643,.088,.089,1.157,.211,nickel)
+ // Service core, parapet caps, heat exchangers, conduit runs and inspection walkway.
+ f(-1.899,H+.54,-2.98,2.372,1.052,1.403,0x8d969a)
+ f(-1.899,H+1.094,-2.98,2.485,.083,1.518,0xb7bcb8)
+ f(-1.271,H+.341,-2.262,.472,.646,.064,steel)
+ for(let n=0;n<8;n++)f(-2.37,H+.312+n*.057,-2.243,.967,.036,.051,fin)
+ for(let j=0;j<4;j++)for(let n=0;n<2;n++){
+  let u=.067+.737*j,d=-3.265+.973*n
+  f(u,H+.246,d,.601,.43,.722,0xd7d9d4)
+  f(u,H+.466,d,.469,.025,.526,0x434d52)
+  for(let s=-3;s<=3;s++)f(u+.062*s,H+.488,d,.027,.029,.519,0xb4baba)
+  for(let s=0;s<4;s++)f(u,H+.138+s*.066,d+.365,.54,.027,.048,zinc)
+ }
+ for(let n=0;n<3;n++)f(.081,H+.113,-1.607+.084*n,5.59,.066,.058,0x9caaa9)
+ for(let j=0;j<12;j++)f(-2.65+j*.493,H+.155,-1.529,.053,.076,.299,steel)
+ for(let j=0;j<10;j++){
+  let [xx,zz]=f.point(-2.79+j*.64,.684+.196*Math.cos(j*2.6))
+  person(xx,.05,zz)
+ }
+ // Hardscape to the north and west, stopping at the neighbouring footprints.
+ f(0,.013,-2.31,W+.18,.058,5.359,0xa8a8a4)
+ for(let j=0;j<9;j++)f(W/2+.48,.052,-.381-j*.481,.031,.041,.246,trim)
+ for(let j=0;j<4;j++){
+  f(W/2+.15,.189,-j*1.148,.069,.331,.069,steel)
+  f(W/2+.15,.303,-j*1.148,.074,.051,.074,litBar)
+ }
+ // IMY photographed sign, top return and ground-floor tenant.
+ const [im,w]=edge(blocks[945][1],14)
+ im(0,9.885,.06,w-.093,3.97,.145,0x186297)
+ for(let j=0;j<8;j++)im((j-3.5)*.51,9.886,.141,.014,3.881,.018,0x1f729e)
+ for(let j=0;j<7;j++)im(0,8.191+j*.551,.144,w-.084,.014,.023,0x125586)
+ text19(im,0,10.574,.174,1.19,.857,'Sofmap','#fff','#125fa1')
+ text19(im,0,9.525,.174,w-.353,.667,'ソフマップ','#fff','#125fa1')
+ for(let j of [-1,1])im(j*(w/2-.062),6.082,.061,.045,11.818,.128,0xaaaeb4)
+ im(-.76,1.225,.135,2.144,.348,.257,0x60182a)
+ text19(im,-.76,1.221,.272,2.021,.287,'Gong cha','#fff','#81172a')
+ // Dark fins of the corner hall and canopy; keep both pavement openings clear.
+ const [hall,len]=edge(blocks[1099][1],14)
+ for(let j=0;j<12;j++)hall((j-5.5)*len/12,13.535,.024,.026,16.01,.082,0x424952)
+ hall(0,1.405,.172,len,.092,.571,0x233442)
+ text19(hall,0,1.529,.249,len-.18,.193,'BELLESALLE  AKIHABARA','#fff','#1d2a36')
+ for(let j=0;j<8;j++)hall((j-3.5)*.545,1.348,.383,.312,.025,.063,litBar)
+ const [don,dw]=edge(blocks[804][1],0)
+ don(0,5.423,.094,4.029,.453,.141,0x222025)
+ text19(don,0,5.423,.176,3.922,.403,'ドン・キホーテ','#ffda38','#212025')
+ // Retain the surveyed low slab of parcel 0234. Its mesh and listed height disagree.
+ const [slab,L]=edge(blocks[233][1],0)
+ for(let s of [-1,1])slab(s*(L/2-.042),.092,-.436,.067,.049,.851,0x888883)
+ for(let j=0;j<7;j++)slab((j-3)*.21,.073,-.423,.014,.011,.786,0x727671)
+}
+infill19()
+
 // Escalator at the east concourse with circulating steps and two balustrades.
 const steps=[]
 for(let s of [-1,1]){
@@ -3196,10 +3432,11 @@ for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
  if(mesh.instanceColor){
   let indices=[]
   arr.forEach((pair,j)=>{let c=pair[1].getHex();if(c===0x294357||c===0xfff4ad||c===0xfff8d0||c===0x97bfd1||c===0x233d50||c===0x294253)indices.push(j)})
-  if(indices.length)lighting.push({mesh,indices,arr})
+  if(indices.length)lighting.push({mesh,indices,tints:indices.map(i=>arr[i][1])})
  }
  mesh.userData.staticTown=parent===root;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
 }
+batches.clear()
 function update(time){
  traffic(time)
  for(let b of boards){
@@ -3229,8 +3466,8 @@ function update(time){
 }
 function illuminate(on){
   for(const m of radioLights)m.material.color.setScalar(on?1.14:.9)
-  for(let {mesh,indices,arr} of lighting){
-   for(let i of indices)mesh.setColorAt(i,on?new T.Color(4.8,3.3,1.32):arr[i][1])
+  for(let {mesh,indices,tints} of lighting){
+   for(let i=0;i<indices.length;i++)mesh.setColorAt(indices[i],on?new T.Color(4.8,3.3,1.32):tints[i])
    mesh.instanceColor.needsUpdate=true
   }
  }
@@ -3313,6 +3550,8 @@ function reflections(){
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,300),town=district()
 scene.add(town.root)
+const detailData19=await detailsReady19
+if(detailData19&&raw14)relief19=detailData19[0].cityRelief(T,scene,detailData19[1],!!renderer.cpu)
 const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
 if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
 // Index actual LOD1 footprints by grid cell. Include projecting shutters and signs.
@@ -3329,6 +3568,7 @@ function barrier(p,h,pad){
 for(let [l,r,d,e,h] of [[-18.93,-6.4,-2.81,2.83,5.37],[9.36,11.99,-3.9,3.95,4.26],[42.24,45.31,-2.62,2.62,3.95]]){
  barrier([[l,d],[r,d],[r,e],[l,e]].flatMap(([x,z])=>line(0,x,z).slice(0,2)),h,.27)
 }
+barrier([-38.53,-55.49,-37.94,-62.134,-42.20,-62.512,-42.79,-55.868],11.21,.28)
 blocks.forEach(([h,p],i)=>{if(i!==2&&i!==3)barrier(p,i===95?13.2:heights14.get(i)||h,.49)})
 for(let [l,z,r,k]of town.row.values())barrier([l,z,r,k,r,k+.8,l,z+.8],4,.89)
 function ceiling(x,z){
@@ -3436,7 +3676,16 @@ const stationViews=[
  ['高架下ホテル',6.37,1.02,-81.52,-3.85,.38,-1.72,66],
  ['秋葉原練塀公園',23.27,.32,-98.79,.54,3.14,8.34,58],
  ['練塀通り',27.41,1.46,-52.54,1.52,.35,8.42,61],
- ['中央通りの北へ',-33.46,1.42,-66.32,-.54,1.04,10.19,61]
+ ['中央通りの北へ',-33.46,1.42,-66.32,-.54,1.04,10.19,61],
+ ['FTK秋葉原',-38.33,4.35,-58.86,7.29,-2.71,-3.46,73],
+ ['中央通りの店先',-38.42,.88,-56.87,3.52,-.24,2.96,57],
+ ['IMYビル',-38.56,5.32,-52.51,7.22,-3.39,2.5,81],
+ ['ベルサールの角',-42.21,3.06,-39.75,6.75,-1.72,6.61,65],
+ ['中央通りの屋上',-40.11,10.54,-58.82,4.68,5.93,-4.21,57],
+ ['昭和通りのオフィス街',46.83,1.51,-11.12,5.97,-.54,4.19,61],
+ ['昭和通り口の南側',46.7,2.2,10.58,6.59,-.89,-3.05,64],
+ ['神田川北岸の街並み',-24.93,2.54,23.54,4.62,-1.21,-3.52,66],
+ ['万世橋へ向かう通り',-36.04,2.72,25.28,-5.93,-1.26,-3.75,68]
 ]
 const stationMenu=document.createElement('select')
 stationMenu.id='stationMenu';stationMenu.setAttribute('aria-label','駅の見学場所')
@@ -3445,7 +3694,7 @@ select.after(stationMenu);stationMenu.onchange=()=>view(0)
 function stationFov(){
  const i=stationMenu.selectedIndex,base=stationViews[i][7]
  if(camera.aspect>=.8)return base
- return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59,.72,.56,.55,.58,.51,.53,.52][i]/camera.aspect)))
+ return Math.min(102,Math.max(base,360/Math.PI*Math.atan([.495,.55,.52,.48,.55,.42,.39,.683,.61,.5,.45,.688,.52,.39,.583,.61,.46,.5,.54,.56,.57,.55,.54,.56,.47,.52,.48,.54,.59,.54,.46,.46,.47,.44,.49,.66,.53,.49,.63,.61,.59,.72,.56,.55,.58,.51,.53,.52,.55,.6,.51,.65,.53,.59,.62,.58,.53][i]/camera.aspect)))
 }
 const concourseMenu=document.createElement('select')
 concourseMenu.id='concourseMenu';concourseMenu.setAttribute('aria-label','改札の見学場所')
@@ -3477,7 +3726,7 @@ const browse=document.createElement('select')
 browse.id='browse14';browse.setAttribute('aria-label','街区の建物');browse.hidden=true
 select.after(browse)
 browse.add(new Option('建物を選ぶ　全 '+records14.length.toLocaleString('ja-JP')+' 件','-1'))
-const special={189:'ビックカメラ',265:'AOKI',269:'ソフマップ',207:'GiGO',289:'オノデン',115:'ラオックス',4:'エディオン',2:'歩行者デッキ',95:'ラジオ会館',216:'秋葉原ダイビル',252:'ヨドバシAkiba',1032:'秋葉原UDX',1506:'無壁舎（推定）',1521:'稲荷神社（推定）'}
+const special={945:'IMYビル',1099:'住友不動産秋葉原ビル',804:'ドン・キホーテ',189:'ビックカメラ',265:'AOKI',269:'ソフマップ',207:'GiGO',289:'オノデン',115:'ラオックス',4:'エディオン',2:'歩行者デッキ',95:'ラジオ会館',216:'秋葉原ダイビル',252:'ヨドバシAkiba',1032:'秋葉原UDX',1506:'無壁舎（推定）',1521:'稲荷神社（推定）'}
 const bounds14=k=>{
  if(boxes14.has(k))return boxes14.get(k)
  const [h,a]=blocks[k],x=a.filter((_,i)=>i%2===0),z=a.filter((_,i)=>i%2)
@@ -3495,7 +3744,63 @@ for(const [label,items]of [...areas14].sort((a,b)=>Number(b[0].startsWith('主')
  for(const [k,x,y,h]of items)group.append(new Option(String(k+1).padStart(4,'0')+'　'+(special[k]||label+'　高さ約'+Math.round(h/.235)+'m'),k))
  browse.append(group)
 }
-browse.onchange=()=>view(8)
+const detailFor19=k=>relief19?.catalog.get(k)||detailData19?.[0].landmarks19[k]
+let face19=0
+const buildingViews=document.createElement('div')
+buildingViews.id='views19';buildingViews.hidden=true
+buildingViews.setAttribute('role','group');buildingViews.setAttribute('aria-label','建物の見方')
+const buttons19=['全景','通りから','屋上','次の棟 ›','別の面'].map((label,i)=>{
+ const b=document.createElement('button');b.textContent=label;buildingViews.append(b)
+ b.onclick=()=>{
+  if(i===3){
+   const ordered=[...browse.options].filter(o=>detailFor19(+o.value))
+   const index=ordered.findIndex(o=>o.value===browse.value)
+   if(ordered.length)browse.value=ordered[(index+1)%ordered.length].value
+   face19=0
+  }else if(i===4){
+   face19=(face19+1)%detailFor19(+browse.value).walls.length
+   look19=1
+  }else look19=i
+  view(8)
+ }
+ return b
+})
+browse.after(buildingViews)
+let look19=0
+// Search for an unobstructed position along the street, outside the actual footprint.
+function fromStreet19(item,roofMode){
+ const [x,z,u,v,H]=item.walls[0],w=Math.hypot(u-x,v-z),nx=(z-v)/w,nz=(u-x)/w
+ if(!roofMode&&selected14===945&&face19===1)return [-38.56,4.42,-52.51,7.22,-2.79,2.5,76]
+ if(roofMode){
+  const [l,s,r,t,h]=bounds14(selected14)
+  const [X,Z,Y,R]=item.roof||[(l+r)/2,(s+t)/2,h,Math.max(1,w*.42)]
+  const d=Math.max(1.96,2.47*R)
+  return [X,Y+.11,Z,nx*d*.61,Math.max(d,1.27+h-Y),nz*d*.61,48]
+ }
+ let best=null,cost=Infinity,which=0
+ for(const [i,wall]of item.walls.entries()){
+  const [l,s,r,t,h,,,entrance]=wall,span=Math.hypot(r-l,t-s),a=(s-t)/span,b=(r-l)/span
+  const mid=.5+(entrance-.5)*.38,xx=l+(r-l)*mid,zz=s+(t-s)*mid
+  let ideal=clamp19(span*1.13,2.26,6.45)
+  for(let angle of [.19,-.25,0,.48,-.53,.78,-.86]){
+   const vx=a*Math.cos(angle)+b*Math.sin(angle),vz=b*Math.cos(angle)-a*Math.sin(angle)
+   let len=.58
+   while(len<ideal&&ceiling(xx+vx*len,zz+vz*len)<.83)len+=.094
+   len-=.1
+   if(len<.91)continue
+   let score=((i-face19+item.walls.length)%item.walls.length)*2.5+Math.abs(angle-.18)*.31+1.75*(1-len/ideal)+Math.max(0,.74-span)
+   if(score>=cost)continue
+   cost=score;which=i
+   let y=Math.min(h*.48,.57+len*.204)
+   best=[xx,y,zz,vx*len,Math.min(.86,Math.max(.458,.238*len))-y,vz*len,Math.min(84,59+Math.max(0,1-len/ideal)*29)]
+  }
+ }
+ if(best)face19=which
+ return best
+}
+function clamp19(x,l,h){return Math.min(h,Math.max(l,x))}
+
+browse.onchange=()=>{face19=+browse.value===945?1:0;look19=relief19?.catalog.has(+browse.value)?1:0;view(8)}
 const frontBtn=document.querySelector('#shopfront')
 let closeUp=true
 const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
@@ -3504,6 +3809,11 @@ function view(n){
  browse.hidden=n!==8||!records14.length
  if(n!==8)browse.value='-1'
  selected14=n===8?+browse.value:-1;stamp14=-1000
+ const item19=detailFor19(selected14)
+ buttons19[4].hidden=!(item19?.walls.length>1)
+ buildingViews.insertBefore(buttons19[4],buttons19[2])
+ buildingViews.hidden=!item19
+ buttons19.slice(0,3).forEach((b,i)=>b.setAttribute('aria-pressed',i===look19))
  frontBtn.hidden=n!==1
  frontBtn.textContent=closeUp?'ビル全景':'店先に寄る'
 
@@ -3543,13 +3853,25 @@ function view(n){
   }
   if(selected14===1521){dx=-.58;dy=1.14;dz=2.88;y=.96}
   note.textContent='ドラッグで回転 ・ ピンチで拡大'
+  if(item19&&look19){
+   const sight=fromStreet19(item19,look19===2)
+   if(sight){
+    ;[x,y,z,dx,dy,dz,camera.fov]=sight
+    camera.updateProjectionMatrix()
+    note.textContent=''
+   }else{
+    note.textContent='路地が狭いため全景で表示'
+    buttons19[1].setAttribute('aria-pressed',false)
+    buttons19[0].setAttribute('aria-pressed',true)
+   }
+  }else if(item19)note.textContent=''
  }
  target.set(x,y,z);r=Math.hypot(dx,dy,dz);el=Math.asin(dy/r);ax=Math.atan2(dx,dz)
  lights();btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?42:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
+btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?48:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -3564,7 +3886,7 @@ canvas.onpointermove=e=>{
  let dx=(e.x-last.x)*r/canvas.clientHeight,dy=(e.y-last.y)*r/canvas.clientHeight
  target.x=Math.max(-124,Math.min(124,target.x-dx*Math.cos(ax)-dy*Math.sin(ax)))
  target.z=Math.max(-124,Math.min(124,target.z+dx*Math.sin(ax)-dy*Math.cos(ax)))
- }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(mode===0?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+(e.y-last.y)*.006))}
+ }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+(e.y-last.y)*.006))}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
 function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===0)camera.fov=stationFov();if(mode===7)camera.fov=camera.aspect<.8?89:67;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
@@ -3668,12 +3990,13 @@ function updateCamera(){
  if(mode===9){
   camera.position.set(-37.6,4,-24);camera.lookAt(-36.1,1,-34.5);return
  }
- let R=r*(camera.aspect<.8?(mode===1?1.04:mode===0?1.04:1.4):1)
+ let R=r*(camera.aspect<.8?(mode===1?1.04:mode===0||mode===8&&selected14>=0&&look19===1?1.04:1.4):1)
  scene.fog.near=Math.max(42,R*.72);scene.fog.far=Math.max(130,R*1.9)
  camera.position.setFromSphericalCoords(R,piHalf-el,ax).add(target);camera.lookAt(target)
 }
 
 function frame(now){
+ if(document.hidden){last=now;requestAnimationFrame(frame);return}
  if(!ring.hidden){
  if(going){progress+=Math.min(.3,(now-last)/1000)/2.8;if(progress>=1){step=(step+way+30)%30;progress-=1}showLoop()}
  last=now;requestAnimationFrame(frame);return
@@ -3688,7 +4011,7 @@ function frame(now){
  requestAnimationFrame(frame);return
  }
  town.update(time)
- updateCamera();protect();refresh14(now)
+ updateCamera();protect();refresh14(now);relief19?.update(camera,selected14,night)
  if(mode===4||mode===5||mode===6){
   let t=routes[focus],stop=elapsed(time,t[4])
   note.textContent=(mode===6?'② 山手線　上野方面':select.selectedOptions[0].textContent)+'　'+(focus>=6?'通過':Math.abs(stop)<3?opening(time,t[4])>.1?'ドア開':'停車':stop<0?'まもなく到着':'出発')
