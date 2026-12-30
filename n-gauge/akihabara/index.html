@@ -15,16 +15,16 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-119 -119 238 238" role="img" aria-label="秋葉原周辺の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 19</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 20</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
-<nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>自由</button><button>交差点</button></nav><style>
+<nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>さんぽ</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
 nav button{font-size:13px;padding:9px 12px}
 footer{bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px))}
 body.map #browse14,body.ring #browse14,body.map #concourseMenu,body.ring #concourseMenu,body.map #stationMenu, body.ring #stationMenu{display:none}
 #browse14,#concourseMenu,#stationMenu,#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
 #note{position:fixed;top:max(145px,calc(env(safe-area-inset-top) + 138px));left:50%;transform:translateX(-50%);background:#122837ee;color:white;border-radius:9px;white-space:nowrap;font-size:12px;padding:7px 12px}
-#note:empty{display:none}
+#note{max-width:96vw;white-space:normal;text-align:center;width:max-content;pointer-events:none}#note:empty{display:none}
 body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #platforms,body.map #note{display:none}
 @media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#browse14,#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
 @media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu,#openloop{top:70px}details{bottom:56px}}
@@ -72,13 +72,14 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
-<p><b>第19版　街区の外装と中央通り</b><br>「自由」で建物を選ぶと全景、通りからの眺め、屋上を切り替えられます。「別の面」はカメラを置けるほかの壁面を探します。今回の2,488件はPLATEAUの三角形と壁面画像から7,778面の壁の両端・色・窓の輪郭候補・反復模様を抽出し、前面の空きと道路の方向に合わせて立体部品を自動配置しました。うち30件は画像を見て窓割りなどを個別調整。出入口や設備は推定です。建物0234は高さ資料と立体形状が合わないため、元の低い面を維持しました。</p>
+<p><b>第20版　さんぽ</b><br>今見ている場所から始まります。1本指で移動。2本指でひねると回転、広げると拡大、つまむと縮小。2本指を一緒に上下させると見下ろす角度が変わります。パソコンでは左ドラッグで移動、右ドラッグで回転・傾き、ホイールで拡大縮小。建物を選んだ後は「さんぽ」を押すとその付近から移動できます。移動中にもう一度押すとその場所で北を上に戻します。</p>
+<p><b>第19版　街区の外装と中央通り</b><br>「さんぽ」で建物を選ぶと全景、通りからの眺め、屋上を切り替えられます。「別の面」はカメラを置けるほかの壁面を探します。今回の2,488件はPLATEAUの三角形と壁面画像から7,778面の壁の両端・色・窓の輪郭候補・反復模様を抽出し、前面の空きと道路の方向に合わせて立体部品を自動配置しました。うち30件は画像を見て窓割りなどを個別調整。出入口や設備は推定です。建物0234は高さ資料と立体形状が合わないため、元の低い面を維持しました。</p>
 <p>中央通りの空白区画には<a href="https://www.office-navi.jp/building/02054901/">FTK秋葉原</a>と<a href="https://www.gdm.or.jp/crew/2024/1108/562262">1階の店舗</a>を追加。敷地境界や高さ、裏面、設備は推定です。ほかに<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop262.jsp">IMYビル</a>、<a href="https://www.bellesalle.co.jp/shisetsu/tokyo/bs_akihabara/">ベルサール秋葉原</a>などを調整。地図と外装の撮影・調査時期は異なります。</p>
 <p><b>第18版　御徒町方面の高架下</b><br><a href="https://www.jrtk.jp/chabara/">ちゃばら</a>、<a href="https://www.jrtk.jp/seekbase/">SEEKBASE</a>とホテル、<a href="https://filmcommission.city.taito.lg.jp/location/akihabara-neribei-park/">秋葉原練塀公園</a>を追加。高架の柱と街路に合わせた推定配置で、外壁・棟の間隔・商品・公園の形状は模型用です。周辺25棟は既存の立体形状に入口や窓枠を追加。階数・窓割りは未実測です。</p>
 <p><b>第17版　駅の東西と中央通り</b><br>東側交通広場の<a href="https://www.489.fm/ridedetail-106.html">屋根付きバス停</a>、西側交通広場の<a href="https://www.navitime.co.jp/poi?spot=01315-00010303">シェアサイクル</a>を参考に制作。乗り場の配置、車種、待機列、植栽は推定です。中央通り13棟と駅周辺4棟に外装を追加。窓割りや店先の細部は模型用に調整しています。</p>
 <p><b>第16版　中央通りの店舗</b><br>PLATEAUの壁面と建物形状に合わせて7棟を加筆。看板の寸法、店頭商品、入口の位置は推定で、広告は模型用の創作です。参考　<a href="https://www.onoden.co.jp/view/company">オノデン</a>・<a href="https://www.biccamera.com/bc/i/shop/shoplist/shop121.jsp">ビックカメラ</a>・<a href="https://www.gigo.co.jp/shops/akihabara3">GiGO</a>・<a href="https://www.sofmap.com/tenpo/?id=shops&sid=akiba_ams">ソフマップ</a></p>
 <p><b>第15版　道路と歩道</b><br>国土地理院の道路中心線と幅員区分をもとに交差部を接続。歩道の舗装、縁石、排水設備、路面標示、街灯、横断歩道は模型用に配置した推定表現です。</p>
-<p><b>第14版　秋葉原の街区</b><br>「自由」で建物を選ぶと、その棟を中心に回転できます。番号は元の区画番号で、同一の建物はまとめています。高さは屋上設備を含むモデルの概算です。</p>
+<p><b>第14版　秋葉原の街区</b><br>「さんぽ」で建物を選ぶと、その棟を中心に回転できます。番号は元の区画番号で、同一の建物はまとめています。高さは屋上設備を含むモデルの概算です。</p>
 <p>出典　国土交通省 Project PLATEAU 2025年 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">千代田区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13102-chuo-ku-2025">中央区</a>・<a href="https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2025">台東区</a>。建築物3Dタイルを加工し区画と照合。<a href="./survey/sources.json">区画と建物IDの対応表</a>。2,551件のうち歩行者デッキは既存の開放構造を使用。外壁画像のない2件は推定。稲荷神社は<a href="https://visit-chiyoda.tokyo/app/spot/detail/263">千代田区観光協会の写真</a>を参考に造形。店舗の内装と一部の看板は創作です。建物の画像には撮影当時の広告や遮蔽物が含まれます。</p>
 <p><b>第13版　駅前の外壁</b><br>国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025">PLATEAU 千代田区 2025</a> の建築物LOD2を加工。UDX・ダイビル・ヨドバシの本体、側面、屋上に使用。窓枠、掲示物、入口と照明の寸法は写真から推定。アトレは既存の模型に外装を追加。広告とテナントは撮影当時のものを含みます。</p>
 <p>写真を切り出し、遠近とサイズを補正。ヨドバシの看板・広告は正和 <a href="https://commons.wikimedia.org/wiki/File:Yodobashi-Akiba_2015.JPG">Yodobashi-Akiba 2015</a>。加工画像も <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。UDXの表示は Steve Nagata <a href="https://commons.wikimedia.org/wiki/File:AKIBA_BRIDGE_%26_UDX_Building.jpg">AKIBA BRIDGE &amp; UDX Building</a>（<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>）。駅名と壁面は Matthide127 <a href="https://commons.wikimedia.org/wiki/File:20240118_Akihabara_Station_Electric_Town.jpg">20240118 Akihabara Station Electric Town</a>（<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>）。北口の形状参考　<a href="https://commons.wikimedia.org/wiki/File:JR_Akihabara_Station_Electric_Town_entrance_in_August_2025.jpg">2025年8月の外観</a>。</p>
@@ -3589,6 +3590,12 @@ function ceiling(x,z){
 let safePose=null
 function protect(){
  const P=camera.position
+ if(walking20()){
+  // Keep gestures continuous across roofs without entering the building.
+  let y=Math.max(1.6,ceiling(P.x,P.z)+.2)
+  if(P.y<y){P.y=y;camera.lookAt(target)}
+  return
+ }
  if(mode===4){
   const req=ceiling(P.x,P.z)
   if(P.y<req){P.y=req+.8;camera.lookAt(target)}
@@ -3805,6 +3812,7 @@ const frontBtn=document.querySelector('#shopfront')
 let closeUp=true
 const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
 function view(n){
+ const resume20=n===8&&mode===8&&selected14<0
  safePose=null
  browse.hidden=n!==8||!records14.length
  if(n!==8)browse.value='-1'
@@ -3817,7 +3825,7 @@ function view(n){
  frontBtn.hidden=n!==1
  frontBtn.textContent=closeUp?'ビル全景':'店先に寄る'
 
- tour.hidden=n!==1;select.hidden=n===1||n===0||n===7;stationMenu.hidden=n!==0;concourseMenu.hidden=n!==7
+ tour.hidden=n!==1;select.hidden=n===8||n===1||n===0||n===7;stationMenu.hidden=n!==0;concourseMenu.hidden=n!==7
 
  mode=n
  lensBtn.hidden=mode===1&&closeUp||[3,5,7,8].includes(mode)
@@ -3866,29 +3874,99 @@ function view(n){
    }
   }else if(item19)note.textContent=''
  }
- target.set(x,y,z);r=Math.hypot(dx,dy,dz);el=Math.asin(dy/r);ax=Math.atan2(dx,dz)
+ if(walking20()){
+  if(resume20){ax=0;el=.62;r=26}
+  else beginWalk20()
+  camera.fov=40;camera.updateProjectionMatrix()
+  note.textContent=matchMedia('(pointer: coarse)').matches?'1本指で移動　2本指で回転・拡大縮小・上下で傾き':'左ドラッグで移動　右で回転・傾き　ホイールで拡大縮小'
+ }else{
+  target.set(x,y,z);r=Math.hypot(dx,dy,dz);el=Math.asin(dy/r);ax=Math.atan2(dx,dz)
+ }
  lights();btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
 }
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
-btns.forEach((b,i)=>b.onclick=()=>{if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?48:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
+btns.forEach((b,i)=>b.onclick=()=>{if(i===8)browse.value='-1';if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?48:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
 document.querySelector('#run').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
 document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
-const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-function zoom(k){r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):mode===0||selected14>=0?1.8:5,r*k))}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
-canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
-canvas.onpointermove=e=>{
- let last=pts.get(e.pointerId);if(!last)return
- let d=pts.size===2?dist():0;pts.set(e.pointerId,e)
- if(d)zoom(d/Math.max(1,dist()))
- else if(mode===8&&selected14<0){
- let dx=(e.x-last.x)*r/canvas.clientHeight,dy=(e.y-last.y)*r/canvas.clientHeight
- target.x=Math.max(-124,Math.min(124,target.x-dx*Math.cos(ax)-dy*Math.sin(ax)))
- target.z=Math.max(-124,Math.min(124,target.z+dx*Math.sin(ax)-dy*Math.cos(ax)))
- }else{ax-=(e.x-last.x)*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+(e.y-last.y)*.006))}
+// Match n-gauge/town.js FREE gestures. Sample both contacts against the
+// same displayed plane, even when several events arrive between frames.
+const pts=new Map(),walkRay20=new T.Raycaster(),plane20=new T.Plane(new T.Vector3(0,1,0),0)
+function walking20(){return mode===8&&selected14<0}
+const limit20=n=>Math.max(-124,Math.min(124,n))
+function beginWalk20(){
+ const p=camera.position,f=camera.getWorldDirection(new T.Vector3())
+ const k=p.y>2?Math.min(60,(p.y-1)/Math.max(.2,-f.y)):8
+ // For close shop views, the ground intersection can be behind the shop.
+ // Anchor the orbit on the pavement in front of the first facade instead.
+ let reach=k
+ for(let i=.35;i<k;i+=.22){
+  if(ceiling(p.x+f.x*i,p.z+f.z*i)>Math.max(.75,p.y+f.y*i)){
+   reach=Math.max(.35,i-.38);break
+  }
+ }
+ target.set(limit20(p.x+f.x*reach),.6,limit20(p.z+f.z*reach))
+ ax=Math.atan2(-f.x,-f.z);el=.62;r=clamp19(k,14,60)
+ for(let d=.75;d<r;d+=.2){
+  const t=d*Math.cos(el)
+  if(ceiling(target.x+Math.sin(ax)*t,target.z+Math.cos(ax)*t)>target.y+d*Math.sin(el)){
+   r=Math.max(5,d-.55);break
+  }
+ }
 }
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
+function zoom(k){
+ if(walking20()){r=clamp19(r*k,5,160);return}
+ r=Math.min(177,Math.max(mode===1?(closeUp?.94:1.15):mode===0||selected14>=0?1.8:5,r*k))
+}
+function pair20(){
+ const [p,q]=pts.values()
+ return {p,q,d:Math.hypot(q.x-p.x,q.y-p.y),a:Math.atan2(q.y-p.y,q.x-p.x),y:(p.y+q.y)/2}
+}
+function turn20(old,next){
+ const rect=canvas.getBoundingClientRect()
+ plane20.constant=-target.y
+ camera.updateMatrixWorld()
+ function ground(p){
+  walkRay20.setFromCamera({x:2*(p.x-rect.left)/rect.width-1,y:1-2*(p.y-rect.top)/rect.height},camera)
+  const a=walkRay20.ray.intersectPlane(plane20,new T.Vector3())
+  return a&&a.distanceTo(camera.position)<=600?a:null
+ }
+ const [a,b,c,d]=[old.p,old.q,next.p,next.q].map(ground)
+ const delta=a&&b&&c&&d?Math.atan2(d.z-c.z,d.x-c.x)-Math.atan2(b.z-a.z,b.x-a.x):old.a-next.a
+ return Math.atan2(Math.sin(delta),Math.cos(delta))
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
+window.addEventListener('blur',()=>pts.clear())
+canvas.oncontextmenu=e=>{if(walking20())e.preventDefault()}
+canvas.onpointermove=e=>{
+ const last=pts.get(e.pointerId);if(!last)return
+ const old=pts.size===2?pair20():null
+ pts.set(e.pointerId,e)
+ if(pts.size>2)return
+ const dx=e.x-last.x,dy=e.y-last.y
+ if(old){
+  const next=pair20()
+  if(walking20()){
+   if(old.d>0&&next.d>0){
+    zoom(old.d/Math.max(20,next.d))
+    ax+=turn20(old,next)
+   }
+   el=clamp19(el+(next.y-old.y)*.006,.12,1.45)
+  }else if(old.d)zoom(old.d/Math.max(1,next.d))
+ }else if(walking20()){
+  if(e.pointerType==='mouse'&&(e.buttons&2||e.shiftKey)){
+   ax-=dx*.008;el=clamp19(el+dy*.006,.12,1.45)
+  }else{
+   const k=r/Math.max(200,canvas.clientHeight)*1.6,c=Math.cos(ax),s=Math.sin(ax)
+   target.x=limit20(target.x-(dx*c+dy*s)*k)
+   target.z=limit20(target.z-(-dx*s+dy*c)*k)
+  }
+ }else{ax-=dx*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+dy*.006))}
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*(walking20()?.0012:.001)))}
 function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===0)camera.fov=stationFov();if(mode===7)camera.fov=camera.aspect<.8?89:67;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
 window.onresize=resize;display()
 const ring=document.querySelector('#ring'),svg=ring.querySelector('svg'),out=ring.querySelector('output')
@@ -3990,7 +4068,7 @@ function updateCamera(){
  if(mode===9){
   camera.position.set(-37.6,4,-24);camera.lookAt(-36.1,1,-34.5);return
  }
- let R=r*(camera.aspect<.8?(mode===1?1.04:mode===0||mode===8&&selected14>=0&&look19===1?1.04:1.4):1)
+ let R=r*(!walking20()&&camera.aspect<.8?(mode===1?1.04:mode===0||mode===8&&selected14>=0&&look19===1?1.04:1.4):1)
  scene.fog.near=Math.max(42,R*.72);scene.fog.far=Math.max(130,R*1.9)
  camera.position.setFromSphericalCoords(R,piHalf-el,ax).add(target);camera.lookAt(target)
 }
