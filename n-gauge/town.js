@@ -583,7 +583,7 @@ for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,
 // Decks follow the grade. Leave the road opening free of piers.
 const PIERS=[]
 for(let id of [0,3,12]){
-setup(id)
+setup(id);var lastM=0
 const count=Math.ceil(L/(id===12?.39:.29)),step=L/count
 for(let i=0;i<count;i++){
 let s=i*step,p=track(s),a=yaw(s),n=new V(Math.sin(a),0,Math.cos(a)),h=p.y-.26,gr=pitch(s)
@@ -623,7 +623,9 @@ B(p.x,h-.19,p.z,step+.054,.42,1.77,0x91918c,a,gr)
 if(!fork)for(let k of [-.83,.83]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.11,q.z,step+.046,.26,.093,0xb2b3ac,a,gr)}
 if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){let b0=block;block={parts:[],pier:1};PIERS.push([p.x+.73*n.x,p.z+.73*n.z,a,block,h,step*12]);B(p.x+.73*n.x,(h-.44)/2-.45,p.z+.73*n.z,.62,Math.max(.15,h+.48),.85,0x918d81,a);B(p.x+.73*n.x,h-.52,p.z+.73*n.z,.7,.29,2.98,0x98958a,a);block=b0}
 }
-if(!fork&&i%25===0&&!cross&&!under&&!city&&!tunnel){let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
+// 架線柱：ふだんは等間隔。分かれ道などで抜けて 11 より離れたら、そこにも立てる（線が宙に浮かないように）
+if(i===0||tunnel)lastM=s
+if((!fork&&i%25===0||s-lastM>11&&i%3===0)&&!cross&&!under&&!city&&!tunnel){lastM=s;let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
 beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
 }
 }
@@ -778,11 +780,14 @@ const TLM=new T.MeshBasicMaterial({color:0xff3b23})
 let cars=[]
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);cars.push(g);scene.add(g)
+// 台車は車体と別にして、カーブでは線路の向きに回す
+const bog=[0,1].map(()=>{let q=new T.Group();q.scale.set(CAR_L,CAR_H,CAR_W);scene.add(q);return q});g.userData.bog=bog
+const bb=(X,x,y,z,w,h,d,c,rx=0,geo=box)=>B(x-X,y,z,w,h,d,c,0,0,rx,geo,bog[X<0?0:1])
 const b=(x,y,z,w,h,d,c,rx=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,rx,geo,g)
 b(0,.45,0,4.96,.14,.67,0x384049);b(0,.93,0,4.88,.86,.79,0xd3d8d6);b(0,1.39,0,4.85,.1,.74,0xb3bdc2);b(0,1.455,0,4.8,.055,.59,0xc2c9c9)
 for(let j of [-1,1]){
-b(1.67*j,.23,0,.91,.21,.6,0x262d31)
-for(let X of [-.26,.26])b(1.67*j+X,.14,0,.27,.68,.27,0x303233,pi/2,disk)
+bb(1.67*j,1.67*j,.23,0,.91,.21,.6,0x262d31)
+for(let X of [-.26,.26])bb(1.67*j,1.67*j+X,.14,0,.27,.68,.27,0x303233,pi/2,disk)
 b(.58*j,.29,0,.97,.28,.56,0x434c4f)
 b(.71*j,1.56,0,.98,.16,.55,0xa2a9aa)
 for(let t=-5;t<=5;t++)b(.71*j+t*.072,1.65,0,.037,.013,.42,0x626c70)
@@ -801,10 +806,10 @@ for(let h of [.56,.59,.62,.65,1.26])b(0,h,j*.405,4.84,.012,.014,0x929da2)
 b(0,1.368,j*.381,4.8,.061,.055,0x90999c,j*.56)
 b(0,.49,j*.382,4.85,.042,.055,0x939fa4)
 for(let X of [-1.67,1.67]){
-b(X,.22,j*.35,.83,.085,.065,0x42484d)
+bb(X,X,.22,j*.35,.83,.085,.065,0x42484d)
 for(let d of [-.26,.26]){
-b(X+d,.148,j*.37,.117,.04,.117,0x6f7778,pi/2,disk)
-for(let t=0;t<4;t++)b(X+d,.265+t*.033,j*.355,.125,.015,.083,0x788089)
+bb(X,X+d,.148,j*.37,.117,.04,.117,0x6f7778,pi/2,disk)
+for(let t=0;t<4;t++)bb(X,X+d,.265+t*.033,j*.355,.125,.015,.083,0x788089)
 }}
 for(let X of [-1.22,0,1.22]){
 b(X,.91,j*.425,.69,.025,.015,0x8a9699)
@@ -819,7 +824,7 @@ b(1.22,1.313,j*.415,.43,.103,.017,0x132529)
 for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)
 }
 for(let end of [-1,1])b(end*2.495,.38,0,.12,.12,.2,0x292d2e)
-if(i>0&&i<11){if(i%3===1)for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.39,1.78,j),.026,0x333b40,g);beam(new V(-1.39,1.78,j),new V(-1.86,2.05,j),.025,0x343a3d,g)}b(-1.86,2.05,0,.055,.035,.91,0x30393b)}
+if(i>0&&i<11){if(i%3===1)for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
 else{let f=i===0?1:-1;b(2.451*f,.99,0,.048,.8,.784,0x182e38);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,stripe);b(2.477*f,.515,0,.073,.152,.715,0xb9c1c0)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
 g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set(2.514*f+(k==='tail'?.004*f:0),.833,j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
@@ -2163,7 +2168,7 @@ for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*
 for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
 // 屋根：クーラー、パンタグラフ（2両目と5両目）
 for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
-if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1]){B(.4+a*.18,1.72,0,.04,.42,.04,0x30363a,0,0,a*.7,box,car);B(.4-a*.18,1.92,0,.04,.42,.04,0x30363a,0,0,-a*.7,box,car)}part(.4,2.1,0,.08,.03,.62,0x30363a)}
+if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1])for(let zz of [-.16,.16]){B(.4+a*.19,1.85,zz,.04,.7,.04,0x30363a,0,-a*.55,0,box,car);B(.4+a*.19,2.62,zz,.04,1.02,.04,0x30363a,0,a*.34,0,box,car)}part(.4,3.12,0,.08,.03,.62,0x30363a)}
 // 連結部（ほろ）と運転台
 for(let k of [-1,1]){
 if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
@@ -2957,9 +2962,10 @@ let here=locs.find(([s0])=>Math.abs(signed(mid-s0))<7.8)
 let next=locs.map(([s0,name])=>[wrap((s0-mid)*dir),name]).sort((a,b)=>a[0]-b[0])[0]
 el('mode').textContent=warn&&Math.abs(delta)<half+22?'踏切警報・'+(g.f>=1?'遮断中':'下降中'):here?here[1]:'次は '+next[1]
 stripe.color.set(col)
-cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(!car.visible)return
+cars.forEach((car,i)=>{car.visible=i<n-1||i===11;if(car.userData.bog)for(let o of car.userData.bog)o.visible=car.visible;if(!car.visible)return
 let L2=car.userData.lamps;if(L2){let front=i===0?dir>0:dir<0;for(let m of L2.head)m.visible=front;for(let m of L2.tail)m.visible=!front}
-let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')})
+let u=mid+(n-1)*SP/2-(i===11?n-1:i)*SP,b1=track(u-1.67*CAR_L),b2=track(u+1.67*CAR_L);car.position.lerpVectors(b1,b2,.5);car.rotation.set(0,-Math.atan2(b2.z-b1.z,b2.x-b1.x),pitch(u),'YXZ')
+let BG=car.userData.bog;if(BG)[[b1,u-1.67*CAR_L],[b2,u+1.67*CAR_L]].forEach(([q,v],k)=>{let o=BG[k],e=track(v+.25),f=track(v-.25);o.visible=true;o.position.copy(q);o.rotation.set(0,-Math.atan2(e.z-f.z,e.x-f.x),pitch(v),'YXZ')})})
 if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
 if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(mk===1?!(active&4):mk===2?!(active&8):!mk||!!(mk&active))
 let target=track(mid+dir*(zoom?half-5:5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
