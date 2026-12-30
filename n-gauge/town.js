@@ -919,8 +919,8 @@ const SH={yc:.93,H:.51,W:.40,n:4.6,xs:.95,Ln:2.55,NV:110,BL:0x1d4f9c,WH:0xf4f5f2
 function shinRing(P,C,x,yc,H,W,n,bump,col,u){const c=new T.Color()
 for(let side of [1,-1])for(let k=side>0?0:1;k<=(side>0?SH.NV:SH.NV-1);k++){let v=side>0?k/SH.NV:1-k/SH.NV,t=(1-Math.cos(pi*v))/2,q=Math.abs(2*t-1),g=Math.pow(Math.max(0,1-Math.pow(q,n)),1/n),y=yc+H*(2*t-1),z=side*W*g*(1-.1*Math.max(0,(yc-y)/(H||1)))
 y+=bump*Math.pow(Math.max(0,2*t-1),2)*Math.pow(Math.max(0,1-(z/(W||1))**2),2);P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
-function shinNose(u){let f=Math.pow(Math.max(0,1-Math.pow(u,10)),.45),top=.60+.84*Math.pow(Math.max(0,1-Math.pow(u,1.4)),1.8),bot=.42+.16*Math.pow(u,2.5)
-return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2*f,W:SH.W*(1-.32*Math.pow(u,1.8))*f,n:SH.n+1.6*u,bump:.08*Math.exp(-(((u-.2)/.1)**2))}}
+function shinNose(u){let f=Math.pow(Math.max(0,1-Math.pow(u,10)),.45),top=.64+.80*Math.pow(Math.max(0,1-Math.pow(u,1.9)),1.05),bot=.42+.13*Math.pow(u,2)
+return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2*f,W:SH.W*(1-.32*Math.pow(u,1.8))*f,n:SH.n-2*u,bump:.08*Math.exp(-(((u-.2)/.1)**2))}}
 // 青い帯は、断面の高さに対する位置で決める（鼻が低くなると、帯もいっしょに下がって横を走る）
 const SHR=[(.905-.93)/.51,(.8-.93)/.51]
 function shinCol(x,y,z,u,W,yc,H){let r=(y-yc)/(H||1),fade=u<0||u<.78
