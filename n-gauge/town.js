@@ -799,7 +799,7 @@ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttr
 // 前面は床の上（.45）から屋根のいちばん上（1.48）まで。屋根のところは屋根と同じに幅をせまく
 // 横の赤い線：下は前、上へいくほど後ろへななめに上がり、屋根ぞいで横向きになる
 // 運転席の横は白。その後ろに、下が前で上へいくほど後ろへななめに上がる赤い線
-const ARC0=2.42,ARCD=.86,CABX=ARC0-ARCD,arcX=v=>ARC0-.33*(1-Math.pow(1-v,5))-.53*(.4*v+.6*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
+const ARC0=2.42,ARCD=.86,CABX=ARC0-ARCD,ARCY=.565,arcX=v=>ARC0+.01-.87*(.55*v+.45*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
 // 顔は上ほど後ろへ傾いた斜面。顎とスカートも同じ面のまま下へ続き、下のふちで丸く後ろへまわる
 const capLean=y=>.1*Math.max(0,(1.42-y)/.81)
 const capX=(L,y,z)=>{let g=Math.pow(Math.max(0,1-Math.pow(Math.abs(z/capW(y)),2.6)),.38);return L*g*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*(y-CAPY0)/CAPH-1),3)),.33)+capLean(y)*Math.pow(g,3)-capDent(y,z)}
@@ -890,12 +890,15 @@ K.cm=K.cm||new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:
 b(2.395*f,.33,0,.07,.13,.79,0xee5a58);b((2.43+capX(K.capL,.39,0)-.03)*f,.4,0,.06,.05,.09,0x2b3034);b((2.43+capX(K.capL,.39,0)-.06)*f,.4,0,.06,.09,.04,0x22262a)
 // 運転席の横：上は白、下へいくほど赤のグラデーション。その後ろに、下から弧をえがいて屋根ぞいの赤い線へつながる線
 if(!K.sg){const NX=24,NY=40,P=[],C=[],I=[],c=new T.Color(),W=new T.Color(0xf3f3ef),R=new T.Color(0xee5a58)
-for(let a=0;a<=NY;a++)for(let k=0;k<=NX;k++){let v=a/NY,y=.47+.89*v,sv=Math.min(1,Math.max(0,(y-.5)/.81)),xa=arcX(sv),x=xa+(2.432-xa)*k/NX,xn=k/NX,r=0;c.copy(W).lerp(R,r*r*(3-2*r));P.push(x,y,0);C.push(c.r,c.g,c.b)}
+for(let a=0;a<=NY;a++)for(let k=0;k<=NX;k++){let v=a/NY,y=.47+.89*v,sv=Math.min(1,Math.max(0,(y-ARCY)/(1.31-ARCY))),xa=arcX(sv),x=xa+(2.432-xa)*k/NX,xn=k/NX,r=0;c.copy(W).lerp(R,r*r*(3-2*r));P.push(x,y,0);C.push(c.r,c.g,c.b)}
 for(let a=0;a<NY;a++)for(let k=0;k<NX;k++){let i=a*(NX+1)+k;I.push(i,i+1,i+NX+1,i+1,i+NX+2,i+NX+1)}
 K.sg=new T.BufferGeometry();K.sg.setAttribute('position',new T.Float32BufferAttribute(P,3));K.sg.setAttribute('color',new T.Float32BufferAttribute(C,3));K.sg.setIndex(I);K.sg.computeVertexNormals()
 K.sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.1,side:T.DoubleSide})}
 for(let jj of [-1,1]){let sp=new T.Mesh(K.sg,K.sm);sp.position.z=jj*.4005;if(f<0){sp.scale.x=-1}g.add(sp)
-let prv=null;for(let t=0;t<=1.0001;t+=1/48){let y=.5+.81*Math.sin(t*pi/2),x=arcX((y-.5)/.81);if(prv){let dx=x-prv[0],dy=y-prv[1];B((x+prv[0])/2*f,(y+prv[1])/2,jj*.402,Math.hypot(dx,dy)+.012,.06,.014,0xee5a58,0,Math.atan2(dy,dx*f),0,box,g)}prv=[x,y]}
+if(!K.lg){const P=[],I=[],N=60,hw=.032;let pts=[];for(let k=0;k<=N;k++){let t=k/N,y=ARCY+(1.31-ARCY)*Math.sin(t*pi/2);pts.push([arcX((y-ARCY)/(1.31-ARCY)),y])}
+pts.unshift([2.44,ARCY]);for(let k=0;k<pts.length;k++){let p0=pts[Math.max(0,k-1)],p1=pts[Math.min(pts.length-1,k+1)],dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;P.push(pts[k][0]+nx*hw,pts[k][1]+ny*hw,0,pts[k][0]-nx*hw,pts[k][1]-ny*hw,0);if(k)I.push(2*k-2,2*k-1,2*k,2*k-1,2*k+1,2*k)}
+K.lg=new T.BufferGeometry();K.lg.setAttribute('position',new T.Float32BufferAttribute(P,3));K.lg.setIndex(I);K.lg.computeVertexNormals();K.lm=new T.MeshStandardMaterial({color:0xee5a58,roughness:.4,side:T.DoubleSide})}
+{let ln=new T.Mesh(K.lg,K.lm);ln.position.z=jj*.403;if(f<0)ln.scale.x=-1;g.add(ln)}
 }}}
 }
 return set}
