@@ -866,7 +866,7 @@ b(2.496*f,.432,j*.23,.05,.095,.255,0x939da3)
 b(2.501*f,1.3,0,.02,.135,.6,0x0d171b)
 sign(K.sign||'各 駅 停 車',(K.capL?2.43+capX(K.capL,1.25,0)+.004:2.516)*f,K.capL?1.25:1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
 // 東横線の新しい顔：白い枠に大きな黒いガラス、下のふちに銀の「笑った口」、その下は赤。先頭の側面も赤のグラデーション
-if(K.smile){K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.665+.05*(z/.3)**2,az=Math.abs(z);if(y<.615)return 0xee5a58;if(az<.33&&Math.abs(y-sm)<.016)return 0xe8ecee;if(az<.355&&y>sm+.016&&y<1.315)return 0x101417;return 0xf1f1ec})
+if(K.smile){K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.665+.05*(z/.3)**2,az=Math.abs(z);if(y<.615)return 0xee5a58;if(az<.33&&Math.abs(y-sm)<.016)return 0xe8ecee;if(az<.355&&y>sm+.016&&y<1.315)return 0x101417;return 0xd3d7d8})
 K.cm=K.cm||new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.1});let cap=new T.Mesh(K.cg,K.cm);cap.position.x=2.43*f;cap.rotation.y=f>0?0:pi;cap.castShadow=true;g.add(cap)
 b(2.5*f,.41,0,.16,.13,.74,0xee5a58);b(2.5*f,.33,0,.12,.05,.5,0x1e2326)
 for(let jj of [-1,1])for(let q=0;q<10;q++){let u=q/10,hh=.55*(1-u)**1.3,c=new T.Color(0xee5a58).lerp(new T.Color(0xa9b1b4),u*u).getHex();b((2.43-q*.032)*f,.5+hh/2,jj*.398,.034,hh,.012,c)}}}
@@ -877,7 +877,7 @@ buildSet('std',{body:0xd3d8d6,band:stripe,top:stripe,face:0x182e38,fband:stripe}
 // 山手線の新しい車両のイメージ：ステンレスに、黄緑の帯はドアのところで縦に。正面は黒に黄緑
 buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skirt:0x2b3033})
 // 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
-buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf2f2ee,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58,capL:.16})
+buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xd3d7d8,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58,capL:.16})
 // 新幹線のイメージ：白い車体に青い帯、長い鼻
 buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
