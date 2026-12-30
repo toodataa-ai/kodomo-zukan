@@ -1440,7 +1440,7 @@ for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
 {// 車の数（道ごと）。にぎやかになるよう、はじめの3倍
 const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8].map(n=>n*3);routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
-vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
+vehicles.push({r,s:r.L*k/per[i]+rand()*Math.min(2,r.L/per[i]*.4),v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
 const TAIL0=new T.Color(0x6a1410),TAIL1=new T.Color(0xff2a1a)
 let NV,vHead,vTail,vInd,VM,vWheel
 // 車の形：横から見た輪郭（m 単位、実物の大きさ）を、角を丸めて押し出す。乗用車・バス・トラックで形を分ける
@@ -1513,25 +1513,33 @@ for(let q of r.rev){let d=c.s-q.s;d-=Math.round(d/r.L)*r.L;const w=.7,ln=r.lane;
 let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
 vehicles.forEach((c,i)=>{
 let [x,y,z,hx,hz,pt]=pos[i],block=false,hard=false,by=-1
+// 18秒たっても ほとんど進めない車は、3秒だけまわりの車を気にせずに抜け出す（車どうしが待ち合って動かなくなるのを防ぐ。信号は守る）
+if(!c.ap||Math.hypot(x-c.ap[0],z-c.ap[1])>.4){c.ap=[x,z];c.at=0}else c.at+=dt;if(c.at>18){c.ghost=3;c.gn=(c.gn||0)+1;c.at=0}if(c.ghost>0)c.ghost-=dt;else c.gn=0;const ghost=c.ghost>0
 // 前の車との車間：すぐ前（ぶつかる距離）にいるときは、どんなに待っても進まない（車どうしが重ならない）
-for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z;if(rx>4.5||rx<-4.5||rz>4.5||rz<-4.5)continue;let ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
+for(let j=0;j<NV;j++){if(j===i||ghost)continue;let q=pos[j],rx=q[0]-x,rz=q[2]-z;if(rx>4.5||rx<-4.5||rz>4.5||rz<-4.5)continue;let ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),L2=(c.len+vehicles[j].len)/2;let dp=q[3]*hx+q[4]*hz,side=Math.abs(dp)<.75
 // 交差点で横から来る車（横切る車）も、前にいれば待つ
+if(c.wait>5&&!side&&Math.abs(ah)<L2*.6)continue
 if((ah>0||ah>-L2&&j<i&&!side)&&ah<L2+(side?1.1:.75)&&lat<(side?.95:.55)&&Math.abs(q[1]-y)<.9&&dp>-.2){if(!block||vehicles[j].blk===i)by=j;block=true;if(ah<L2+.12)hard=true}}
 // おたがいに相手を待ってしまったら、番号の小さい車が先に行く。長く待ったときも、ぶつからない間あいがあれば少しずつ進む
 if(block&&by>=0&&vehicles[by].blk===i&&i<by)block=false
-if(block){c.wait+=dt;if(c.wait>6&&!hard)block=false}else c.wait=0
+if(block){c.wait+=dt;if(c.wait>6&&!hard)block=false}else c.wait=0;c.why=block?'car':''
 c.blk=block?by:-1
 let target=block?0:c.r.speed
 // 交差点：横切る車と、この先で道がぶつかるなら、あとから着く車が手前で待つ
-if(!block)for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j];if(Math.abs(q[0]-x)>3.6||Math.abs(q[2]-z)>3.6||Math.abs(q[1]-y)>.9)continue;let dp=q[3]*hx+q[4]*hz;if(Math.abs(dp)>.8)continue
-let o=vehicles[j],best=9,ti=0,tj=0;for(let a=0;a<=2.4;a+=.4){let A=a?LP(c,a):[x,z];for(let b=0;b<=2.4;b+=.4){let Bq=b?LP(o,b):[q[0],q[2]],d=Math.hypot(A[0]-Bq[0],A[1]-Bq[1]);if(d<best){best=d;ti=a;tj=b}}}
-if(best<.8&&(ti>tj+.2||Math.abs(ti-tj)<=.2&&i>j)){target=Math.min(target,Math.max(0,(ti-1.1)*1.6));c.blk=j}}
+if(!block&&!ghost)for(let j=0;j<NV;j++){if(j===i)continue;let q=pos[j];if(Math.abs(q[0]-x)>3.6||Math.abs(q[2]-z)>3.6||Math.abs(q[1]-y)>.9)continue;let dp=q[3]*hx+q[4]*hz;if(Math.abs(dp)>.8)continue
+let o=vehicles[j],best=9,ti=0,tj=0;if(o.blk===i)continue
+for(let a=0;a<=2.4;a+=.4){let A=a?LP(c,a):[x,z];for(let b=0;b<=2.4;b+=.4){let Bq=b?LP(o,b):[q[0],q[2]],d=Math.hypot(A[0]-Bq[0],A[1]-Bq[1]);if(d<best){best=d;ti=a;tj=b}}}
+if(best<.8&&(ti>tj+.2||Math.abs(ti-tj)<=.2&&i>j)){target=Math.min(target,Math.max(0,(ti-1.1)*1.6));c.blk=j;c.why='yield'}}
 for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs(rx*hz-rz*hx)<1.6)target=Math.min(target,Math.max(0,(ah-2.6)*1.4))}
 if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 // 交差点の信号：赤（と、止まれる距離での黄）なら停止線の手前で止まる
 for(let J of JX){if(Math.abs(J.x-x)>9||Math.abs(J.z-z)>9)continue;let toJ=(J.x-x)*hx+(J.z-z)*hz;for(let w of J.cws){let dx2=(J.x-w.x)/w.o,dz2=(J.z-w.z)/w.o;if(dx2*hx+dz2*hz<.8)continue
 let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=.45+c.len/2;if(lat>w.half+.2||toJ<w.o+.15||ah<sd-.25||ah>sd+7)continue
-let [st]=sigState(J,[hx,hz]);if(st===2||st===1&&ah>sd+.25+c.v*c.v/9)target=Math.min(target,Math.max(0,(ah-sd)*1.5))}}
+let [st]=sigState(J,[hx,hz]),stop=!(ghost&&c.gn>1)&&st===2||!ghost&&st===1&&ah>sd+.25+c.v*c.v/9
+// 青でも、交差点の先が車でつまっていて出られないときは入らない（交差点の中で止まって横の車をふさがない）
+if(!stop&&!ghost&&ah<sd+3&&(c.boxw||0)<6){let far=ah+2*w.o+c.len+.8;for(let k=0;k<NV;k++){if(k===i)continue;let q=pos[k],qx=q[0]-x,qz=q[2]-z;if(qx>9||qx<-9||qz>9||qz<-9)continue;let a2=qx*hx+qz*hz;if(a2<=ah||a2>far||Math.abs(qx*hz-qz*hx)>.8||q[3]*hx+q[4]*hz<.5)continue;if(vehicles[k].v<.5){stop=true;break}}}
+if(stop){target=Math.min(target,Math.max(0,(ah-sd)*1.5));c.why=st?'sig':'box'}}}
+c.boxw=c.why==='box'&&c.v<.05?(c.boxw||0)+dt:0
 if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
 let brake=target<c.v-.05||c.v<.08
 c.v+=Math.max(-6*dt,Math.min(2.2*dt,target-c.v));c.s=(c.s+c.v*dt)%c.r.L
