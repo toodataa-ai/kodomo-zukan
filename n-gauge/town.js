@@ -1439,15 +1439,33 @@ for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[
 const CAR_COLS=[0xf4f2ea,0xd9dcdd,0x2d3133,0xb8312a,0x2c5d9b,0x6d7a80,0xe0b23a,0x3f6e4c,0xf4f2ea,0x8b8f93]
 {const per=[4,5,4,12,3,3,2,10,8,7,9,7,6,8,9,8];routes.forEach((r,i)=>{for(let k=0;k<per[i];k++){let bus=(i===1||i===3||i>=7&&i%2)&&k===0,truck=!bus&&rand()<.12,taxi=i>=7&&!bus&&!truck&&rand()<.3
 vehicles.push({r,s:r.L*k/per[i]+rand()*2,v:0,len:bus?2.6:truck?1.55:1.05,hgt:bus?.68:truck?.55:.36,wid:bus?.58:truck?.5:.44,col:bus?pick([0x2f8f6f,0xe6a52e]):truck?0xe9e6dc:taxi?0xf2c230:pick(CAR_COLS),bus,truck,wait:0})}})}
-let NV,vBody,vCab,vTyre,vHead,vTail,vInd
 const TAIL0=new T.Color(0x6a1410),TAIL1=new T.Color(0xff2a1a)
-function initVehicles(){NV=vehicles.length;vBody=new T.InstancedMesh(box,vehicleMat,NV),vCab=new T.InstancedMesh(box,cabinMat,NV),vTyre=new T.InstancedMesh(box,tyreMat,NV)
+let NV,vHead,vTail,vInd,VM,vWheel
+// 車の形：横から見た輪郭（m 単位、実物の大きさ）を、角を丸めて押し出す。乗用車・バス・トラックで形を分ける
+function vShape(pts,depth,bev){const sh=new T.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)sh.lineTo(pts[k][0],pts[k][1])
+const g=new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});g.translate(0,0,-depth/2);g.computeVertexNormals();return g}
+// 車体の下に、車輪の入る半円のくぼみ（前から後ろへ）
+function archLine(wh,r,y){let o=[];for(let w of [...wh].sort((p,q)=>q-p)){o.push([w+r,y]);for(let k=1;k<7;k++){let t=k/7*pi;o.push([w+Math.cos(t)*r,y+Math.sin(t)*r*.92])}o.push([w-r,y])}return o}
+const VG={
+car:{L:4.5,W:1.75,body:vShape([[-2.25,.32],[-2.25,.82],[-2.1,.95],[-1.2,.99],[.9,.93],[1.95,.8],[2.25,.6],[2.25,.34],[2.12,.2],...archLine([1.38,-1.38],.4,.2),[-2.15,.2]],1.62,.06),
+ glass:vShape([[-1.22,.96],[-.6,1.36],[.22,1.4],[.98,.92]],1.42,.04),roof:vShape([[-.66,1.34],[.27,1.38],[.25,1.45],[-.6,1.42]],1.38,.03),wh:[1.38,-1.38],wr:.33,wy:.33,lamp:.72},
+bus:{L:12,W:2.5,body:vShape([[-6,.45],[-6,3.0],[-5.85,3.15],[5.85,3.15],[6,3.0],[6,.45],[5.9,.3],...archLine([4.2,-3.6],.6,.3),[-5.9,.3]],2.36,.07),
+ glass:vShape([[-5.7,1.55],[-5.7,2.6],[5.6,2.6],[6.03,2.75],[6.03,1.2],[5.7,1.2],[5.7,1.55]],2.5,.02),stripe:1,roof:null,wh:[4.2,-3.6],wr:.5,wy:.5,lamp:.75},
+truck:{L:7,W:2.3,body:vShape([[1.5,.55],[1.5,2.55],[2.6,2.6],[3.4,2.0],[3.5,.55],[3.4,.4],...archLine([2.5],.55,.4),[1.5,.4]],2.16,.07),
+ glass:vShape([[2.65,1.55],[2.62,2.45],[3.32,1.95],[3.4,1.55]],2.2,.02),roof:vShape([[-3.5,.8],[-3.5,3.0],[1.4,3.0],[1.4,.8]],2.2,.03),wh:[2.5,-1.6,-2.6],wr:.5,wy:.5,lamp:.7}}
+const vKind=c=>c.bus?'bus':c.truck?'truck':'car'
+function initVehicles(){NV=vehicles.length;VM={}
+const boxMat=new T.MeshStandardMaterial({color:0xeceae3,roughness:.6})
+// 種類ごとに、その種類の車の数だけ用意する（ほかの種類の形を重ねて持たない）
+for(let k of ['car','bus','truck']){let G=VG[k],list=vehicles.filter(c=>vKind(c)===k),n=Math.max(1,list.length);list.forEach((c,j)=>c.vi=j);VM[k]={body:new T.InstancedMesh(G.body,vehicleMat,n),glass:new T.InstancedMesh(G.glass,cabinMat,n),roof:G.roof?new T.InstancedMesh(G.roof,k==='truck'?boxMat:vehicleMat,n):null}
+list.forEach(c=>{VM[k].body.setColorAt(c.vi,new T.Color(c.col));if(VM[k].roof&&k!=='truck')VM[k].roof.setColorAt(c.vi,new T.Color(c.col))})}
+// 車輪（黒いタイヤ）
+const wg=new T.CylinderGeometry(1,1,1,10);wg.rotateX(pi/2);vWheel=new T.InstancedMesh(wg,tyreMat,NV*6)
 // ライト：前は白いヘッドライト、後ろは赤いランプ（ブレーキで明るくなる）、曲がる前はウインカーが点滅
 vHead=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xfff4d6}),NV*2);vTail=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xffffff}),NV*2);vInd=new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xffa21a}),NV*2)
 for(let i=0;i<NV*2;i++)vTail.setColorAt(i,TAIL0)
-vehicles.forEach((c,i)=>vBody.setColorAt(i,new T.Color(c.col)))
 for(let m of [vHead,vTail,vInd]){m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
-for(let m of [vBody,vCab,vTyre]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}}
+for(let m of [vWheel,...Object.values(VM).flatMap(o=>[o.body,o.glass,o.roof]).filter(Boolean)]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}}
 // ===== 歩く人 =====
 const walks=[]
 for(let [a,b,w] of ROADS){if(w<1.8)continue;let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<6)continue;let nx=-dz/L,nz=dx/L,o=w/2+.28
@@ -1460,15 +1478,17 @@ for(let k of [-1,1])walks.push([SX-22,SZ+k*4.55,SX+22,SZ+k*4.55,SY+.19,1],[SX-22
 walks.push([SX-14,AV[0]+3.2,SX+14,AV[0]+3.2,.12,1],[SX-14,AV[0]+3.6,SX+14,AV[0]+3.6,.12,1])
 walks.push([27,32.7,37.3,32.7,.09],[42,32.7,55,32.7,.09],[150,143,190,143,.05],[150,145.2,190,145.2,.05],[-21.6,-27.1,7.6,-27.1,.05])
 const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1]),0)
-for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15):Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
+for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15):Math.max(1,Math.round(L/total*150*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
 // 歩道が建物や水にかかる所は歩かせない：通れるいちばん長い区間だけを使う（最初の描画のときに決める）
 function walkSpan(w){let L=Math.hypot(w[2]-w[0],w[3]-w[1]);if(w[4]!==.13)return [0,L];let best=[0,0],st=-1
 for(let t=0;t<=L+.01;t+=.5){let x=w[0]+(w[2]-w[0])*t/L,z=w[1]+(w[3]-w[1])*t/L,q=fIdx(x,z),ok=q>=0&&!BLD[q]&&(groundAt(x,z)>SEA+.05||ROADR[q]===1)
 if(ok&&st<0)st=t;if((!ok||t+.5>L+.01)&&st>=0){let e=ok?Math.min(t,L):t-.5;if(e-st>best[1]-best[0])best=[st,e];st=-1}}
 return best[1]-best[0]>=2?best:[0,0]}
-const NP=people.length,pLeg=new T.InstancedMesh(box,mat,NP*2),pTop=new T.InstancedMesh(box,mat,NP),pHead=new T.InstancedMesh(ball,matPlain,NP)
-people.forEach((p,i)=>{pTop.setColorAt(i,new T.Color(p.top));pHead.setColorAt(i,new T.Color(pick([0xe8c3a0,0xd7a982,0xc28f6b])));for(let k of [0,1])pLeg.setColorAt(i*2+k,new T.Color(p.leg))})
-for(let m of [pLeg,pTop,pHead]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
+// 人の形：丸みのある胴、ふる腕と脚、髪。背の高さは人ごとに少しちがい、子どももいる
+const NP=people.length,limb=new T.CapsuleGeometry(.5,1,1,4),torso=new T.CapsuleGeometry(.5,1,1,6),headG=new T.SphereGeometry(.5,7,5),hairG=new T.SphereGeometry(.5,7,3,0,2*pi,0,pi*.55)
+const pLeg=new T.InstancedMesh(limb,mat,NP*2),pArm=new T.InstancedMesh(limb,mat,NP*2),pTop=new T.InstancedMesh(torso,mat,NP),pHead=new T.InstancedMesh(headG,matPlain,NP),pHair=new T.InstancedMesh(hairG,mat,NP)
+people.forEach((p,i)=>{pTop.setColorAt(i,new T.Color(p.top));pHead.setColorAt(i,new T.Color(p.skin));pHair.setColorAt(i,new T.Color(p.hair));for(let k of [0,1]){pLeg.setColorAt(i*2+k,new T.Color(p.leg));pArm.setColorAt(i*2+k,new T.Color(p.top))}})
+for(let m of [pLeg,pArm,pTop,pHead,pHair]){m.castShadow=true;m.frustumCulled=false;m.userData.masks=[];if(!SOFT)scene.add(m)}
 const lm=new T.Matrix4(),lq=new T.Quaternion(),le=new T.Euler(),lv=new V(),ls=new V()
 function put(mesh,i,x,y,z,sx,sy,sz,ry,rz=0){le.set(0,ry,rz,'YXZ');lq.setFromEuler(le);lm.compose(lv.set(x,y,z),lq,ls.set(sx,sy,sz));mesh.setMatrixAt(i,lm)}
 let lifePrev=performance.now()
@@ -1503,10 +1523,11 @@ if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<
 let brake=target<c.v-.05||c.v<.08
 c.v+=Math.max(-6*dt,Math.min(2.2*dt,target-c.v));c.s=(c.s+c.v*dt)%c.r.L
 let ry=-Math.atan2(hz,hx)
-put(vBody,i,x,y+c.hgt*.5+.12,z,c.len,c.hgt*(c.bus?1:.62),c.wid,ry,pt)
-put(vCab,i,x-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hx,y+(c.bus?c.hgt*.62+.12:c.hgt*.62+.2),z-(c.bus?0:c.truck?c.len*.3:c.len*.06)*hz,c.bus?c.len*.96:c.truck?c.len*.34:c.len*.6,c.bus?c.hgt*.32:c.hgt*.5,c.wid*.9,ry,pt)
-put(vTyre,i,x,y+.11,z,c.len*.82,.2,c.wid+.04,ry,pt)
-{let ly=y+.12+c.hgt*(c.bus?.3:.35),fx=c.len/2+.01,lx=-hz,lz=hx
+{let kd=vKind(c),G=VG[kd],k=c.len/G.L,kz=c.wid/G.W
+{let o=VM[kd];for(let m of [o.body,o.glass,o.roof])if(m)put(m,c.vi,x,y+.02,z,k,k,kz,ry,pt)}
+let lx=-hz,lz=hx,n=0;for(let w of G.wh)for(let sd of [-1,1]){let ax=w*k,az=sd*(c.wid/2-.035);put(vWheel,i*6+n,x+hx*ax+lx*az,y+.02+G.wy*k,z+hz*ax+lz*az,G.wr*k,G.wr*k,.24*kz,ry);n++}
+for(;n<6;n++)put(vWheel,i*6+n,0,-60,0,0,0,0,0)}
+{let ly=y+.02+VG[vKind(c)].lamp*c.len/VG[vKind(c)].L,fx=c.len/2+.01,lx=-hz,lz=hx
 if(c.brk!==brake){c.brk=brake;for(let k of [0,1])vTail.setColorAt(i*2+k,brake?TAIL1:TAIL0);vTail.instanceColor.needsUpdate=true}
 let ah=routeAt(c.r,c.s+2.6),bh=routeAt(c.r,c.s+3.4),ax=bh[0]-ah[0],az=bh[2]-ah[2],al=Math.hypot(ax,az)||1,turn=(hx*az-hz*ax)/al,blink=Math.abs(turn)>.4&&Math.floor(now/380)%2===0
 for(let k of [0,1]){let o=(k?1:-1)*c.wid*.32
@@ -1514,19 +1535,22 @@ put(vHead,i*2+k,x+hx*fx+lx*o,ly,z+hz*fx+lz*o,.03,.07,.1,ry)
 put(vTail,i*2+k,x-hx*fx+lx*o,ly,z-hz*fx+lz*o,.03,.07,.1,ry)
 let on=blink&&(turn>0?k===1:k===0),io=(k?1:-1)*(c.wid/2+.005)
 put(vInd,i*2+k,on?x-hx*(fx-.06)+lx*io:0,on?ly:-60,on?z-hz*(fx-.06)+lz*io:0,.08,.06,.03,ry)}}})
-for(let m of [vBody,vCab,vTyre,vHead,vTail,vInd])m.instanceMatrix.needsUpdate=true
+for(let m of [vWheel,vHead,vTail,vInd,...Object.values(VM).flatMap(o=>[o.body,o.glass,o.roof]).filter(Boolean)])m.instanceMatrix.needsUpdate=true
 people.forEach((p,i)=>{
 if(!p.w.ab)p.w.ab=walkSpan(p.w);if(!p.ab){p.ab=p.w.ab;if(p.ab[1]>p.ab[0])p.u=p.ab[0]+(p.u/p.L)*(p.ab[1]-p.ab[0])}
-if(p.ab[1]<=p.ab[0]){put(pTop,i,0,-60,0,.01,.01,.01,0);put(pHead,i,0,-60,0,.01,.01,.01,0);for(let k of [0,1])put(pLeg,i*2+k,0,-60,0,.01,.01,.01,0);return}
+if(p.ab[1]<=p.ab[0]){for(let m of [pTop,pHead,pHair])put(m,i,0,-60,0,0,0,0,0);for(let k of [0,1]){put(pLeg,i*2+k,0,-60,0,0,0,0,0);put(pArm,i*2+k,0,-60,0,0,0,0,0)}return}
 let pw=p.w,pu=p.u+p.d*p.sp*dt,zz0=pw[1]+(pw[3]-pw[1])*p.u/p.L,zz1=pw[1]+(pw[3]-pw[1])*pu/p.L,xx=pw[0]+(pw[2]-pw[0])*p.u/p.L,stopX=gate&&Math.abs(xx-CX)<3&&Math.abs(zz0-CZ)>=2.7&&Math.abs(zz1-CZ)<2.7
 if(stopX){p.pause=Math.max(p.pause,.3)}
 if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<p.ab[0]||p.u>p.ab[1]){p.d*=-1;p.u=Math.max(p.ab[0],Math.min(p.ab[1],p.u));if(rand()<(p.w[5]?.04:.3))p.pause=1+rand()*3}}
-let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.5,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
-for(let k of [0,1]){let a=k?sw:-sw,ox=Math.sin(a)*.11,oy=-Math.cos(a)*.11,sz=(k?.045:-.045)
-put(pLeg,i*2+k,x+(ox*Math.cos(ry)+sz*Math.sin(ry))*.64,y+(.23+oy)*.64+bob,z+(-ox*Math.sin(ry)+sz*Math.cos(ry))*.64,.045,.15,.05,ry,a)}
-put(pTop,i,x,y+.235+bob,z,.09,.18,.13,ry)
-put(pHead,i,x,y+.36+bob,z,.09,.1,.09,ry)})
-for(let m of [pLeg,pTop,pHead])m.instanceMatrix.needsUpdate=true
+let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.36,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
+const S=p.sc,cr=Math.cos(ry),sr=Math.sin(ry),P=(fx,fy,fz)=>[x+(fx*cr+fz*sr)*S,y+fy*S+bob,z+(-fx*sr+fz*cr)*S]
+// 脚：腰から下へ。前後にふる
+for(let k of [0,1]){let a=k?sw:-sw,L=.2,q=P(Math.sin(a)*L/2,.2-Math.cos(a)*L/2,k?.026:-.026);put(pLeg,i*2+k,q[0],q[1],q[2],.044*S,L/2*S,.048*S,ry,a)}
+// 胴と、脚と反対にふる腕
+{let q=P(0,.265,0);put(pTop,i,q[0],q[1],q[2],.07*S,.085*S,.112*S,ry)}
+for(let k of [0,1]){let a=(k?-sw:sw)*.8,L=.14,q=P(Math.sin(a)*L/2,.33-Math.cos(a)*L/2,k?.068:-.068);put(pArm,i*2+k,q[0],q[1],q[2],.028*S,L/2*S,.03*S,ry,a)}
+{let q=P(0,.385,0);put(pHead,i,q[0],q[1],q[2],.072*S,.085*S,.07*S,ry);let h=P(-.006,.392,0);put(pHair,i,h[0],h[1],h[2],.08*S,.09*S,.078*S,ry)}})
+for(let m of [pLeg,pArm,pTop,pHead,pHair])m.instanceMatrix.needsUpdate=true
 shinUpdate(dt)}
 function shinUpdate(dt){const S=SHIN[0];let ib=0,is=0
 for(let Tn of S.SHT){let len=S.SH_CARS*S.SH_L,a=1.5,vmax=17
