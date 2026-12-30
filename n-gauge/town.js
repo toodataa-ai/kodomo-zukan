@@ -799,7 +799,7 @@ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttr
 // 前面は床の上（.45）から屋根のいちばん上（1.48）まで。屋根のところは屋根と同じに幅をせまく
 // 横の赤い線：下は前、上へいくほど後ろへななめに上がり、屋根ぞいで横向きになる
 // 運転席の横は白。その後ろに、下が前で上へいくほど後ろへななめに上がる赤い線
-const ARC0=2.06,ARCD=.5,CABX=ARC0-ARCD,arcX=v=>ARC0-ARCD*(.4*v+.6*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
+const ARC0=2.42,ARCD=.86,CABX=ARC0-ARCD,arcX=v=>ARC0-.33*(1-Math.pow(1-v,5))-.53*(.4*v+.6*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
 // 顔は上ほど後ろへ傾いた斜面。顎とスカートも同じ面のまま下へ続き、下のふちで丸く後ろへまわる
 const capLean=y=>.1*Math.max(0,(1.42-y)/.81)
 const capX=(L,y,z)=>{let g=Math.pow(Math.max(0,1-Math.pow(Math.abs(z/capW(y)),2.6)),.38);return L*g*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*(y-CAPY0)/CAPH-1),3)),.33)+capLean(y)*Math.pow(g,3)-capDent(y,z)}
@@ -895,7 +895,7 @@ for(let a=0;a<NY;a++)for(let k=0;k<NX;k++){let i=a*(NX+1)+k;I.push(i,i+1,i+NX+1,
 K.sg=new T.BufferGeometry();K.sg.setAttribute('position',new T.Float32BufferAttribute(P,3));K.sg.setAttribute('color',new T.Float32BufferAttribute(C,3));K.sg.setIndex(I);K.sg.computeVertexNormals()
 K.sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.1,side:T.DoubleSide})}
 for(let jj of [-1,1]){let sp=new T.Mesh(K.sg,K.sm);sp.position.z=jj*.4005;if(f<0){sp.scale.x=-1}g.add(sp)
-let prv=null;for(let t=0;t<=1.0001;t+=1/24){let y=.5+.81*Math.sin(t*pi/2),x=arcX((y-.5)/.81);if(prv){let dx=x-prv[0],dy=y-prv[1];B((x+prv[0])/2*f,(y+prv[1])/2,jj*.402,Math.hypot(dx,dy)+.012,.06,.014,0xee5a58,0,Math.atan2(dy,dx*f),0,box,g)}prv=[x,y]}
+let prv=null;for(let t=0;t<=1.0001;t+=1/48){let y=.5+.81*Math.sin(t*pi/2),x=arcX((y-.5)/.81);if(prv){let dx=x-prv[0],dy=y-prv[1];B((x+prv[0])/2*f,(y+prv[1])/2,jj*.402,Math.hypot(dx,dy)+.012,.06,.014,0xee5a58,0,Math.atan2(dy,dx*f),0,box,g)}prv=[x,y]}
 }}}
 }
 return set}
