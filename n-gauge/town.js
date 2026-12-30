@@ -792,17 +792,19 @@ for(let a=0;a<NU;a++)for(let k=0;k<NS;k++){let i0=a*NS+k,i1=a*NS+(k+1)%NS,j0=i0+
 let tip=P.length/3;P.push(1,(1-.93+lift)/2,0);for(let k=0;k<NS;k++)I.push(NU*NS+k,tip,NU*NS+(k+1)%NS)
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
 // 丸みのある前面：上下左右のふちが丸く、まん中がふくらんだ一枚の面。色は場所ごとに（白い枠・黒いガラス・銀の口・赤）
-function capGeo(L,col){const NZ=110,NY=130,P=[],C=[],I=[],c=new T.Color()
+function capGeo(L,col){const NZ=170,NY=190,P=[],C=[],I=[],c=new T.Color()
 for(let a=0;a<=NY;a++)for(let k=0;k<=NZ;k++){let v=a/NY,u=k/NZ*2-1,y=CAPY0+CAPH*v,z=u*capW(y);P.push(capX(L,y,z),y,z);c.set(col(y,z));C.push(c.r,c.g,c.b)}
 for(let a=0;a<NY;a++)for(let k=0;k<NZ;k++){let i=a*(NZ+1)+k;I.push(i,i+NZ+1,i+1,i+1,i+NZ+1,i+NZ+2)}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g}
 // 前面は床の上（.45）から屋根のいちばん上（1.48）まで。屋根のところは屋根と同じに幅をせまく
 // 横の赤い線：下は前、上へいくほど後ろへななめに上がり、屋根ぞいで横向きになる
-// 運転席の横の白から赤のぬり分けは、まっすぐな縦の境目まで（ななめの線はつけない）
-const CABX=2.2,ARC0=2.06,ARCD=.5,arcX=v=>ARC0-ARCD*(.4*v+.6*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
+// 運転席の横は白。その後ろに、下が前で上へいくほど後ろへななめに上がる赤い線
+const ARC0=2.06,ARCD=.5,CABX=ARC0-ARCD,arcX=v=>ARC0-ARCD*(.4*v+.6*(1-Math.sqrt(Math.max(0,1-v*v)))),CAPY0=.27,CAPH=1.21,capW=y=>{const sm=(a,b)=>{let t=Math.min(1,Math.max(0,(y-a)/(b-a)));return t*t*(3-2*t)};return .397-.027*sm(1.33,1.39)-.075*sm(1.42,1.47)}
 // 顔は上ほど後ろへ傾いた斜面。顎とスカートも同じ面のまま下へ続き、下のふちで丸く後ろへまわる
 const capLean=y=>.1*Math.max(0,(1.42-y)/.81)
-const capX=(L,y,z)=>{let g=Math.pow(Math.max(0,1-Math.pow(Math.abs(z/capW(y)),2.6)),.38);return L*g*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*(y-CAPY0)/CAPH-1),3)),.33)+capLean(y)*Math.pow(g,3)}
+const capX=(L,y,z)=>{let g=Math.pow(Math.max(0,1-Math.pow(Math.abs(z/capW(y)),2.6)),.38);return L*g*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*(y-CAPY0)/CAPH-1),3)),.33)+capLean(y)*Math.pow(g,3)-capDent(y,z)}
+// 顎とスカートのあいだの黒い帯と、まん中の四角い大きな口は、面をへこませる
+const capDent=(y,z)=>{const st=(a,b,v)=>{let t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};let band=st(.46,.475,y)*(1-st(.52,.535,y)),mouth=st(.285,.305,y)*(1-st(.47,.49,y))*(1-st(.175,.195,Math.abs(z)));return .035*band+.07*mouth}
 function buildSet(name,K){const set=[];CARSETS[name]=set
 for(let i=0;i<12;i++){
 let g=new T.Group();g.scale.set(CAR_L,CAR_H,CAR_W);set.push(g);scene.add(g);g.visible=false
@@ -874,7 +876,8 @@ if(K.capL)for(let [zz,t] of [[.185,'各 停'],[-.165,'渋 谷']])sign(t,(2.43+ca
 if(K.smile){const WH=new T.Color(0xf3f3ef),RD=new T.Color(0xee5a58),BK=new T.Color(0x0c0f12),tc=new T.Color()
 K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.668+.05*(z/.3)**2,az=Math.abs(z)
 // 顎とスカートのあいだの黒いすき間（まん中ほど太い）
-if(y>.395&&y<.44-.012*(az/.3)**2&&az<.3)return 0x15191b
+if(y>.465&&y<.53)return 0x111416
+if(y>.29&&y<.48&&az<.19)return 0x111416
 if(y<.6)return 0xee5a58
 if(az<.33&&Math.abs(y-sm)<.014)return 0xe8ecee
 if(az<.355&&y>.6&&y<1.385){if(y>1.27&&y<1.35&&(z>.06&&z<.31||z>-.31&&z<-.02))return 0x2a3540;if(y>.78&&y<1.25&&az<.33&&Math.abs(z-.1)>.018)return 0x1d2a35
@@ -884,14 +887,15 @@ let r=Math.min(1,Math.max(0,(.74-y)/.14))*Math.min(1,Math.max(0,(az-.12)/.2));re
 let r=Math.min(1,Math.max(0,(.78-y)/.18));return tc.copy(WH).lerp(RD,r).getHex()})
 K.cm=K.cm||new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.1});let cap=new T.Mesh(K.cg,K.cm);cap.position.x=2.43*f;cap.rotation.y=f>0?0:pi;cap.castShadow=true;g.add(cap)
 // 赤い帯の下の黒いすき間と、大きく前に出たスカート（まん中は黒くくぼむ）
-b(2.395*f,.33,0,.07,.13,.79,0xee5a58)
+b(2.395*f,.33,0,.07,.13,.79,0xee5a58);b((2.43+capX(K.capL,.39,0)-.03)*f,.4,0,.06,.05,.09,0x2b3034);b((2.43+capX(K.capL,.39,0)-.06)*f,.4,0,.06,.09,.04,0x22262a)
 // 運転席の横：上は白、下へいくほど赤のグラデーション。その後ろに、下から弧をえがいて屋根ぞいの赤い線へつながる線
 if(!K.sg){const NX=24,NY=40,P=[],C=[],I=[],c=new T.Color(),W=new T.Color(0xf3f3ef),R=new T.Color(0xee5a58)
-for(let a=0;a<=NY;a++)for(let k=0;k<=NX;k++){let v=a/NY,y=.47+.89*v,sv=Math.min(1,Math.max(0,(y-.5)/.81)),xa=CABX,x=xa+(2.432-xa)*k/NX,xn=k/NX,r=Math.min(1,Math.max(0,(.42-v)/.22));c.copy(W).lerp(R,r*r*(3-2*r));P.push(x,y,0);C.push(c.r,c.g,c.b)}
+for(let a=0;a<=NY;a++)for(let k=0;k<=NX;k++){let v=a/NY,y=.47+.89*v,sv=Math.min(1,Math.max(0,(y-.5)/.81)),xa=arcX(sv),x=xa+(2.432-xa)*k/NX,xn=k/NX,r=0;c.copy(W).lerp(R,r*r*(3-2*r));P.push(x,y,0);C.push(c.r,c.g,c.b)}
 for(let a=0;a<NY;a++)for(let k=0;k<NX;k++){let i=a*(NX+1)+k;I.push(i,i+1,i+NX+1,i+1,i+NX+2,i+NX+1)}
 K.sg=new T.BufferGeometry();K.sg.setAttribute('position',new T.Float32BufferAttribute(P,3));K.sg.setAttribute('color',new T.Float32BufferAttribute(C,3));K.sg.setIndex(I);K.sg.computeVertexNormals()
 K.sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.1,side:T.DoubleSide})}
 for(let jj of [-1,1]){let sp=new T.Mesh(K.sg,K.sm);sp.position.z=jj*.4005;if(f<0){sp.scale.x=-1}g.add(sp)
+let prv=null;for(let t=0;t<=1.0001;t+=1/24){let y=.5+.81*Math.sin(t*pi/2),x=arcX((y-.5)/.81);if(prv){let dx=x-prv[0],dy=y-prv[1];B((x+prv[0])/2*f,(y+prv[1])/2,jj*.402,Math.hypot(dx,dy)+.012,.06,.014,0xee5a58,0,Math.atan2(dy,dx*f),0,box,g)}prv=[x,y]}
 }}}
 }
 return set}
