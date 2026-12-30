@@ -813,7 +813,7 @@ b(.58*j,.29,0,.97,.28,.56,0x434c4f)
 b(.71*j,1.56,0,.98,.16,.55,0xa2a9aa)
 for(let t=-5;t<=5;t++)b(.71*j+t*.072,1.65,0,.037,.013,.42,0x626c70)
 let z=.4*j
-if(K.band)b(0,.81,z,4.87,.154,.015,K.band);if(K.top)b(0,1.308,z,4.87,.048,.017,K.top);if(K.grad)for(let q=0;q<4;q++)b(-1.83+q*1.22,.81,z,1.22,.154,.015,K.grad[q])
+if(K.band)b(0,.81,z,4.87,.154,.015,K.band);if(K.top){if(K.smile&&(i===0||i===11)){let f0=i===0?1:-1;b(-.39*f0,1.308,z,4.085,.048,.017,K.top)}else b(0,1.308,z,4.87,.048,.017,K.top)};if(K.grad)for(let q=0;q<4;q++)b(-1.83+q*1.22,.81,z,1.22,.154,.015,K.grad[q])
 if(K.plain){b(0,1.1,z,4.6,.2,.02,0x1b2a33);for(let X=-2.1;X<=2.15;X+=.42)b(X,1.1,z*1.03,.05,.21,.012,K.body);for(let X of [-2.15,2.15]){b(X,.9,z,.3,.66,.012,0x9aa1a0);b(X,1.02,z*1.02,.12,.22,.012,glass)}}
 else for(let X of [-1.83,-.61,.61,1.83]){
 b(X,.907,z,.399,.735,.012,0x787f7d);b(X,.915,z*1.012,.365,.7,.014,K.door||0xd2d7d6);b(X,.911,z*1.04,.013,.719,.01,0x414b4c)
@@ -854,7 +854,7 @@ if(K.nose){K.ng=K.ng||noseGeo(K.nosePow||1.3,K.lift||.12);B(2.44*f,.47,0,K.nose,
 b((2.44+K.nose*.22)*f,.6,0,K.nose*.44,.07,.79*.985,K.band)}
 b(2.451*f,.99,0,.048,.8,.784,K.face);b(2.483*f,1.05,0,.021,.333,.71,0x385966);b(2.49*f,.696,0,.037,.197,.79,K.fband);b(2.477*f,.515,0,.073,.152,.715,K.skirt||0xb9c1c0);if(K.fband2)b(2.492*f,.6,0,.038,.06,.79,K.fband2)
 // 前照灯と尾灯は両端に両方つけ、進む向きで切りかえる
-g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:K.capL?2.43+capX(K.capL,.58,.3)+.006:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:K.lampY||.833,K.nose?j*.55:K.lampY?j*1.12:j);m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
+g.userData.lamps={head:[],tail:[]};for(let j of [-.28,.28])for(let k of ['head','tail']){let m=new T.Mesh(box,k==='head'?lit:TLM);m.position.set((K.nose?2.47+K.nose*.97:K.capL?2.43+capX(K.capL,.58,.3)+.006:2.514)*f+(k==='tail'?.004*f:0),K.nose?.62:K.lampY||.833,K.nose?j*.55:K.lampY?j*1.12:j);if(K.capL)m.scale.set(.02,.032,.1);else m.scale.set(.025,.069,.123);g.add(m);g.userData.lamps[k].push(m)}
 b(2.502*f,1.035,0,.018,.36,.027,0x16252b)
 b(2.513*f,1.158,0,.018,.056,.693,0x5a7b87)
 b(2.521*f,.982,0,.016,.015,.68,0x273a3d)
@@ -864,12 +864,19 @@ b(2.504*f,.532,j*.279,.05,.094,.135,0x434a4b)
 b(2.496*f,.432,j*.23,.05,.095,.255,0x939da3)
 }
 b(2.501*f,1.3,0,.02,.135,.6,0x0d171b)
-sign(K.sign||'各 駅 停 車',(K.capL?2.43+capX(K.capL,1.25,0)+.004:2.516)*f,K.capL?1.25:1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
+if(K.capL)for(let [zz,t] of [[.185,'各 停'],[-.165,'渋 谷']])sign(t,(2.43+capX(K.capL,1.245,zz)+.004)*f,1.245,zz*f,.2,.07,'#2a3540','#ffb060',g,f*pi/2);else sign(K.sign||'各 駅 停 車',2.516*f,1.304,0,.49,.133,'#111','#ffac57',g,f*pi/2)
 // 東横線の新しい顔：白い枠に大きな黒いガラス、下のふちに銀の「笑った口」、その下は赤。先頭の側面も赤のグラデーション
-if(K.smile){K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.665+.05*(z/.3)**2,az=Math.abs(z);if(y<.615)return 0xee5a58;if(az<.33&&Math.abs(y-sm)<.016)return 0xe8ecee;if(az<.355&&y>sm+.016&&y<1.315)return 0x101417;return 0xd3d7d8})
+if(K.smile){K.cg=K.cg||capGeo(K.capL,(y,z)=>{let sm=.665+.05*(z/.3)**2,az=Math.abs(z);if(y<.615)return 0xee5a58;if(az<.33&&Math.abs(y-sm)<.016)return 0xe8ecee;if(az<.355&&y>sm+.016&&y<1.315){if(y>1.2&&y<1.29&&(z>.06&&z<.31||z>-.31&&z<-.02))return 0x2a3540;if(y>.8&&y<1.18&&az<.33&&Math.abs(z-.1)>.018)return 0x1d2a35;return 0x0c0f12}return 0xf3f3ef})
 K.cm=K.cm||new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.1});let cap=new T.Mesh(K.cg,K.cm);cap.position.x=2.43*f;cap.rotation.y=f>0?0:pi;cap.castShadow=true;g.add(cap)
 b(2.5*f,.41,0,.16,.13,.74,0xee5a58);b(2.5*f,.33,0,.12,.05,.5,0x1e2326)
-for(let jj of [-1,1])for(let q=0;q<10;q++){let u=q/10,hh=.55*(1-u)**1.3,c=new T.Color(0xee5a58).lerp(new T.Color(0xa9b1b4),u*u).getHex();b((2.43-q*.032)*f,.5+hh/2,jj*.398,.034,hh,.012,c)}}}
+// 運転席の横：上は白、下へいくほど赤のグラデーション。その後ろに、下から弧をえがいて屋根ぞいの赤い線へつながる線
+if(!K.sg){const NX=24,NY=40,P=[],C=[],I=[],c=new T.Color(),W=new T.Color(0xf3f3ef),R=new T.Color(0xee5a58)
+for(let a=0;a<=NY;a++)for(let k=0;k<=NX;k++){let v=a/NY,y=.47+.89*v,sv=Math.min(1,Math.max(0,(y-.5)/.81)),xa=1.95-.3*(1-Math.sqrt(1-sv*sv)),x=xa+(2.432-xa)*k/NX,xn=k/NX,r=Math.min(1,Math.max(0,(.62-v+.18*xn-.25*(1-xn))/.32));c.copy(W).lerp(R,r*r*(3-2*r));P.push(x,y,0);C.push(c.r,c.g,c.b)}
+for(let a=0;a<NY;a++)for(let k=0;k<NX;k++){let i=a*(NX+1)+k;I.push(i,i+1,i+NX+1,i+1,i+NX+2,i+NX+1)}
+K.sg=new T.BufferGeometry();K.sg.setAttribute('position',new T.Float32BufferAttribute(P,3));K.sg.setAttribute('color',new T.Float32BufferAttribute(C,3));K.sg.setIndex(I);K.sg.computeVertexNormals()
+K.sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.1,side:T.DoubleSide})}
+for(let jj of [-1,1]){let sp=new T.Mesh(K.sg,K.sm);sp.position.z=jj*.4005;if(f<0){sp.scale.x=-1}g.add(sp)
+let prv=null;for(let t=0;t<=1.0001;t+=1/14){let x=1.95-.3*(1-Math.cos(t*pi/2)),y=.5+.81*Math.sin(t*pi/2);if(prv){let dx=x-prv[0],dy=y-prv[1];B((x+prv[0])/2*f,(y+prv[1])/2,jj*.4,Math.hypot(dx,dy)+.012,.035,.014,0xee5a58,0,Math.atan2(dy,dx*f),0,box,g)}prv=[x,y]}}}}
 }
 return set}
 const G1=0x8fc31f,G2=0xb5d84a,R1=0xda0442,R2=0xe9557a,R3=0xf3a0b5
@@ -877,7 +884,7 @@ buildSet('std',{body:0xd3d8d6,band:stripe,top:stripe,face:0x182e38,fband:stripe}
 // 山手線の新しい車両のイメージ：ステンレスに、黄緑の帯はドアのところで縦に。正面は黒に黄緑
 buildSet('yamanote',{body:0xd3d8d6,door:G1,face:0x15191b,fband:G1,fband2:G2,skirt:0x2b3033})
 // 東横線の新しいデザインのイメージ：白を基調に、路線色（赤）のグラデーションの線を側面と正面下部に
-buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xd3d7d8,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58,capL:.16})
+buildSet('toyoko',{body:0xa9b1b4,door:0xb3babd,top:0xee5a58,face:0xf3f3ef,fband:0xee5a58,skirt:0xee5a58,smile:1,lampY:.58,capL:.16})
 // 新幹線のイメージ：白い車体に青い帯、長い鼻
 buildSet('shin',{plain:1,lift:.1,body:0xf3f4f1,band:0x1d4f9c,top:0x1d4f9c,door:0xf3f4f1,face:0xf3f4f1,fband:0x1d4f9c,skirt:0xe3e5e2,nose:1.7,nosePow:1.1,sign:'新 幹 線'})
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
