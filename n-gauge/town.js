@@ -920,7 +920,7 @@ function shinRing(P,C,x,yc,H,W,n,bump,col,u,sh=0){const c=new T.Color()
 for(let side of [1,-1])for(let k=side>0?0:1;k<=(side>0?SH.NV:SH.NV-1);k++){let v=side>0?k/SH.NV:1-k/SH.NV,t=(1-Math.cos(pi*v))/2,q=Math.abs(2*t-1),g=Math.pow(Math.max(0,1-Math.pow(q,n)),1/n),y=yc+H*(2*t-1),z=side*W*g*(1-.1*Math.max(0,(yc-y)/(H||1)))
 let up=Math.max(0,2*t-1),qz=Math.abs(z/(W||1));y+=bump*Math.pow(up,2)*Math.pow(Math.max(0,1-(qz/.62)**2),2)
 // 鼻の上：左右が翼のように盛り上がり（前照灯の入る所）、まん中は浅くくぼむ
-if(sh)y+=sh*Math.pow(up,1.2)*(.06*Math.exp(-(((qz-.76)/.1)**2))-.02*Math.exp(-((qz/.3)**2)));P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
+if(sh)y+=sh*Math.pow(up,1.2)*(.085*Math.exp(-(((qz-.74)/.075)**2))-.03*Math.exp(-((qz/.32)**2)));P.push(x,y,z);c.set(col(x,y,z,u,W,yc,H));C.push(c.r,c.g,c.b)}}
 // 鼻の形は、JR東海の公式資料（N700Sのデザイン発表・2017年）の真上とななめ前の絵の輪郭から決めた。
 // 真上から見ると、先の近くまで車体とほぼ同じ幅で、先は幅の広い丸い形。横から見ると、低い先から運転席の丸い盛り上がりへ長くゆるやかに上がる
 const SHTOP=[[0,1.44],[.12,1.4],[.3,1.2],[.5,1.06],[.7,.95],[.85,.88],[.95,.84],[1,.8]]
@@ -934,7 +934,7 @@ return {x:SH.xs+SH.Ln*u,yc:(top+bot)/2,H:(top-bot)/2,W:SH.W*(1-.06*u)*cw,n:SH.n+
 const SHR=[(.905-.93)/.51,(.8-.93)/.51]
 function shinCol(x,y,z,u,W,yc,H){let r=(y-yc)/(H||1),az=Math.abs(z)
 // 運転席の窓（盛り上がりの前の面）
-if(u>=.12&&u<=.34&&r>.3&&az<.5*W*(1-.25*Math.max(0,u-.2)/.14))return 0x16212a
+{let wu=(u-.23)/.13,wz=az/(.6*W);if(wu*wu+wz*wz<1&&r>.18)return 0x16212a}
 // 青い帯：太い青は運転席の横で、前へ下りながら細くとがる（公式の「S」の形）。細い青はその手前で終わる
 if(u<0&&Math.abs(r-SHR[0])<.1||u>=0&&u<.36&&Math.abs(r-(SHR[0]-1.1*u))<.1*(1-u/.36))return SH.BL
 if(u<.04&&Math.abs(r-SHR[1])<.022)return SH.BL
@@ -972,8 +972,8 @@ if(lead){let X=(SH.xs-.12)*f;b(X-.07,.9,j*zd,.01,.5,.01,0x8d9598);b(X+.07,.9,j*z
 // パンタグラフ（覆いつき）
 if(!lead&&i%3===1){for(let k of [-1,1])b(-1.62,1.49,k*.27,.95,.1,.02,0xdfe2e0);for(let j of [-.18,.18]){beam(new V(-1.94,1.44,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
 // 前照灯と尾灯：鼻の横、青い帯の行きつく所
-if(lead){g.userData.lamps={head:[],tail:[]};for(let j of [-1,1]){let o2=shinNose(.86),q2=Math.pow(1-Math.pow(.78,o2.n),1/o2.n);b(o2.x*f,o2.yc+o2.H*q2*.85-.004,j*o2.W*.78,.2,.03,.075,0x3a4248);}
-let o=shinNose(.88),qt=Math.pow(1-Math.pow(.78,o.n),1/o.n),b1=o.yc+o.H*qt*.85;for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+.01+(k==='tail'?.004:0))*f,b1,j*o.W*.78);q.rotation.y=-j*.5*f;q.scale.set(.13,.025,.04);g.add(q);g.userData.lamps[k].push(q)}}
+if(lead){g.userData.lamps={head:[],tail:[]};for(let j of [-1,1]){let o2=shinNose(.86),q2=Math.pow(1-Math.pow(.78,o2.n),1/o2.n);b(o2.x*f,o2.yc+o2.H*q2*.85-.004,j*o2.W*.78,.32,.05,.11,0x4a545c);}
+let o=shinNose(.88),qt=Math.pow(1-Math.pow(.78,o.n),1/o.n),b1=o.yc+o.H*qt*.85;for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+.01+(k==='tail'?.004:0))*f,b1,j*o.W*.78);q.rotation.y=-j*.5*f;q.scale.set(.2,.035,.06);g.add(q);g.userData.lamps[k].push(q)}}
 }}
 // 特急のイメージ：白い車体に赤い帯、少し前に出た運転台
 buildSet('ltd',{plain:1,lift:.05,body:0xf2f2ee,band:0xc8202b,top:0x2b3a44,door:0xf2f2ee,face:0xf2f2ee,fband:0xc8202b,skirt:0xd9dad6,nose:.6,nosePow:1.6,sign:'特　急'})
@@ -1534,11 +1534,13 @@ for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs
 if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 // 交差点の信号：赤（と、止まれる距離での黄）なら停止線の手前で止まる
 for(let J of JX){if(Math.abs(J.x-x)>9||Math.abs(J.z-z)>9)continue;let toJ=(J.x-x)*hx+(J.z-z)*hz;for(let w of J.cws){let dx2=(J.x-w.x)/w.o,dz2=(J.z-w.z)/w.o;if(dx2*hx+dz2*hz<.8)continue
-let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=.45+c.len/2;if(lat>w.half+.2||toJ<w.o+.15||ah<sd-.25||ah>sd+7)continue
+let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=1.02+c.len/2;if(lat>w.half+.2||toJ<w.o+.15||ah<sd-.25||ah>sd+7)continue
 let [st]=sigState(J,[hx,hz]),stop=!(ghost&&c.gn>1)&&st===2||!ghost&&st===1&&ah>sd+.25+c.v*c.v/9
 // 青でも、交差点の先が車でつまっていて出られないときは入らない（交差点の中で止まって横の車をふさがない）
 if(!stop&&!ghost&&ah<sd+3&&(c.boxw||0)<6){let far=ah+2*w.o+c.len+.8;for(let k=0;k<NV;k++){if(k===i)continue;let q=pos[k],qx=q[0]-x,qz=q[2]-z;if(qx>9||qx<-9||qz>9||qz<-9)continue;let a2=qx*hx+qz*hz;if(a2<=ah||a2>far||Math.abs(qx*hz-qz*hx)>.8||q[3]*hx+q[4]*hz<.5)continue;if(vehicles[k].v<.5){stop=true;break}}}
 if(stop){target=Math.min(target,Math.max(0,(ah-sd)*1.5));c.why=st?'sig':'box'}}}
+// 横断歩道を人がわたっているときは、その手前で止まる（曲がる車も、まっすぐの車も）
+for(let J of JX){if(Math.abs(J.x-x)>7||Math.abs(J.z-z)>7)continue;for(let w of J.cws){if(!w.pn||Math.abs(w.ux*hx+w.uz*hz)>.5)continue;let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=1.02+c.len/2;if(lat>w.half+.3||ah<sd-.6||ah>sd+2.5)continue;target=Math.min(target,Math.max(0,(ah-sd)*1.5));c.why='ped'}}
 c.boxw=c.why==='box'&&c.v<.05?(c.boxw||0)+dt:0
 if(gate)for(let sc of c.r.cross){let d=((sc-c.s)%c.r.L+c.r.L)%c.r.L;if(d>1.2&&d<9){target=Math.min(target,Math.max(0,(d-2.75-c.len/2)*1.4))}}
 let brake=target<c.v-.05||c.v<.08
@@ -1557,6 +1559,7 @@ put(vTail,i*2+k,x-hx*fx+lx*o,ly,z-hz*fx+lz*o,.03,.07,.1,ry)
 let on=blink&&(turn>0?k===1:k===0),io=(k?1:-1)*(c.wid/2+.005)
 put(vInd,i*2+k,on?x-hx*(fx-.06)+lx*io:0,on?ly:-60,on?z-hz*(fx-.06)+lz*io:0,.08,.06,.03,ry)}}})
 for(let m of [vWheel,vHead,vTail,vInd,...Object.values(VM).flatMap(o=>[o.body,o.glass,o.roof]).filter(Boolean)])m.instanceMatrix.needsUpdate=true
+for(let c of CW){c.pn=c.pc||0;c.pc=0}
 people.forEach((p,i)=>{
 if(!p.w.ab)p.w.ab=walkSpan(p.w);if(!p.ab){p.ab=p.w.ab;if(p.ab[1]>p.ab[0])p.u=p.ab[0]+(p.u/p.L)*(p.ab[1]-p.ab[0])}
 if(p.ab[1]<=p.ab[0]){for(let m of [pTop,pHead,pHair])put(m,i,0,-60,0,0,0,0,0);for(let k of [0,1]){put(pLeg,i*2+k,0,-60,0,0,0,0,0);put(pArm,i*2+k,0,-60,0,0,0,0,0)}return}
@@ -1564,7 +1567,7 @@ let pw=p.w,pu=p.u+p.d*p.sp*dt,zz0=pw[1]+(pw[3]-pw[1])*p.u/p.L,zz1=pw[1]+(pw[3]-p
 if(stopX){p.pause=Math.max(p.pause,.3)}
 // 横断歩道：信号が青（のこり2.5秒より前）でなければ、渡りはじめないで歩道のはしで待つ
 if(!pw.cwl){pw.cwl=[];let L=Math.hypot(pw[2]-pw[0],pw[3]-pw[1]),dx=(pw[2]-pw[0])/L,dz=(pw[3]-pw[1])/L;for(let c of CW){if(!c.j||Math.abs(c.ux*dx+c.uz*dz)<.97)continue;let rx=c.x-pw[0],rz=c.z-pw[1],t=rx*dx+rz*dz,lat=Math.abs(rx*dz-rz*dx);if(lat>.3||t<-1||t>L+1)continue;pw.cwl.push([t-c.half-.06,t+c.half+.06,c])}}
-for(let [t0,t1,c] of pw.cwl){let inn=v=>v>=t0&&v<=t1;if(!inn(p.u)&&inn(pu)){let [st,left]=sigState(c.j,[c.ux,c.uz]);if(st!==0||left<2.5)p.pause=Math.max(p.pause,.25)}}
+for(let [t0,t1,c] of pw.cwl){let inn=v=>v>=t0&&v<=t1;if(inn(p.u))c.pc++;if(!inn(p.u)&&inn(pu)){let [st,left]=sigState(c.j,[c.ux,c.uz]);if(st!==0||left<2.5)p.pause=Math.max(p.pause,.25)}}
 if(p.pause>0)p.pause-=dt;else{p.u+=p.d*p.sp*dt;p.ph+=p.sp*dt*11;if(p.u<p.ab[0]||p.u>p.ab[1]){p.d*=-1;p.u=Math.max(p.ab[0],Math.min(p.ab[1],p.u));if(rand()<(p.w[5]?.04:.3))p.pause=1+rand()*3}}
 let w=p.w,t=p.u/p.L,dx=(w[2]-w[0])/p.L*p.d,dz=(w[3]-w[1])/p.L*p.d,x=w[0]+(w[2]-w[0])*t-dz*p.off,z=w[1]+(w[3]-w[1])*t+dx*p.off,y=w[4],ry=-Math.atan2(dz,dx),sw=p.pause>0?0:Math.sin(p.ph)*.36,bob=p.pause>0?0:Math.abs(Math.cos(p.ph))*.012
 // カメラから遠い人は小さく見えるので、形の動きは3コマに1回だけ計算する（軽くするため）
@@ -2866,7 +2869,7 @@ runs.push([r0,h])
 for(let [t0,t1] of runs){if(t1-t0<.12)continue;let tm=(t0+t1)/2,[x,z]=at(tm,o),[cx,cz]=at(tm,cw);if(walk)B(x,.07,z,t1-t0,.12,wid,WALK_C,ry);B(cx,.1,cz,t1-t0,.1,.06,0x9d998e,ry)}
 for(let [t0,t1] of gaps){let tm=(t0+t1)/2,[x,z]=at(tm,o),[jx,jz]=at(tm,0)
 for(let t=t0+.14;t<t1-.1;t+=.26){let [bx,bz]=at(t,o);B(bx,bil(HY,bx-FX0,bz-FZ0)+.012,bz,.13,.012,wid+.2,white,ry)}
-CW.push({x,z,ux,uz,half:(t1-t0)/2,o,jx,jz})}}
+CW.push({x,z,ux,uz,half:(t1-t0)/2,o,jx,jz,ry:bil(HY,x-FX0,z-FZ0),walk:true})}}
 // 交差点ごとにまとめる（同じ交差点の横断歩道）
 for(let c of CW){let j=JX.find(J=>Math.hypot(J.x-c.jx,J.z-c.jz)<2.4);if(!j){j={x:c.jx,z:c.jz,y:bil(HY,c.jx-FX0,c.jz-FZ0),ax:c.ux,az:c.uz,off:hash2(JX.length,31)*26,cws:[]};JX.push(j)}c.j=j;j.cws.push(c)}
 // 交差点のどの道（腕）にも横断歩道を引く：まわりを一周しらべて道の向きを出し、横断歩道のない腕に足す
@@ -2877,7 +2880,7 @@ for(let [ax,az] of arms){if(J.cws.some(c=>((c.x-J.x)*ax+(c.z-J.z)*az)/c.o>.85))c
 let px=-az,pz=ax,cx=J.x+ax*oo,cz=J.z+az*oo;if(Fw(cx,cz)<.05)continue;let s1=0,s2=0;while(s1<3&&Fw(cx+px*s1,cz+pz*s1)>-.05)s1+=.1;while(s2<3&&Fw(cx-px*s2,cz-pz*s2)>-.05)s2+=.1;if(s1>=3||s2>=3)continue
 let mx=cx+px*(s1-s2)/2,mz=cz+pz*(s1-s2)/2,half=(s1+s2)/2,ry=-Math.atan2(pz,px)
 for(let t=-half+.14;t<half-.1;t+=.26){let bx=mx+px*t,bz=mz+pz*t;B(bx,bil(HY,bx-FX0,bz-FZ0)+.012,bz,.13,.012,.7,white,ry)}
-let c={x:mx,z:mz,ux:px,uz:pz,half,o:((mx-J.x)*ax+(mz-J.z)*az),jx:J.x,jz:J.z,j:J,extra:1};CW.push(c);J.cws.push(c);added++}}
+let c={ry:bil(HY,mx-FX0,mz-FZ0),x:mx,z:mz,ux:px,uz:pz,half,o:((mx-J.x)*ax+(mz-J.z)*az),jx:J.x,jz:J.z,j:J,extra:1};CW.push(c);J.cws.push(c);added++}}
 NETSTAT.crosswalks=CW.length;NETSTAT.signals=JX.length;NETSTAT.cwAdded=added}
 const J=new Uint8Array(FN2);for(let [q] of SP)if(nbc(q)>=3){let i=q%FW,j=(q/FW)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){let n=(j+dj)*FW+i+di;if(n>=0&&n<FN2)J[n]=1}}
 NETSTAT.roadSkel=SP.size;NETSTAT.pruned=pruned
@@ -2936,6 +2939,9 @@ var LAMPS=[],LAMPM=null
 for(let c of CW){let J=c.j,d=[(J.x-c.x)/c.o,(J.z-c.z)/c.o],sv=[d[1],-d[0]],rs=-Math.atan2(sv[1],sv[0]),rd=-Math.atan2(d[1],d[0])
 let P=[c.x+sv[0]*(c.half+.25)-d[0]*.5,c.z+sv[1]*(c.half+.25)-d[1]*.5],Q=[c.x-sv[0]*(c.half+.25),c.z-sv[1]*(c.half+.25)],gy=groundAt(P[0],P[1]),qy=groundAt(Q[0],Q[1])
 let q1=fIdx(Math.round(P[0]),Math.round(P[1])),q2=fIdx(Math.round(Q[0]),Math.round(Q[1]));if(q1<0||BLD[q1]||q2<0||BLD[q2])continue
+// 停止線（来る車の車線に、横断歩道の手前）と、横断歩道のはしの黄色い点字ブロック
+{let sx=c.x-d[0]*.95+sv[0]*c.half*.5,sz=c.z-d[1]*.95+sv[1]*c.half*.5;B(sx,c.ry+.013,sz,c.half*.92,.012,.08,white,rs)}
+if(c.walk)for(let k of [-1,1]){let bx=c.x+c.ux*k*(c.half+.2),bz=c.z+c.uz*k*(c.half+.2),bq=fIdx(Math.round(bx),Math.round(bz));if(bq>=0&&!BLD[bq])B(bx,.135,bz,.24,.012,.32,0xd9b43c,rd)}
 B(P[0],gy+.66,P[1],.045,1.32,.045,pole);B(P[0]-sv[0]*.25,gy+1.3,P[1]-sv[1]*.25,.5,.035,.035,pole,rs)
 let H=[P[0]-sv[0]*.48,P[1]-sv[1]*.48];B(H[0],gy+1.28,H[1],.44,.14,.1,0x2a2f33,rs);B(H[0]-d[0]*.06,gy+1.36,H[1]-d[1]*.06,.44,.02,.05,0x2a2f33,rs)
 // 運転する人から見て左から 青・黄・赤
