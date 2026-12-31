@@ -3670,6 +3670,27 @@ function roundedPanel(radius){
  g.computeVertexNormals();return g
 }
 const bezel=roundedPanel(.16)
+// 車体の断面：側面はわずかにふくらみ、すそは少ししぼり、屋根の肩は大きくまるい（E231系のような幅広車体）
+const hw28=y=>y< -.4?.5-.045*Math.pow((-.4-y)/.1,1.4):y<.3?.5-.008*((y+.05)/.35)**2:.5-.008-.15*(1-Math.sqrt(Math.max(0,1-((y-.3)/.2)**2)))
+function profileGeo(pts,bevel){
+ const sh=new T.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath()
+ const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:bevel>0,bevelThickness:bevel*.4,bevelSize:bevel,bevelSegments:3,curveSegments:4})
+ g.rotateY(pi/2);g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3())
+ g.translate(-c.x,-c.y,-c.z);g.scale(1/z.x,1/z.y,1/z.z);g.computeVertexNormals();return g
+}
+const carBody28=(()=>{const r=[];for(let i=0;i<=40;i++){const y=-.5+i/40;r.push([hw28(y),y])}
+ return profileGeo([...r,...r.slice().reverse().map(([z,y])=>[-z,y])],.012)})()
+// 前面の板：車体の断面と同じ輪郭で、高さ y0〜y1（車体の-0.5〜0.5）を切り出す
+const faceGeo28=new Map()
+function face28(part,x,y0,y1,th,c,inset=0){
+ const key=y0+'|'+y1+'|'+inset
+ if(!faceGeo28.has(key)){const r=[];for(let i=0;i<=24;i++){const y=y0+(y1-y0)*i/24;r.push([Math.max(.01,hw28(y)-inset),y])}
+  faceGeo28.set(key,{g:profileGeo([...r,...r.slice().reverse().map(([z,y])=>[-z,y])],0),w:2*Math.max(...r.map(a=>a[0]))})}
+ const {g,w}=faceGeo28.get(key)
+ part(x,.98+(y0+y1)/2*.975,0,th,(y1-y0)*.975,w*.784,c,0,g)
+}
+const carRoof28=(()=>{const o=[],n=[];for(let i=0;i<=14;i++){const y=.33+.17*i/14;o.push([hw28(y)+.006,y+.006]);n.push([hw28(y)*.96,y-.03])}
+ return profileGeo([...o,...o.slice().reverse().map(([z,y])=>[-z,y]),...n.map(([z,y])=>[-z,y]),...n.slice().reverse()],0)})()
 const glass=0x294357,lit=0xfff4ad
 for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  const axis=group(),train=new T.Group();axis.add(train)
@@ -3679,7 +3700,9 @@ for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  let part=(x,y,z,w,h,d,c,roll=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,roll,geo,car)
  const body=0xe2e5df,band=paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?-1:j===num-1?1:0
 // 車体・屋根（角をまるめた雨どい）
-part(0,.94,0,4.81,.89,.78,body);part(0,1.42,0,4.75,.1,.7,0xc9cfcf);for(let k of [-1,1])B(0,1.38,k*.37,4.77,.07,.07,0xaab3b4,0,k*.6,0,box,car)
+part(0,.98,0,4.81,.975,.784,body,0,carBody28)
+{const y0=.98+.33*.975,h=.17*.975+.009;part(0,y0+h/2-.026,0,4.78,h+.03,.79,0xc4cacb,0,carRoof28)}
+for(let k of [-1,1])part(0,1.272,k*.391,4.8,.022,.014,0xaab3b4)
 // 床下の機器と台車・車輪
 part(0,.4,0,4.6,.12,.66,0x2f3539);for(let x of [-.9,-.2,.55])part(x,.3,0,.5,.16,.5,0x3a4044)
 for(let k of [-1,1]){part(k*1.62,.24,0,.92,.12,.62,0x2a2f33);for(let w of [-.27,.27]){
@@ -3744,10 +3767,10 @@ if(k===cab&&paint===0x72c32b){
  part(2.54*k,.451,0,.139,.091,.137,0x23282b)
 }else if(k===cab&&paint===0xffc000){
  const lead=k===dir
- part(2.42*k,.98,0,.07,.9,.79,body)
+ face28(part,2.42*k,-.5,.5,.07,body,.002)
  part(2.452*k,.62,0,.04,.22,.795,0xd9ddde,0,bezel)
  part(2.47*k,.735,0,.032,.085,.8,band)
- part(2.47*k,1.1,0,.06,.66,.79,0x0d1217,0,bezel)
+ face28(part,2.47*k,-.215,.47,.06,0x0d1217,.004)
  part(2.505*k,1.15,0,.024,.38,.7,glass,0,bezel)
  part(2.512*k,1.15,-.18,.012,.36,.006,0x0d1217)
  part(2.507*k,1.355,0,.012,.07,.34,0x0a0e12)
@@ -3756,7 +3779,7 @@ if(k===cab&&paint===0x72c32b){
  for(let t of [-1,1]){
   part(2.51*k,.86,t*.3,.014,.05,.11,lead?lit:0x4a1a1a)
   part(2.51*k,.92,t*.3,.014,.04,.11,lead?0x3a1414:0xe03e37)
-  part(2.49*k,1.1,t*.396,.04,.66,.012,0x0d1217)
+  part(2.49*k,1.03,t*.392,.04,.52,.012,0x0d1217)
  }
  part(2.5*k,.42,0,.09,.14,.66,0x3b4246)
  part(2.535*k,.33,0,.03,.07,.74,0x2b3034)
@@ -4561,7 +4584,7 @@ function updateCamera(){
  if(mode===4&&DRV.on&&focus===3){
   // 運転中の追尾：ジオラマを 右うしろ斜め上から 見下ろす（先頭の少し先を見る）、進む先の線路と駅を見る（ピンチで遠近）
   const k=Math.max(.45,Math.min(2.5,r/15)),head=p+dir*((trip.train.children.length-1)*2.35+2.48)
-  camera.position.copy(where(head-dir*(9+6*k),trip.t+SIDE28*dir*(4+2.5*k),8.5+5*k));target.copy(where(head+dir*(1+2*k),trip.t,0))
+  camera.position.copy(where(head-dir*(9+6*k),trip.t+SIDE28*dir*(4+2.5*k),6+3.6*k));target.copy(where(head+dir*(1+2*k),trip.t,0))
   camera.lookAt(target);return
  }
  if(mode===5||mode===4){
