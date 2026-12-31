@@ -111,7 +111,7 @@ export async function picture(sizes,level){
 }
 // Coordinates are along-track, normal offset, height above the rails.
 // Every segment has its own tangent so the joints follow the surveyed bends.
-export function district({T,B,box,disk,motor,group,label,walk,tree,panels,signs}){
+export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panels,signs}){
  const cement=0xb8b5aa,iron=0x56656b,rail=0xb1babb,rust=0x614d40,stone=0x92999a,cream=0xf1eee0,glass=0x385468,dark=0x273642,green=0x288541,yellow=0xffcc1b,light=0xfff8d0,orange=0xef7437
  const cells=new Map()
  function cell(s){
@@ -139,7 +139,12 @@ export function district({T,B,box,disk,motor,group,label,walk,tree,panels,signs}
   beam(l,r,t,-.065,.815,.065,0x5e5850)
   for(let k of [-1,1])beam(l,r,t+k*.43,-.085,.17,.032,0x6b655b)
   let pc=0
-  for(let j=l;j<r;j+=.15)b(j,t,-.036,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][pc++%7%3],0,grade(j))
+  for(let j=l;j<r;j+=.15){
+   const [x,z,a]=track(j,t),h=altitude(j),g=grade(j),C=cell(j)
+   B(x,h-.036,z,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][pc++%7%3],a,0,g,sleeper||box,C)
+   // 締結装置（レールをまくら木に留める金具とパッド）
+   for(const k of [-1,1]){const o=k*.133,X=x+Math.sin(a)*o,Z=z+Math.cos(a)*o;B(X,h-.012,Z,.03,.012,.06,0x2c3033,a,0,g,box,C);B(X,h-.016,Z,.05,.006,.03,0x1d2022,a,0,g,box,C)}
+  }
   for(let k of [-1,1]){
    // The running rail head, web and foot are separate.
    const n=Math.ceil((r-l)/1.16)

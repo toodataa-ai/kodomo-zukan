@@ -799,6 +799,15 @@ return {cpu:true,domElement:canvas,setPixelRatio(){},shadowMap:{},setSize,render
 export const ports=[{axis:'x',ends:[-117,117],tracks:[-.6,.6],rail:5.8},{axis:'z',ends:[-117,117],tracks:[-2.95,-.6,.6,2.95],rail:2.8}]
 export function district(){
 const root=new T.Group(),box=new T.BoxGeometry(),disk=new T.CylinderGeometry(.5,.5,1,10),pi=Math.PI
+// PCまくら木の形：レールの乗る両端が太く、中央は細く低い。上の角は面を取る（長さ方向は z）
+const sleeperGeo=(()=>{const g=new T.BoxGeometry(1,1,1,1,2,12),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  let x=p.getX(i),y=p.getY(i),z=p.getZ(i),m=1-Math.min(1,Math.max(0,(Math.abs(z)-.12)/.16)),k=m*m*(3-2*m)
+  x*=1-.2*k;if(y>0){x*=.8;y*=1-.3*k}
+  if(Math.abs(z)>.49&&y>0)z*=.97
+  p.setXYZ(i,x,y,z)
+ }
+ g.computeVertexNormals();return g})()
 const lighting=[];const mat=new T.MeshStandardMaterial({roughness:.81}),batches=new Map(),pose=new T.Object3D(),trains=[],signs=[]
 // Local-space procedural material grain, independent of camera motion.
 // 線路の素材（Nゲージ「海辺の町」と同じ作り方）：バラストは粒の濃淡とレールの間のしみ・肩は明るく、レールは上面だけ金属の光で側面はさび色
@@ -809,6 +818,15 @@ sh.fragmentShader='varying vec3 vGL,vGW;\nfloat gh(vec2 p){return fract(sin(dot(
 vec3 c=diffuseColor.rgb*mix(1.,.7+.55*g,k)*mix(1.,.9+.2*g2,k2);
 float tp=step(.45,vGL.y);c=mix(c,c*vec3(.7,.6,.5),(1.-smoothstep(.06,.14,abs(vGL.z)))*.45*tp);c=mix(c,c*vec3(1.08,1.04,.96),smoothstep(.36,.5,abs(vGL.z))*.3);
 diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast28';return m})()
+// まくら木の素材：コンクリートの細かいざらつき、レールの下のさび色のしみ、下のほうの砂ぼこり
+const SLPM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.93});m.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vSL,vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvSW=(modelMatrix*w).xyz;vSL=position;}')
+sh.fragmentShader='varying vec3 vSL,vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(91.7,247.3)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 q=vSW.xz*260.+vSW.y*90.;float f=1.-smoothstep(.5,1.5,length(fwidth(q)));float n=sh2(floor(q));
+vec3 c=diffuseColor.rgb*mix(1.,.86+.24*n,f);
+float rs=1.-smoothstep(.03,.09,abs(abs(vSL.z)-.28));c=mix(c,c*vec3(.66,.5,.4),rs*.55);
+c*=mix(.72,1.,smoothstep(-.5,.3,vSL.y));c=mix(c,c*vec3(.9,.86,.8),smoothstep(.38,.5,abs(vSL.z))*.4);
+diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'sleeper28';return m})()
 const RAILM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.4,metalness:.5});m.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vRN;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvRN=objectNormal;')
 sh.fragmentShader='varying vec3 vRN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rtop=step(.5,vRN.y);diffuseColor.rgb=mix(vec3(.34,.22,.15),vec3(.86,.87,.88),rtop);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.9,.28,rtop);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(.05,.7,rtop);')}
@@ -855,7 +873,7 @@ function styleFor(c){
  switch(c){
  case 0x5e5850:case 0x6b655b:return 'ballast'
  case 0xc1c0b8:case 0xb2bbbc:return 'rail'
- case 0xb8b4aa:case 0xaeaaa0:case 0xc0bcb2:return 'stone'
+ case 0xb8b4aa:case 0xaeaaa0:case 0xc0bcb2:return 'sleeper'
  case 0x293c4b:case 0x385464:case 0x557880:case 0x3b5769:case 0x84a1a6:case 0x385468:case 0x719199:case 0x4d6d7d:case 0x2f4959:case 0x9faeaa:case 0x294357:case 0x233d50:case 0x294253:return 'window'
  case 0x586168:case 0x796f62:case 0x78695f:case 0x979895:case 0xd2cbbd:return 'road'
  case 0x475667:case 0x899497:case 0x747e83:case 0x8c989c:case 0x69817d:case 0xc0bfb7:case 0x71898d:return 'steel'
@@ -867,10 +885,10 @@ function styleFor(c){
 function B(x,y,z,w,h,d,c,ry=0,rx=0,rz=0,geo=box,parent=root){
  if(!batches.has(parent))batches.set(parent,new Map())
  let bank=batches.get(parent)
- const sp=styleFor(c),style=parent===root||sp==='ballast'||sp==='rail'?sp:(c===0x294357||c===0x294253?'window':'body')
+ const sp=styleFor(c),style=parent===root||sp==='ballast'||sp==='rail'||sp==='sleeper'?sp:(c===0x294357||c===0x294253?'window':'body')
  const tag=geo.uuid+style
  if(!bank.has(tag)){
-  if(!materialCache.has(style))materialCache.set(style,style==='ballast'?BALM28:style==='rail'?RAILM28:paintMaterial(false,style))
+  if(!materialCache.has(style))materialCache.set(style,style==='ballast'?BALM28:style==='rail'?RAILM28:style==='sleeper'?SLPM28:paintMaterial(false,style))
   bank.set(tag,{geo,arr:[],surface:materialCache.get(style)})
  }
  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix()
@@ -2051,7 +2069,12 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  for(let t of tracks){
  beam(0,-.053,t,235,.055,.81,0x5e5850)
  for(let s of [-1,1])beam(0,-.07,t+s*.43,235,.03,.16,0x6b655b)
- for(let x=-117;x<117;x+=.15)beam(x,-.036,t,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][Math.floor(rnd()*3)])
+ for(let x=-117;x<117;x+=.15){
+  const [X,Z,a]=line(idx,x,t),Y=(idx?y:S.altitude(x)),g=idx?0:S.grade(x)
+  B(X,Y-.036,Z,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][Math.floor(rnd()*3)],a,0,g,sleeperGeo)
+  // 締結装置（レールをまくら木に留める金具とパッド）
+  if(Math.abs(x)>26.9)for(const s of [-1,1]){const [U,V]=line(idx,x,t+s*railOffset());B(U,Y-.012,V,.03,.012,.06,0x2c3033,a,0,g);B(U,Y-.016,V,.05,.006,.03,0x1d2022,a,0,g)}
+ }
  for(let s of [-1,1])beam(0,.01689-railSection.headHeight/2,t+s*railOffset(),235,railSection.headHeight,railSection.head,0xc1c0b8)
  beam(0,contact21,t,235,.012,.012,steel)
  }
@@ -3770,7 +3793,7 @@ for(let [idx,t,color,dir,phase,count] of routes.slice(6)){
 // GPU: submit the whole crowd in one draw per geometry. The software
 // renderer caches rigid bone geometry and follows the bone matrices instead.
 const extDoors=[]
-const extCells=S.district({T,B,box,disk,motor:motor21,group,label,walk:promenade21,tree:tree21,panels:extDoors,signs})
+const extCells=S.district({T,B,box,sleeper:sleeperGeo,disk,motor:motor21,group,label,walk:promenade21,tree:tree21,panels:extDoors,signs})
 const actorBanks21=new Map(),world21=new T.Matrix4()
 if(!renderer.cpu){
  for(let [parent,bank] of batches){
@@ -4531,9 +4554,9 @@ function updateCamera(){
   let [x,z]=line(trip.idx,s,t);return new T.Vector3(x,(trip.idx?trip.train.position.y:S.altitude(s))+h,z)
  }
  if(mode===4&&DRV.on&&focus===3){
-  // 運転中の追尾：先頭車のすぐうしろ・屋根の少し上（背中）から、進む先の線路と駅を見る（ピンチで遠近）
+  // 運転中の追尾：先頭から2両ほどうしろ・高さ約20mの上空（背中）から、進む先の線路と駅を見る（ピンチで遠近）
   const k=Math.max(.45,Math.min(2.5,r/15)),head=p+dir*((trip.train.children.length-1)*2.35+2.48)
-  camera.position.copy(where(head-dir*(4+5*k),trip.t,1.05+.45*k));target.copy(where(head+dir*(24+6*k),trip.t,.45))
+  camera.position.copy(where(head-dir*(9+6*k),trip.t,2.9+1.6*k));target.copy(where(head+dir*(22+8*k),trip.t,.2))
   camera.lookAt(target);return
  }
  if(mode===5||mode===4){
