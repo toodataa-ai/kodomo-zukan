@@ -599,6 +599,8 @@ for(let i=0;i<390;i++)B(rand()*90-45,SEA+.012,rand()*72-30,.15+rand()*1.2,.012,.
 for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,z,.04+rand()*.22,.035,.1,pick([0xaaba72,0x7e9652,0x879c67]),rand()*3)}
 // Decks follow the grade. Leave the road opening free of piers.
 const PIERS=[]
+// まくら木：本線はコンクリート（PCまくら木）。少しずつ色を変える
+const PCT=[0xb8b4aa,0xaeaaa0,0xc0bcb2]
 for(let id of [0,3,12]){
 setup(id);var lastM=0
 const count=Math.ceil(L/(id===12?.39:.29)),step=L/count
@@ -615,7 +617,8 @@ let nextP=track(s+step),aa=yaw(s+step),offB=nextP.clone().addScaledVector(new V(
 let sep=offB.distanceTo(off)+.034
 let r=off.clone().lerp(offB,.5)
 B(r.x,r.y-.22,r.z,sep,.18,1.18,[BALM,0x898378],a,gr)
-B(off.x,h+.145,off.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,7)*3)],a,gr)
+B(off.x,h+.145,off.z,.115,.09,.89,PCT[Math.floor(hash2(i,7)*3)],a,gr)
+if(!(h>.005||p.z>20))for(let sd of [-1,1]){let q=r.clone().addScaledVector(n,sd*.68);B(q.x,q.y-.31,q.z,sep,.05,.3,[BALM,0x8a857b],a,gr,sd*.5)}
 for(let k of [-.22,.22]){
 let q=r.clone().addScaledVector(n,k)
 B(q.x,q.y-.046,q.z,sep+.021,.074,.045,[RAILM,0xbac0bf],a,gr)}
@@ -623,7 +626,9 @@ if(h>.005||p.z>20)B(r.x,r.y-.46,r.z,sep+.05,.41,1.64,0x91918c,a,gr)
 if(i%25===0&&!tunnel&&!city&&!under)B(off.x,h+2.53,off.z,.06,.07,1.56,0x43494c,a)
 let fork=Math.min(...[0,...starts.slice(1)].map(q=>Math.abs(signed(s-q))))<6
 B(p.x,h+.04,p.z,step+.026,.18,1.14,[BALM,pick([0x817d74,0x948e85,0x807b71])],a,gr)
-B(p.x,h+.145,p.z,.115,.09,.89,[0x594b40,0x4e4136,0x625245][Math.floor(hash2(i,3)*3)],a,gr)
+B(p.x,h+.145,p.z,.115,.09,.89,PCT[Math.floor(hash2(i,3)*3)],a,gr)
+// バラストの肩：線路の両わきを、平らな板のはしではなく、ななめに地面へ下がる砂利の斜面にする
+if(!(h>.005||p.z>20))for(let sd of [-1,1]){let q=p.clone().addScaledVector(n,sd*.68);B(q.x,h-.01,q.z,step+.026,.05,.3,[BALM,pick([0x8a857b,0x958f86])],a,gr,sd*.5)}
 for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
 if(!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
 // 閉そく信号機（フード・灯・背板・番号札）と、速度制限・勾配の標識
