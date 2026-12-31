@@ -2,8 +2,11 @@ import * as T from './three.js'
 import {soft} from './soft.js'
 import {makeFac} from './fac.js'
 const el=id=>document.getElementById(id), stage=el('stage'), renderer=!/[?&]soft\b/.test(location.search)&&document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+// タブレット・スマホは 画面のこまかさを下げ、かげの更新を 2コマに1回にする。重い時は 自動で こまかさを下げる
+const MOB=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
+const DPRMAX=Math.min(devicePixelRatio,MOB?1.3:1.7);let dpr=DPRMAX,perfN=0,perfT=0,perfLast=0,shadowF=0
+renderer.setPixelRatio(dpr)
+renderer.shadowMap.enabled=true;if(MOB)renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFShadowMap
 const sky=new T.HemisphereLight(0xfffaff,0xc5b598,1.65),sun=new T.DirectionalLight(0xffecd0,2.15)
 sun.position.set(-33,46,24);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.00014
@@ -3072,7 +3075,7 @@ STRIPS.clear()}
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 // ジオラマ風：模型を写真にとったように、ピント（見ている所）から前後に離れるほど奥行きでぼかす。色は控えめに整え、明るい所はやわらかく
-const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
+const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:MOB?0:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
 const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()}},depthTest:false,depthWrite:false,
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
 fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR;uniform vec2 uPx;varying vec2 vU;
@@ -3275,6 +3278,9 @@ mesh.visible=enabled&&(rg?b.center.distanceToSquared(camera.position)<(b.radius+
 }
 sun.position.set(target.x-33,46,target.z+24);sun.target.position.set(target.x,0,target.z);sun.target.updateMatrixWorld()
 sun.castShadow=!overview
+if(MOB)renderer.shadowMap.needsUpdate=(shadowF++&1)===0
+{const now=performance.now(),dt=now-perfLast;perfLast=now;if(dt<200){perfT+=dt;perfN++}
+ if(perfN>=90){const avg=perfT/perfN;perfN=perfT=0;const nd=avg>26&&dpr>1?Math.max(1,dpr-.15):avg<15&&dpr<DPRMAX?Math.min(DPRMAX,dpr+.1):dpr;if(nd!==dpr){dpr=nd;renderer.setPixelRatio(dpr);resize()}}}
 updateTrip(mid,dir)
 if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
 const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio()
