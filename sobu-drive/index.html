@@ -349,6 +349,7 @@ function refresh14(now){
   const restored=String(g.key).startsWith('m28_')
   const close=restored?(g.d<6.5&&high28++<3):g.d<0||rank===0&&g.d<23
   g.want=g.d>134?0:isExt?(close?3:rank<9&&g.d<61?2:1):(close||rank<3&&g.d<32?2:1)
+  if(LOWMEM28&&DRV.on)g.want=Math.min(g.want,g.d<20?2:1)
   if(g.level>Math.max(g.want,1)&&g.small)set14(g,g.small,1)
  }
  pump14()
@@ -376,6 +377,8 @@ const routes=[[0,-.6,0xffc000,1,-2,10],[1,.6,0x72c32b,-1,2,11],[1,-2.95,0x029ed9
 routes.push([1,-4.45,0x208244,-1,-6,10],[1,-8.55,0x039691,1,-3,10])
 // 運転ゲーム：水道橋方面の総武線 routes[3]（phase 17）は、運転中は時刻表ではなく運転ロジックで動かす
 const DRV={on:false,st:DR.fresh()}
+// iPhone・iPad はメモリが少ないので、運転中は 画像の細かさと 画面の解像度を おさえる（途中でページが閉じられないように）
+const LOWMEM28=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)||/lowmem/.test(location.search)
 const sdoor=(time,phase,i)=>DRV.on&&phase===17?(DRV.st.phase==='door'&&DR.STOPS[DRV.st.at].idx===i?DRV.st.door:0):S.door(time,phase,i)
 function elapsed(time,phase){if(S.sobuPhase(phase))return S.service(time,phase).t;return ((time+phase+21)%42+42)%42-21}
 function opening(time,phase){if(S.sobuPhase(phase))return sdoor(time,phase,2);return Math.max(0,Math.min(1,(2.45-Math.abs(elapsed(time,phase)))*1.65))}
@@ -3951,7 +3954,7 @@ function display(){
 }
 toggle.onclick=()=>{flat=!flat;display()}
 if(renderer){
-renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.shadowMap.enabled=true
+renderer.setPixelRatio(Math.min(LOWMEM28?1.3:1.6,devicePixelRatio));renderer.shadowMap.enabled=true
 // 第28版は x を -245〜317 で切っていて両国・水道橋が描かれなかったため、5駅ぶんに広げる
 renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),530),new T.Plane(new T.Vector3(-1,0,0),560),new T.Plane(new T.Vector3(0,0,1),125),new T.Plane(new T.Vector3(0,0,-1),125)]
 renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -4095,7 +4098,7 @@ const lensBtn=document.querySelector('#lens');lensBtn.textContent='模型レン�
 lensBtn.onclick=()=>{miniature=!miniature;lensBtn.setAttribute('aria-pressed',miniature);lensBtn.textContent='模型レンズ　'+(miniature?'入':'切')}
 
 const sun=new T.DirectionalLight(0xffefd2,2.1),fill=new T.HemisphereLight(0xfffcf6,0x9eaac0,1.87)
-sun.position.set(-46,64,33.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+sun.position.set(-46,64,33.4);sun.castShadow=true;sun.shadow.mapSize.set(LOWMEM28?1024:2048,LOWMEM28?1024:2048)
 Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:165});sun.shadow.normalBias=.018;sun.shadow.bias=-.00009
 scene.add(sun,fill)
 let focus=1,night=false,running=true,time=0,mode=0,ax,el,r,target=new T.Vector3()
@@ -4774,7 +4777,7 @@ let reset28=0
 $d('dReset').onclick=()=>{if(st.at===0&&st.phase==='ready'&&!st.d||performance.now()-reset28<3000){reset28=0;$d('dReset').textContent='↺ はじめから';restart();return}reset28=performance.now();$d('dReset').textContent='もう一度 おすと 両国へ';setTimeout(()=>{if(reset28&&performance.now()-reset28>=2900){reset28=0;$d('dReset').textContent='↺ はじめから'}},3000)}
 $d('dAgain').onclick=restart
 function enterDrive(){setTimeout(roof28);if(flat&&renderer){flat=false;display()}DRV.on=true;document.body.classList.add('drive');drvBox.hidden=false;$d('dEnter').hidden=true;document.querySelector('details').open=false;showAuto();showNotch();$d('dLv').textContent=DR.LV[st.lv][0];view(mode===5?5:4);saveNow()}
-function exitDrive(){DRV.on=false;roof28();document.body.classList.remove('drive');drvBox.hidden=true;$d('dRes').hidden=true;$d('dEnter').hidden=false;st.paused=true;running=true;document.querySelector('#run').textContent='Ⅱ 停止';saveNow();view(0)}
+function exitDrive(){DRV.on=false;roof28();if(evict28)for(const e of evict28)if(e.off){e.off=false;e.m.visible=true}mk28.g.visible=false;document.body.classList.remove('drive');drvBox.hidden=true;$d('dRes').hidden=true;$d('dEnter').hidden=false;st.paused=true;running=true;document.querySelector('#run').textContent='Ⅱ 停止';saveNow();view(0)}
 $d('dExit').onclick=exitDrive;$d('dResExit').onclick=exitDrive;$d('dEnter').onclick=()=>{enterDrive();if(st.phase!=='done')setPause(false)}
 document.addEventListener('keydown',e=>{
  if(!DRV.on||e.target.closest?.('select,input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return
@@ -4821,8 +4824,18 @@ function gauge28(){
  $d('dgTrain').style.left=X(r)+'%';const tol=DR.LV[st.lv][1];$d('dgZone').style.left='92%';$d('dgZone').style.width=(X(-tol)-X(tol))+'%'
  const ts=$d('dgTicks').children;[100,50,20,10,0].forEach((m,j)=>ts[j].style.left=X(m)+'%')
 }
+// 運転中は 遠くの看板・標識の画像を GPU から外し、近づいたら また 読みこむ（走るほどメモリが ふえないように）
+let evict28=null,evictT28=0
+function evict28run(){
+ const now=performance.now();if(now-evictT28<700)return;evictT28=now
+ if(!evict28){evict28=[];scene.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m&&!Array.isArray(m)&&m.map&&m.map.image instanceof HTMLCanvasElement&&m.map.image.width>8){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();evict28.push({o,m,c:o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),off:false})}})}
+ const p=camera.position,R=LOWMEM28?70:110
+ for(const e of evict28){const far=DRV.on&&e.c.distanceTo(p)>R
+  if(far&&!e.off){e.off=true;e.m.visible=false;e.m.map.dispose()}
+  else if(!far&&e.off){e.off=false;e.m.visible=true}}
+}
 function driveUI(){
- marker28();gauge28()
+ marker28();gauge28();evict28run()
  const i=DR.nextIndex(st),p=DR.STOPS[i],r=DR.rem(st)
  const atSt=st.phase==='door'||st.phase==='align'||st.phase==='done'||st.phase==='ready'&&!st.v
  const here=DR.STOPS[st.at]
@@ -4900,6 +4913,6 @@ function furi28(root){
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
-window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode}}
+window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town,renderer},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode}}
 requestAnimationFrame(frame)
 </script></html>
