@@ -59,13 +59,13 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 </style>
 <div id="note"></div>
 <div id="drv" hidden>
-<div id="dTop"><div id="dNext"><small id="dNextL">つぎは</small><b id="dSta">浅草橋</b><span id="dCode">JB20</span></div><div id="dRem"><small>とまる いちまで</small><b id="dDist">835</b><span>m</span></div><div id="dLim" aria-label="せいげん そくど"><i id="dLimV">60</i><small id="dLimN"></small></div><div id="dSpd"><b id="dKmh">0</b><small>km/h</small></div><div id="dStar">★ 0</div></div>
+<div id="dTop"><div id="dNext"><small id="dNextL">つぎは</small><b id="dSta">浅草橋</b><span id="dCode">JB20</span></div><div id="dRem"><small>とまる いちまで</small><b id="dDist">835</b><span>m</span><small id="dTime"></small></div><div id="dLim" aria-label="せいげん そくど"><i id="dLimV">60</i><small id="dLimN"></small></div><div id="dSpd"><b id="dKmh">0</b><small>km/h</small></div><div id="dStar">★ 0</div></div>
 <div id="dLine" aria-hidden="true"><i id="dTrain"></i></div>
 <div id="dMsg" role="status" aria-live="polite"></div>
 <div id="dGauge" hidden aria-hidden="true"><div id="dgBar"><i id="dgZone"></i><i id="dgFlag">🚩</i><i id="dgTrain">🚃</i></div><div id="dgTicks"><span>100m</span><span>50</span><span>20</span><span>10</span><span>0</span></div></div>
-<div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dLv">かんたん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
+<div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dLv">かんたん</button><button id="dSecB">🗺 くかん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
 <div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
-<div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
+<div id="dSec" hidden><div><h2>どこを 運転する？</h2><div id="dSecL"></div><button id="dSecX">とじる</button></div></div><div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
 <button id="dEnter" hidden>🚃 両国から 運転する</button>
 <style>
@@ -80,6 +80,7 @@ body.drive #platforms,body.drive #sobu22,body.drive #openloop,body.drive footer,
 #dTrain{position:absolute;top:12px;width:14px;height:8px;margin-left:-7px;border-radius:3px;background:#ffe35a;border:1px solid #162239;box-shadow:0 0 6px #ffe35a}
 #dMsg{position:fixed;left:50%;transform:translateX(-50%);top:max(166px,calc(env(safe-area-inset-top) + 160px));max-width:94vw;width:max-content;text-align:center;background:#122837ee;border-radius:10px;padding:7px 12px;font-size:13px}#dMsg:empty{display:none}
 #dGauge{position:fixed;left:50%;transform:translateX(-50%);top:max(212px,calc(env(safe-area-inset-top) + 206px));width:min(86vw,420px);background:#101e30ee;border-radius:12px;padding:6px 10px 3px;pointer-events:none}#dgBar{position:relative;height:16px;background:linear-gradient(90deg,#3a4a5c,#5c6c7e);border-radius:8px}#dgBar i{position:absolute;top:50%;transform:translate(-50%,-50%);font-style:normal}#dgZone{height:16px;background:#38d36b;border-radius:4px;transform:translate(-50%,-50%)!important}#dgFlag{font-size:16px;left:92%;top:20%!important}#dgTrain{font-size:18px;transition:left .1s linear}#dgTicks{position:relative;height:12px;font-size:9px;color:#bdd0dc}#dgTicks span{position:absolute;transform:translateX(-50%)}
+#dTime{color:#9fe0b8;font-weight:700}#dTime.late{color:#ff8a7a}
 #dLim{text-align:center;min-width:44px}#dLim i{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;border:4px solid #e0261e;color:#14202c;font:800 15px/1 system-ui;font-style:normal;box-sizing:border-box}#dLim small{white-space:nowrap;color:#ffe35a;font-weight:700;min-height:12px}#dLim.soon i{animation:wb2 .6s infinite alternate}
 #dMsg.warn{color:#fff;background:#c4161ce8;font-size:17px;font-weight:800;animation:wb .45s ease-in-out infinite alternate}@keyframes wb{to{background:#ff3b30f0}}
 #dKmh.over{color:#ff4b3e!important;animation:wb2 .45s infinite alternate}@keyframes wb2{to{color:#fff!important}}
@@ -97,12 +98,14 @@ ruby{ruby-position:over}rt{font-size:.5em;font-weight:600;letter-spacing:0;line-
 #notches .lab{position:absolute;left:3px;width:36%;transform:translateY(-50%);font-size:11px;font-weight:bold;text-align:right;color:#c7d6d1}
 #notches .lab.b{color:#f0a196}#notches .lab.eb{color:#ff6d5c}#notches .lab.p{color:#9fe0b8}#notches .lab.on{color:#ffd45a}
 #notches .tick{position:absolute;left:42%;width:10%;height:2px;background:#5d7378;transform:translateY(-50%)}
-#grip{position:absolute;left:50%;width:44%;height:24px;transform:translateY(-50%);transition:top .08s;pointer-events:none}
+#grip{position:absolute;left:46%;width:52%;height:32px;transform:translateY(-50%);transition:top .08s;pointer-events:none}
 #grip i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#f4f6f5,#b9c2c4 55%,#8d989b);box-shadow:0 3px 6px #0009,inset 0 1px 0 #fff}#grip b{position:absolute;left:12%;right:12%;top:44%;height:3px;border-radius:2px;background:#2b3a3e}
+#mascon.hold #grip i{background:linear-gradient(#fff,#d7dee0 55%,#a3aeb1);box-shadow:0 0 0 3px #ffd45a,0 3px 6px #0009}#grip.kick{animation:gk .12s}@keyframes gk{50%{transform:translateY(-50%) scale(1.12)}}
 #mascon.auto #grip i{background:linear-gradient(#e2f6ee,#9fd8c3 60%,#6fae98)}
 #stop{position:absolute;left:4px;right:4px;bottom:-34px;display:none}
 #mascon .mcEnd:last-child{margin-bottom:0}
 #dRes{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1622b8;z-index:8}#dRes>div{background:#fffdf3;color:#152634;border-radius:18px;padding:18px 20px;width:min(360px,92vw);text-align:center}
+#dSec{position:fixed;inset:0;display:grid;place-items:center;background:#06132b99;z-index:7}#dSec>div{background:#fffdf4;color:#162239;border-radius:16px;padding:16px;width:min(88vw,360px)}#dSec h2{margin:0 0 10px;font-size:19px}#dSec button{display:block;width:100%;margin-top:8px;font-size:16px;padding:12px;background:#ffd400;color:#162239;border-radius:10px}#dSec button.all{background:#162239;color:#fff}#dSecX{background:#e5e1d3!important}
 #dRes h2{margin:0 0 8px;font-size:20px}#dRes ol{text-align:left;margin:8px 0 12px;padding-left:22px;line-height:1.8;font-size:14px}#dRes button{display:block;width:100%;margin-top:8px;background:#ffd400;color:#162239;font-size:15px}#dRes button+button{background:#e5ecef}
 #dEnter{position:fixed;left:14px;top:max(145px,calc(env(safe-area-inset-top) + 138px));background:#ffd400;color:#162239;box-shadow:0 3px 12px #0005;z-index:4}
 body.map #dEnter,body.ring #dEnter{display:none}
@@ -175,7 +178,7 @@ import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=30'
-import * as DR from './drive.js?v=2'
+import * as DR from './drive.js?v=3'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -4758,12 +4761,14 @@ function showNotch(){const n=st.auto?DR.OFF:st.notch;[...$d('notches').querySele
 function showAuto(){$d('dAuto').classList.toggle('on',st.auto);$d('dAuto').textContent=st.auto?'🤖 自動運転中':'🕹 手動運転中'}
 // 手応え：Androidは振動、iPhoneはスイッチの触覚フィードバック（Nゲージと同じ）
 function buzz(i){try{if(navigator.vibrate)navigator.vibrate(i===0?[18,30,18]:i===DR.OFF?16:9)}catch(_){}try{$d('hapL').click();if(i===0||i===DR.OFF)setTimeout(()=>$d('hapL').click(),70)}catch(_){}}
-function setNotch(i){i=Math.max(0,Math.min(DR.NOTCH.length-1,i));if(st.auto){st.auto=false;showAuto()}if(i!==st.notch){st.notch=i;buzz(i)}showNotch()}
+function click28(i){try{if(!ac28||ac28.state!=='running')return;const o=ac28.createOscillator(),g=ac28.createGain();o.type='square';o.frequency.value=i===0?240:i===DR.OFF?520:380;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.05,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.05);o.start();o.stop(ac28.currentTime+.06)}catch(_){}}
+function setNotch(i){i=Math.max(0,Math.min(DR.NOTCH.length-1,i));if(st.auto){st.auto=false;showAuto()}if(i!==st.notch){st.notch=i;buzz(i);click28(i);const g=$d('grip');g.classList.remove('kick');void g.offsetWidth;g.classList.add('kick')}showNotch()}
 function pickNotch(e){const r=$d('notches').getBoundingClientRect();setNotch(Math.round((e.clientY-r.top-10)/(r.height-20)*(DR.NOTCH.length-1)))}
-let mcDrag=false
-$d('notches').addEventListener('pointerdown',e=>{e.preventDefault();mcDrag=true;$d('notches').setPointerCapture(e.pointerId);pickNotch(e)})
-$d('notches').addEventListener('pointermove',e=>{if(mcDrag)pickNotch(e)})
-for(const t of ['pointerup','pointercancel'])$d('notches').addEventListener(t,()=>mcDrag=false)
+// レバーの感じ：にぎった所から 上下に うごかした分だけ 1段ずつ動く（1段＝段の間かくの 1.15倍）。動かさずに はなすと その段へ
+let mcDrag=false,mc0=null
+$d('notches').addEventListener('pointerdown',e=>{e.preventDefault();mcDrag=true;$d('notches').setPointerCapture(e.pointerId);const r=$d('notches').getBoundingClientRect();mc0={y:e.clientY,n:st.auto?DR.OFF:st.notch,step:Math.max(22,(r.height-20)/(DR.NOTCH.length-1)*1.15),moved:false};$d('mascon').classList.add('hold')})
+$d('notches').addEventListener('pointermove',e=>{if(!mcDrag||!mc0)return;const dy=e.clientY-mc0.y;if(Math.abs(dy)>8)mc0.moved=true;if(mc0.moved)setNotch(mc0.n+Math.round(dy/mc0.step))})
+for(const t of ['pointerup','pointercancel'])$d('notches').addEventListener(t,e=>{if(mcDrag&&mc0&&!mc0.moved&&t==='pointerup')pickNotch(e);mcDrag=false;mc0=null;$d('mascon').classList.remove('hold')})
 for(const t of ['selectstart','touchstart','dragstart'])$d('notches').addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto();showNotch()}
 function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=on?.16:1;m.depthWrite=!on}
@@ -4771,8 +4776,12 @@ function setPause(p){st.paused=p;if(!p)why28='';running=!p;$d('dPause').classLis
 $d('dPause').onclick=()=>setPause(!st.paused)
 $d('dBack').onclick=()=>{DR.back(st)}
 $d('dHorn').onclick=()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume();for(const f of [698,880]){const o=ac28.createOscillator(),g=ac28.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.06,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.9);o.start();o.stop(ac28.currentTime+.9)}}catch(_){}}
-$d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at){st.msg='むずかしさは 両国で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
-function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode)}
+$d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at!==st.from){st.msg='むずかしさは 両国で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
+function section28(from,to){const lv=st.lv;st=DRV.st=DR.fresh(lv,false,from,to);$d('dSec').hidden=true;$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode);st.msg=DR.STOPS[from].name+' → '+DR.STOPS[to].name+'　マスコンを 下へで しゅっぱつ';st.msgT=4}
+{const L=$d('dSecL'),add=(f,t,c)=>{const b=document.createElement('button');b.textContent=DR.STOPS[f].name+' → '+DR.STOPS[t].name+(t-f>1?'（ぜんぶ）':'');if(c)b.className=c;b.onclick=()=>section28(f,t);L.appendChild(b)}
+ add(0,4,'all');for(let i=0;i<4;i++)add(i,i+1)
+ $d('dSecB').onclick=()=>{$d('dSec').hidden=false;if(!st.paused&&st.phase==='run')setPause(true)};$d('dSecX').onclick=()=>$d('dSec').hidden=true}
+function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false,st.from||0,st.end??4);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode)}
 let reset28=0
 $d('dReset').onclick=()=>{if(st.at===0&&st.phase==='ready'&&!st.d||performance.now()-reset28<3000){reset28=0;$d('dReset').textContent='↺ はじめから';restart();return}reset28=performance.now();$d('dReset').textContent='もう一度 おすと 両国へ';setTimeout(()=>{if(reset28&&performance.now()-reset28>=2900){reset28=0;$d('dReset').textContent='↺ はじめから'}},3000)}
 $d('dAgain').onclick=restart
@@ -4794,10 +4803,10 @@ document.addEventListener('keydown',e=>{
 const shown28={}
 function put28(id,v,prop='textContent'){if(shown28[id+prop]!==v){shown28[id+prop]=v;$d(id)[prop]=v}}
 function showResult(){
- const list=st.results.map(r=>'<li>'+r.name+'　'+(r.auto?'自動':r.retry?'もどって停車 ★':'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'（ずれ '+r.err+'m'+(r.spd?'・速度オーバー':'')+'）')+'</li>').join('')
- $d('dResList').innerHTML=list
+ const list=st.results.map(r=>'<li>'+r.name+'　'+(r.auto?'自動':r.retry?'もどって停車 ★':'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+'（ずれ '+r.err+'m・'+(Math.abs(r.late||0)<=3?'定時':(r.late>0?r.late+'秒 おくれ':(-r.late)+'秒 はやい'))+(r.spd?'・速度オーバー':'')+'）')+'</li>').join('')
+ $d('dResList').innerHTML=list;$d('dRes').querySelector('h2').textContent='🏁 '+DR.STOPS[st.end].name+'に とうちゃく！';$d('dAgain').textContent='もういちど '+DR.STOPS[st.from].name+'から'
  const man=st.results.filter(r=>!r.auto).length,m=Math.floor(st.elapsed/60),sec=Math.round(st.elapsed%60)
- $d('dResSum').textContent=(man?'★ '+st.stars+' / '+man*3+'　':'自動運転で とうちゃく　')+'かかった時間 '+m+'分'+sec+'秒（'+DR.LV[st.lv][0]+'）'
+ $d('dResSum').textContent=(man?'★ '+st.stars+' / '+man*5+'　':'自動運転で とうちゃく　')+'かかった時間 '+m+'分'+sec+'秒（'+DR.LV[st.lv][0]+'）'
  $d('dRes').hidden=false
 }
 // とまる目標：線路の上に光る停止線と停止位置の標識、手前に 50・30・20・10・5m の目印、ずれてよいはばを緑で
@@ -4835,6 +4844,7 @@ function evict28run(){
   else if(!far&&e.off){e.off=false;e.m.visible=true}}
 }
 function driveUI(){
+ {const m=window.__roofM28;if(m&&(m.opacity!==(DRV.on?.16:1)))roof28()}
  marker28();gauge28();evict28run()
  const i=DR.nextIndex(st),p=DR.STOPS[i],r=DR.rem(st)
  const atSt=st.phase==='door'||st.phase==='align'||st.phase==='done'||st.phase==='ready'&&!st.v
@@ -4842,6 +4852,8 @@ function driveUI(){
  put28('dNextL',st.phase==='done'?'しゅうてん':atSt&&st.phase!=='ready'?'停車中':st.phase==='ready'?here.name+' → つぎは':'つぎは')
  put28('dSta',atSt&&st.phase!=='ready'?here.name:p.name);put28('dCode',atSt&&st.phase!=='ready'?here.code:p.code)
  put28('dDist',st.phase==='done'||st.phase==='door'?'0':r<0?'-'+Math.round(-r):String(Math.round(r)))
+ {const tg=DR.nextIndex(st),left=Math.round(DR.SCHED[tg]-(st.phase==='ready'?0:st.secT||0)),f=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0')
+  put28('dTime',st.phase==='door'||st.phase==='done'?'':left>=0?'⏱ あと '+f(left):'⏱ '+f(-left)+' おくれ');$d('dTime').classList.toggle('late',left<0)}
  const L28=DR.limitAt(st.d),nx28=st.phase==='door'?null:DR.nextLimit(st.d,600)
  put28('dLimV',String(L28));put28('dLimN',nx28?(nx28.v<L28?'▼':'▲')+nx28.v+' あと'+Math.round(nx28.dist)+'m':'せいげん')
  $d('dLim').classList.toggle('soon',!!nx28&&nx28.v<L28&&nx28.dist<300)

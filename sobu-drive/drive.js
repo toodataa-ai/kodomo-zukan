@@ -27,27 +27,33 @@ const kmh2ms=v=>v/3.6
 // 速さ v(km/h) から減速度 a(km/h毎秒) で止まるまでのきょり（m）
 export const stopDist=(v,a)=>v<=0?0:kmh2ms(v)*v/(2*a)
 
-export function fresh(lv=0,auto=false){
- return {d:0,v:0,notch:OFF,auto,lv,at:0,phase:'ready',door:0,doorT:0,results:[],stars:0,ats:false,over:0,retry:0,spd:0,atsv:false,paused:false,msg:'',msgT:0,elapsed:0}
+// 駅と駅のあいだの 定時（出発してから 停車するまでの 秒数。ゲーム用の値）。SCHED[i] は i-1 → i
+export const SCHED=[0,80,85,75,90]
+// 星は 1〜5。止まる位置のずれ（0〜2点）と 時間のずれ（0〜2点）を 1つに足す
+export function posPts(err,lv){const t=LV[lv][1];return err<=t*.25?2:err<=t*.6?1:0}
+export function timePts(dt){dt=Math.abs(dt);return dt<=3?2:dt<=10?1:0}
+export function fresh(lv=0,auto=false,from=0,to=4){
+ from=Math.max(0,Math.min(3,from|0));to=Math.max(from+1,Math.min(4,to|0))
+ return {d:STOPD[from],v:0,notch:OFF,auto,lv,at:from,from,end:to,secT:0,phase:'ready',door:0,doorT:0,results:[],stars:0,ats:false,over:0,retry:0,spd:0,atsv:false,paused:false,msg:'',msgT:0,elapsed:0}
 }
 // 次に止まる駅（ドア・位置合わせ中と終点では いまの駅）
-export function nextIndex(st){return st.phase==='door'||st.phase==='align'||st.phase==='done'?st.at:Math.min(4,st.at+1)}
+export function nextIndex(st){return st.phase==='door'||st.phase==='align'||st.phase==='done'?st.at:Math.min(st.end??4,st.at+1)}
 export function rem(st){return STOPD[nextIndex(st)]-st.d}
 export const sOf=st=>STOPS[0].s-U*st.d
 
-function stars(err,lv){const t=LV[lv][1];return err<=t*.25?3:err<=t*.6?2:1}
 function say(st,t,sec=3){st.msg=t;st.msgT=sec}
 
 // 停車の判定。うまく止まれたら 位置合わせ→ドア
 function arrive(st,tgt){
  const r=STOPD[tgt]-st.d,err=Math.abs(r),tol=LV[st.lv][1]
  if(err<=tol){
-  let k=st.auto?0:st.retry?1:stars(err,st.lv)
+  const late=Math.round(st.secT-SCHED[tgt])
+  let k=st.auto?0:st.retry?1:1+posPts(err,st.lv)+timePts(late)
   if(k>1&&st.spd>=1.5)k--
-  const m=Math.round(err*10)/10
-  st.results.push({name:STOPS[tgt].name,err:m,stars:k,auto:st.auto,retry:st.retry>0,spd:st.spd>=1.5})
+  const m=Math.round(err*10)/10,tx=Math.abs(late)<=3?'定時':late>0?late+'秒 おくれ':(-late)+'秒 はやい'
+  st.results.push({name:STOPS[tgt].name,err:m,stars:k,auto:st.auto,retry:st.retry>0,spd:st.spd>=1.5,late})
   st.stars+=k
-  say(st,st.auto?'🚉 '+STOPS[tgt].name+' に とうちゃく':st.retry?'もどって 停車できたね ★':k===3?'🎉 ぴったり！ ★★★（ずれ '+m+'m）':'★'.repeat(k)+' 停車成功！（ずれ '+m+'m）',4)
+  say(st,st.auto?'🚉 '+STOPS[tgt].name+' に とうちゃく':st.retry?'もどって 停車できたね ★':(k===5?'🎉 かんぺき！ ':'')+'★'.repeat(k)+'（ずれ '+m+'m・'+tx+'）',5)
   st.at=tgt;st.retry=0;st.over=0;st.spd=0;st.atsv=false
   st.phase=err>.3?'align':'door';st.doorT=0
   return
@@ -63,6 +69,7 @@ export function step(st,dt,grade=()=>0){
  dt=Math.max(0,Math.min(.1,dt))
  if(st.msgT>0)st.msgT-=dt
  st.elapsed+=dt
+ if(st.phase!=='ready'&&st.phase!=='door')st.secT=(st.secT||0)+dt
  const tgt=nextIndex(st)
  if(st.phase==='align'||st.phase==='back'){
   const r=STOPD[st.at+(st.phase==='back'?1:0)]-st.d
@@ -81,7 +88,7 @@ export function step(st,dt,grade=()=>0){
   st.door=T<DOOR_OPEN?T/DOOR_OPEN:T<DOOR_OPEN+DOOR_HOLD?1:Math.max(0,1-(T-DOOR_OPEN-DOOR_HOLD)/DOOR_OPEN)
   if(!st.auto&&st.notch>OFF&&st.door>0&&st.msgT<=0)say(st,'ドアが しまるまで まってね',1.5)
   if(T>=DOOR_OPEN*2+DOOR_HOLD){st.door=0
-   if(st.at===4){st.phase='done';say(st,'🏁 水道橋に とうちゃく！',8)}
+   if(st.at===(st.end??4)){st.phase='done';say(st,'🏁 '+STOPS[st.at].name+'に とうちゃく！',8)}
    else{st.phase='ready';say(st,st.auto?'しゅっぱつ します':'ドアが しまりました。マスコンを 下へ（力行）で しゅっぱつ',4)}
   }
   return
@@ -119,7 +126,7 @@ export function step(st,dt,grade=()=>0){
  const moved=(kmh2ms(st.v)+kmh2ms(nv))/2*dt
  const was=st.v
  st.v=nv;st.d+=moved
- if(st.phase==='ready'&&st.v>0){st.phase='run';st.ats=false;if(!st.auto)say(st,'しゅっぱつ進行！ つぎは '+STOPS[tgt].name,3)}
+ if(st.phase==='ready'&&st.v>0){st.phase='run';st.secT=0;st.ats=false;if(!st.auto)say(st,'しゅっぱつ進行！ つぎは '+STOPS[tgt].name,3)}
  if(st.phase==='run'&&was>0&&st.v===0){st.ats=false
   const r=STOPD[tgt]-st.d
   if(Math.abs(r)<80||r<0)arrive(st,tgt)
@@ -129,26 +136,27 @@ export function step(st,dt,grade=()=>0){
 export function back(st){if(st.phase==='over'){st.phase='back';say(st,'↩ ゆっくり もどります',3)}}
 
 export function save(st){
- const o={d:st.d,v:st.phase==='run'?st.v:0,lv:st.lv,auto:st.auto,at:st.at,phase:st.phase,results:st.results,stars:st.stars,retry:st.retry,elapsed:st.elapsed,notch:st.notch}
- if(o.phase==='door'||o.phase==='align'){o.phase=o.at===4?'done':'ready';o.d=STOPD[o.at]}
+ const o={d:st.d,v:st.phase==='run'?st.v:0,lv:st.lv,auto:st.auto,at:st.at,phase:st.phase,results:st.results,stars:st.stars,retry:st.retry,elapsed:st.elapsed,notch:st.notch,from:st.from,end:st.end,secT:st.secT}
+ if(o.phase==='door'||o.phase==='align'){o.phase=o.at===st.end?'done':'ready';o.d=STOPD[o.at]}
  if(o.phase==='back')o.phase='over'
  return o
 }
 export function load(o){
- const st=fresh()
- if(!o||typeof o!=='object'){st.paused=true;return st}
+ if(!o||typeof o!=='object'){const st=fresh();st.paused=true;return st}
+ const st=fresh(0,false,typeof o.from==='number'?o.from:0,typeof o.end==='number'?o.end:4)
  const num=(x,a,b,def)=>typeof x==='number'&&isFinite(x)?Math.max(a,Math.min(b,x)):def
- st.d=num(o.d,0,STOPD[4]+60,0);st.v=num(o.v,0,TOPV,0);st.lv=num(o.lv,0,2,0)|0;st.at=num(o.at,0,4,0)|0
+ st.d=num(o.d,0,STOPD[4]+60,0);st.secT=num(o.secT,0,1e4,0);st.v=num(o.v,0,TOPV,0);st.lv=num(o.lv,0,2,0)|0;st.at=num(o.at,0,4,0)|0
  st.auto=!!o.auto;st.retry=o.retry?1:0;st.elapsed=num(o.elapsed,0,1e5,0)
  st.phase=['ready','run','over','done'].includes(o.phase)?o.phase:'ready'
- if(st.at>=4)st.phase='done'
- st.results=Array.isArray(o.results)?o.results.slice(0,4).filter(r=>r&&typeof r.name==='string').map(r=>({name:r.name,err:num(r.err,0,999,0),stars:num(r.stars,0,3,0)|0,auto:!!r.auto,retry:!!r.retry,spd:!!r.spd})):[]
+ st.at=Math.max(st.from,Math.min(st.end,st.at))
+ if(st.at>=st.end)st.phase='done'
+ st.results=Array.isArray(o.results)?o.results.slice(0,4).filter(r=>r&&typeof r.name==='string').map(r=>({name:r.name,err:num(r.err,0,999,0),stars:num(r.stars,0,5,0)|0,auto:!!r.auto,retry:!!r.retry,spd:!!r.spd,late:num(r.late,-999,999,0)|0})):[]
  st.stars=st.results.reduce((a,r)=>a+r.stars,0)
  // 位置と駅の食いちがいを直す（前の駅より後ろ・次の駅をとびこえない）
  if(st.phase==='ready'||st.phase==='done')st.d=STOPD[st.at]
- st.d=Math.max(STOPD[st.at],Math.min(STOPD[Math.min(4,st.at+1)]+60,st.d))
+ st.d=Math.max(STOPD[st.at],Math.min(STOPD[Math.min(st.end,st.at+1)]+60,st.d))
  if(st.phase==='over'){st.over=STOPD[st.at+1]-st.d<0?st.d-STOPD[st.at+1]:0;if(!st.over)st.phase='run'}
- if(st.phase==='run'&&st.at>=4)st.phase='done'
+ if(st.phase==='run'&&st.at>=st.end)st.phase='done'
  st.notch=st.v>0?OFF:OFF
  st.paused=true
  return st

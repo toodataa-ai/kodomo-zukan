@@ -131,3 +131,15 @@ test('区間ごとの制限速度：予告、こえたら星が1つへる、+10�
  const a=D.fresh(0,true);let vmax=0;for(let t=0;t<4000&&a.phase!=='done';t+=.05){D.step(a,.05);if(a.phase==='run')vmax=Math.max(vmax,a.v-D.limitAt(a.d))}
  assert.equal(a.phase,'done');assert(vmax<=1,'auto overspeed '+vmax)
 })
+
+test('1駅区間モードと 5段階の星（位置のずれ＋時間のずれ）',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false,2,3);assert.equal(st.d,D.STOPD[2]);assert.equal(D.nextIndex(st),3)
+ bot(D,st);assert.equal(st.phase,'done');assert.equal(st.at,3);assert.equal(st.results.length,1)
+ assert(st.results[0].stars>=1&&st.results[0].stars<=5)
+ assert.equal(typeof st.results[0].late,'number')
+ assert.equal(D.posPts(0,0),2);assert.equal(D.timePts(2),2);assert.equal(D.timePts(-8),1);assert.equal(D.timePts(30),0)
+ // 区間と時間を 保存して もどせる
+ const s2=D.fresh(0,false,1,2);s2.phase='run';s2.d=D.STOPD[1]+100;s2.secT=12
+ const l=D.load(JSON.parse(JSON.stringify(D.save(s2))));assert.deepEqual([l.from,l.end,Math.round(l.secT)],[1,2,12])
+})
