@@ -135,8 +135,11 @@ export function district({T,B,box,disk,motor,group,label,walk,tree,panels,signs}
   const m=label(x,altitude(s)+y,z,w,h,title,color,a+(side<0?Math.PI:0)+angle);m.userData.survey=true
  }
  function trackbed(l,r,t,wire=true){
-  beam(l,r,t,-.065,.815,.065,0x6a6359)
-  for(let j=l;j<r;j+=.34)b(j,t,-.04,.134,.053,.672,0x796856,0,grade(j))
+  // バラストとPCまくら木（Nゲージ「海辺の町」と同じ作り方。まくら木は実寸 約0.6m間隔）
+  beam(l,r,t,-.065,.815,.065,0x5e5850)
+  for(let k of [-1,1])beam(l,r,t+k*.43,-.085,.17,.032,0x6b655b)
+  let pc=0
+  for(let j=l;j<r;j+=.15)b(j,t,-.036,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][pc++%7%3],0,grade(j))
   for(let k of [-1,1]){
    // The running rail head, web and foot are separate.
    const n=Math.ceil((r-l)/1.16)
@@ -144,11 +147,13 @@ export function district({T,B,box,disk,motor,group,label,walk,tree,panels,signs}
     const p=l+(r-l)*j/n,q=l+(r-l)*(j+1)/n
     let [x,z,a]=track(p,t),[X,Z,A]=track(q,t),o=k*.133
     x+=Math.sin(a)*o;z+=Math.cos(a)*o;X+=Math.sin(A)*o;Z+=Math.cos(A)*o
-    for(let [h,d,H,c]of [[.012,.016,.011,rail],[-.003,.006,.021,iron],[-.018,.036,.009,rust]]){
+    for(let [h,d,H,c]of [[.012,.016,.011,0xb2bbbc],[-.003,.006,.021,iron],[-.018,.036,.009,rust]]){
      B((X+x)/2,(altitude(p)+altitude(q))/2+h,(Z+z)/2,Math.hypot(X-x,Z-z,altitude(q)-altitude(p))+.011,H,d,c,-Math.atan2(Z-z,X-x),0,grade((p+q)/2),box,cell(p))
     }
    }
   }
+  // 線路わきのケーブルトラフ（ふたの目地つき。海辺の町と同じ）
+  if(wire){const o=t+(t<0?-1:1)*.6;beam(l,r,o,-.03,.12,.07,0xa9a59a);beam(l,r,o,.008,.125,.008,0x8f8b80)}
   if(wire){
    beam(l,r,t,contact26,.012,.012,iron);beam(l,r,t,1.365,.009,.009,iron)
    for(let s=l;s<r;s+=2.01)b(s,t,1.27,.01,.19,.01,iron)

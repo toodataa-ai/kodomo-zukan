@@ -62,8 +62,8 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 <div id="dTop"><div id="dNext"><small id="dNextL">つぎは</small><b id="dSta">浅草橋</b><span id="dCode">JB20</span></div><div id="dRem"><small>とまる いちまで</small><b id="dDist">835</b><span>m</span></div><div id="dSpd"><b id="dKmh">0</b><small>km/h</small></div><div id="dStar">★ 0</div></div>
 <div id="dLine" aria-hidden="true"><i id="dTrain"></i></div>
 <div id="dMsg" role="status" aria-live="polite"></div>
-<div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dLv">かんたん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
-<div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div></div>
+<div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dLv">かんたん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
+<div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
 <div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
 <button id="dEnter" hidden>🚃 両国から 運転する</button>
@@ -801,6 +801,18 @@ export function district(){
 const root=new T.Group(),box=new T.BoxGeometry(),disk=new T.CylinderGeometry(.5,.5,1,10),pi=Math.PI
 const lighting=[];const mat=new T.MeshStandardMaterial({roughness:.81}),batches=new Map(),pose=new T.Object3D(),trains=[],signs=[]
 // Local-space procedural material grain, independent of camera motion.
+// 線路の素材（Nゲージ「海辺の町」と同じ作り方）：バラストは粒の濃淡とレールの間のしみ・肩は明るく、レールは上面だけ金属の光で側面はさび色
+const BALM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.97});m.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vGL,vGW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvGW=(modelMatrix*w).xyz;vGL=position;}')
+sh.fragmentShader='varying vec3 vGL,vGW;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 p=vGW.xz+vGW.y;float k=1.-smoothstep(.5,1.5,length(fwidth(p*150.))),k2=1.-smoothstep(.5,1.5,length(fwidth(p*45.)));float g=gh(floor(p*150.)),g2=gh(floor(p*45.+.5));
+vec3 c=diffuseColor.rgb*mix(1.,.7+.55*g,k)*mix(1.,.9+.2*g2,k2);
+float tp=step(.45,vGL.y);c=mix(c,c*vec3(.7,.6,.5),(1.-smoothstep(.06,.14,abs(vGL.z)))*.45*tp);c=mix(c,c*vec3(1.08,1.04,.96),smoothstep(.36,.5,abs(vGL.z))*.3);
+diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast28';return m})()
+const RAILM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.4,metalness:.5});m.onBeforeCompile=sh=>{
+sh.vertexShader='varying vec3 vRN;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvRN=objectNormal;')
+sh.fragmentShader='varying vec3 vRN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rtop=step(.5,vRN.y);diffuseColor.rgb=mix(vec3(.34,.22,.15),vec3(.86,.87,.88),rtop);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.9,.28,rtop);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(.05,.7,rtop);')}
+m.customProgramCacheKey=()=>'rail28';return m})()
 function paintMaterial(geo,style){
  const spec={steel:[.36,.52],window:[.17,.44],stone:[.92,.01],road:[.96,0],body:[.46,.31],chalk:[.8,.03]}
  let [roughness,metalness]=spec[style]
@@ -841,6 +853,9 @@ function paintMaterial(geo,style){
 const materialCache=new Map()
 function styleFor(c){
  switch(c){
+ case 0x5e5850:case 0x6b655b:return 'ballast'
+ case 0xc1c0b8:case 0xb2bbbc:return 'rail'
+ case 0xb8b4aa:case 0xaeaaa0:case 0xc0bcb2:return 'stone'
  case 0x293c4b:case 0x385464:case 0x557880:case 0x3b5769:case 0x84a1a6:case 0x385468:case 0x719199:case 0x4d6d7d:case 0x2f4959:case 0x9faeaa:case 0x294357:case 0x233d50:case 0x294253:return 'window'
  case 0x586168:case 0x796f62:case 0x78695f:case 0x979895:case 0xd2cbbd:return 'road'
  case 0x475667:case 0x899497:case 0x747e83:case 0x8c989c:case 0x69817d:case 0xc0bfb7:case 0x71898d:return 'steel'
@@ -852,10 +867,10 @@ function styleFor(c){
 function B(x,y,z,w,h,d,c,ry=0,rx=0,rz=0,geo=box,parent=root){
  if(!batches.has(parent))batches.set(parent,new Map())
  let bank=batches.get(parent)
- const style=parent===root?styleFor(c):(c===0x294357||c===0x294253?'window':'body')
+ const sp=styleFor(c),style=parent===root||sp==='ballast'||sp==='rail'?sp:(c===0x294357||c===0x294253?'window':'body')
  const tag=geo.uuid+style
  if(!bank.has(tag)){
-  if(!materialCache.has(style))materialCache.set(style,paintMaterial(false,style))
+  if(!materialCache.has(style))materialCache.set(style,style==='ballast'?BALM28:style==='rail'?RAILM28:paintMaterial(false,style))
   bank.set(tag,{geo,arr:[],surface:materialCache.get(style)})
  }
  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix()
@@ -2026,7 +2041,7 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
    beam(0,-.007,r,235,.026,railSection.web,0x83523a)
    beam(0,-.021,r,235,.006,railSection.foot,0x594538)
   }
-  for(let x=-26.9;x<27;x+=.34){
+  for(let x=-26.9;x<27;x+=.15){
    for(let s of [-1,1]){
     beam(x,-.009,t+s*(railOffset()+.022),.058,.021,.024,0x634336)
     beam(x+rnd()*.31,-.023,t+s*(.31+.114*rnd()),.104,.059,.087,[0x837564,0x5d524b,0x736a58,0x979080][Math.floor(rnd()*4)],rnd()*.42)
@@ -2034,9 +2049,10 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
   }
  }
  for(let t of tracks){
- beam(0,-.053,t,235,.055,.81,0x796f62)
- for(let x=-117;x<117;x+=.34)beam(x,-.042,t,.13,.055,.64,0x78695f)
- for(let s of [-1,1])beam(0,.01689-railSection.headHeight/2,t+s*railOffset(),235,railSection.headHeight,railSection.head,0xc0bfb7)
+ beam(0,-.053,t,235,.055,.81,0x5e5850)
+ for(let s of [-1,1])beam(0,-.07,t+s*.43,235,.03,.16,0x6b655b)
+ for(let x=-117;x<117;x+=.15)beam(x,-.036,t,.056,.042,.48,[0xb8b4aa,0xaeaaa0,0xc0bcb2][Math.floor(rnd()*3)])
+ for(let s of [-1,1])beam(0,.01689-railSection.headHeight/2,t+s*railOffset(),235,railSection.headHeight,railSection.head,0xc1c0b8)
  beam(0,contact21,t,235,.012,.012,steel)
  }
  if(idx)for(let k=0;k<18;k++){
@@ -3665,7 +3681,7 @@ if(!idx||sd===doorSide(t)){
    let panel=(x,y,w,h,d,c)=>B(x,y,z*d,w,h,.018,c,0,0,0,box,leaves[i])
    panel(u,.91,.203,.734,1.085,steel)
    panel(u,1.068,.149,.294,1.123,glass)
-   panel(u,.787,.201,.121,1.124,band)
+   panel(u,.787,.201,.121,1.124,paint===0xffc000?steel:band)
   }
  }
 }else{
@@ -3698,6 +3714,25 @@ if(k===cab&&paint===0x72c32b){
   part(2.49*k,.434,t*.234,.11,.238,.269,0x58616a)
  }
  part(2.54*k,.451,0,.139,.091,.137,0x23282b)
+}else if(k===cab&&paint===0xffc000){
+ const lead=k===dir
+ part(2.42*k,.98,0,.07,.9,.79,body)
+ part(2.452*k,.62,0,.04,.22,.795,0xd9ddde,0,bezel)
+ part(2.47*k,.735,0,.032,.085,.8,band)
+ part(2.47*k,1.1,0,.06,.66,.79,0x0d1217,0,bezel)
+ part(2.505*k,1.15,0,.024,.38,.7,glass,0,bezel)
+ part(2.512*k,1.15,-.18,.012,.36,.006,0x0d1217)
+ part(2.507*k,1.355,0,.012,.07,.34,0x0a0e12)
+ part(2.513*k,1.356,-.05,.006,.045,.2,lead?0xffb03a:0x2a2f33)
+ part(2.513*k,1.356,.11,.006,.045,.08,lead?0x7fd0ff:0x2a2f33)
+ for(let t of [-1,1]){
+  part(2.51*k,.86,t*.3,.014,.05,.11,lead?lit:0x4a1a1a)
+  part(2.51*k,.92,t*.3,.014,.04,.11,lead?0x3a1414:0xe03e37)
+  part(2.49*k,1.1,t*.396,.04,.66,.012,0x0d1217)
+ }
+ part(2.5*k,.42,0,.09,.14,.66,0x3b4246)
+ part(2.535*k,.33,0,.03,.07,.74,0x2b3034)
+ part(2.55*k,.44,0,.08,.06,.1,0x30363a)
 }else if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
 for(let t of [-1,1]){part(2.48*k,.68,t*.27,.03,.07,.13,k===dir?lit:0xea3429)}
 B(2.5*k,.36,0,.12,.22,.74,0x3b4246,0,0,0,box,car);part(2.55*k,.42,0,.08,.06,.1,0x30363a)}
@@ -4490,9 +4525,16 @@ document.querySelector('#back').onclick=()=>{ring.hidden=true;document.body.clas
 
 let last=performance.now()
 function updateCamera(){
+ if(window.__camHook){window.__camHook(camera,town,T,line,S);return}
  const trip=town.trains[focus],p=trip.x,dir=trip.dir
  const where=(s,t=trip.t,h=0)=>{
   let [x,z]=line(trip.idx,s,t);return new T.Vector3(x,(trip.idx?trip.train.position.y:S.altitude(s))+h,z)
+ }
+ if(mode===4&&DRV.on&&focus===3){
+  // 運転中の追尾：先頭車のすぐうしろ・屋根の少し上（背中）から、進む先の線路と駅を見る（ピンチで遠近）
+  const k=Math.max(.45,Math.min(2.5,r/15)),head=p+dir*((trip.train.children.length-1)*2.35+2.48)
+  camera.position.copy(where(head-dir*(4+5*k),trip.t,1.05+.45*k));target.copy(where(head+dir*(24+6*k),trip.t,.45))
+  camera.lookAt(target);return
  }
  if(mode===5||mode===4){
   let lead=p+dir*((trip.train.children.length-1)*2.35+2.48)
@@ -4633,7 +4675,8 @@ const notchY=i=>'calc(10px + (100% - 20px) * '+(i/(DR.NOTCH.length-1))+')'
 DR.NOTCH.forEach(([t,,c],i)=>{const l=document.createElement('span');l.textContent=t;l.className='lab '+c;l.style.top=notchY(i);$d('notches').appendChild(l);const k=document.createElement('span');k.className='tick';k.style.top=notchY(i);$d('notches').appendChild(k)})
 function showNotch(){const n=st.auto?DR.OFF:st.notch;[...$d('notches').querySelectorAll('.lab')].forEach((b,i)=>b.classList.toggle('on',!st.auto&&i===n));$d('grip').style.top=notchY(n);$d('notches').setAttribute('aria-valuetext',st.auto?'自動':DR.NOTCH[n][0]);$d('notch').textContent=st.auto?'自動':DR.NOTCH[n][0];$d('mascon').classList.toggle('auto',st.auto)}
 function showAuto(){$d('dAuto').classList.toggle('on',st.auto);$d('dAuto').textContent=st.auto?'🤖 自動運転中':'🕹 手動運転中'}
-function buzz(i){try{if(navigator.vibrate)navigator.vibrate(i===0?[18,30,18]:i===DR.OFF?16:9)}catch(_){}}
+// 手応え：Androidは振動、iPhoneはスイッチの触覚フィードバック（Nゲージと同じ）
+function buzz(i){try{if(navigator.vibrate)navigator.vibrate(i===0?[18,30,18]:i===DR.OFF?16:9)}catch(_){}try{$d('hapL').click();if(i===0||i===DR.OFF)setTimeout(()=>$d('hapL').click(),70)}catch(_){}}
 function setNotch(i){i=Math.max(0,Math.min(DR.NOTCH.length-1,i));if(st.auto){st.auto=false;showAuto()}if(i!==st.notch){st.notch=i;buzz(i)}showNotch()}
 function pickNotch(e){const r=$d('notches').getBoundingClientRect();setNotch(Math.round((e.clientY-r.top-10)/(r.height-20)*(DR.NOTCH.length-1)))}
 let mcDrag=false
@@ -4645,12 +4688,13 @@ $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto()
 function setPause(p){st.paused=p;running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
 $d('dPause').onclick=()=>setPause(!st.paused)
 $d('dBack').onclick=()=>{DR.back(st)}
+$d('dHorn').onclick=()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume();for(const f of [698,880]){const o=ac28.createOscillator(),g=ac28.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.06,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.9);o.start();o.stop(ac28.currentTime+.9)}}catch(_){}}
 $d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at){st.msg='むずかしさは 両国で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
-function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(5);else view(mode)}
+function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode)}
 let reset28=0
 $d('dReset').onclick=()=>{if(st.at===0&&st.phase==='ready'&&!st.d||performance.now()-reset28<3000){reset28=0;$d('dReset').textContent='↺ はじめから';restart();return}reset28=performance.now();$d('dReset').textContent='もう一度 おすと 両国へ';setTimeout(()=>{if(reset28&&performance.now()-reset28>=2900){reset28=0;$d('dReset').textContent='↺ はじめから'}},3000)}
 $d('dAgain').onclick=restart
-function enterDrive(){if(flat&&renderer){flat=false;display()}DRV.on=true;document.body.classList.add('drive');drvBox.hidden=false;$d('dEnter').hidden=true;document.querySelector('details').open=false;showAuto();showNotch();$d('dLv').textContent=DR.LV[st.lv][0];view(mode===4?4:5);saveNow()}
+function enterDrive(){if(flat&&renderer){flat=false;display()}DRV.on=true;document.body.classList.add('drive');drvBox.hidden=false;$d('dEnter').hidden=true;document.querySelector('details').open=false;showAuto();showNotch();$d('dLv').textContent=DR.LV[st.lv][0];view(mode===5?5:4);saveNow()}
 function exitDrive(){DRV.on=false;document.body.classList.remove('drive');drvBox.hidden=true;$d('dRes').hidden=true;$d('dEnter').hidden=false;st.paused=true;running=true;document.querySelector('#run').textContent='Ⅱ 停止';saveNow();view(0)}
 $d('dExit').onclick=exitDrive;$d('dResExit').onclick=exitDrive;$d('dEnter').onclick=()=>{enterDrive();if(st.phase!=='done')setPause(false)}
 document.addEventListener('keydown',e=>{
@@ -4724,10 +4768,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow();
   st=DRV.st=DR.load(old.st)
   if(st.phase==='done'){st=DRV.st=DR.fresh(st.lv,false)}
   if(old.on===false){st.paused=true;DRV.on=false;$d('dEnter').hidden=false}
-  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:5;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0}}
+  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:4;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0}}
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
-window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode}}
+window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode}}
 requestAnimationFrame(frame)
 </script></html>
