@@ -64,7 +64,7 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 <div id="dMsg" role="status" aria-live="polite"></div>
 <div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dLv">かんたん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
 <div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
-<div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
+<div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
 <button id="dEnter" hidden>🚃 両国から 運転する</button>
 <style>
@@ -78,7 +78,12 @@ body.drive #platforms,body.drive #sobu22,body.drive #openloop,body.drive footer,
 #dLine::after{content:'';position:absolute;left:4%;right:4%;top:15px;height:2px;background:#ffd40099}
 #dTrain{position:absolute;top:12px;width:14px;height:8px;margin-left:-7px;border-radius:3px;background:#ffe35a;border:1px solid #162239;box-shadow:0 0 6px #ffe35a}
 #dMsg{position:fixed;left:50%;transform:translateX(-50%);top:max(166px,calc(env(safe-area-inset-top) + 160px));max-width:94vw;width:max-content;text-align:center;background:#122837ee;border-radius:10px;padding:7px 12px;font-size:13px}#dMsg:empty{display:none}
-#dMsg.now{color:#ffd23f;font-size:16px}#dMsg.good{color:#ffd23f;font-size:16px;animation:pf .5s ease-in-out 5 alternate}@keyframes pf{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
+#dMsg.warn{color:#fff;background:#c4161ce8;font-size:17px;font-weight:800;animation:wb .45s ease-in-out infinite alternate}@keyframes wb{to{background:#ff3b30f0}}
+#dKmh.over{color:#ff4b3e!important;animation:wb2 .45s infinite alternate}@keyframes wb2{to{color:#fff!important}}
+#dRed{position:fixed;inset:0;pointer-events:none!important;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 90px 34px #ff1a1aaa;background:radial-gradient(ellipse at center,#ff000000 62%,#ff1a1a2a)}
+body.overspd #dRed{opacity:1;animation:rd .45s ease-in-out infinite alternate}@keyframes rd{from{opacity:.55}to{opacity:1}}
+body.overspd #dTop{outline:3px solid #ff3b30;box-shadow:0 0 18px #ff3b30aa}
+ruby{ruby-position:over}rt{font-size:.5em;font-weight:600;letter-spacing:0;line-height:1;opacity:.92}#dMsg.now{color:#ffd23f;font-size:16px}#dMsg.good{color:#ffd23f;font-size:16px;animation:pf .5s ease-in-out 5 alternate}@keyframes pf{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
 #dBtns{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px));display:flex;flex-direction:column;gap:5px;align-items:flex-start}
 #dBtns button,#dBtns a{background:#101e30e8;color:#fff;font-size:12px;padding:9px 11px;border-radius:12px;text-decoration:none;box-shadow:0 2px 8px #0005}#dBtns a{font-size:11px;padding:7px 10px;background:#101e30b8}
 #dAuto.on{background:#22845f}#dBack{background:#c2411f!important;font-size:15px!important}#dPause.on{background:#ffe35a!important;color:#162239!important}
@@ -4396,8 +4401,8 @@ function view(n){
 frontBtn.onclick=()=>{closeUp=!closeUp;view(1)}
 select.onchange=()=>{focus=Number(select.value);view(mode===5?5:4)}
 btns.forEach((b,i)=>b.onclick=()=>{if(i===8)browse.value='-1';if(mode===1&&i===1){shop=(shop+1)%tours.length;tour.value=shop}view(i)});stationMenu.selectedIndex=roadData?first22+12:7;view(0);if(!raw14)note.textContent="街区の読み込みに失敗しました。再読み込みしてください"
-document.querySelector('#run').onclick=e=>{roofPause21=null;running=!running;e.target.textContent=running?'Ⅱ 停止':'▶ 再生'}
-document.querySelector('#light').onclick=e=>{night=!night;lights();e.target.textContent=night?'☀ 昼にする':'☾ 夜にする'}
+document.querySelector('#run').onclick=e=>{roofPause21=null;running=!running;e.currentTarget.textContent=running?'Ⅱ 停止':'▶ 再生'}
+document.querySelector('#light').onclick=e=>{night=!night;lights();e.currentTarget.textContent=night?'☀ 昼にする':'☾ 夜にする'}
 // Match n-gauge/town.js FREE gestures. Sample both contacts against the
 // same displayed plane, even when several events arrive between frames.
 const pts=new Map(),walkRay20=new T.Raycaster(),plane20=new T.Plane(new T.Vector3(0,1,0),0)
@@ -4554,9 +4559,9 @@ function updateCamera(){
   let [x,z]=line(trip.idx,s,t);return new T.Vector3(x,(trip.idx?trip.train.position.y:S.altitude(s))+h,z)
  }
  if(mode===4&&DRV.on&&focus===3){
-  // 運転中の追尾：先頭から2両ほどうしろ・高さ約20mの上空（背中）から、進む先の線路と駅を見る（ピンチで遠近）
+  // 運転中の追尾：ジオラマを 右うしろ斜め上から 見下ろす（先頭の少し先を見る）、進む先の線路と駅を見る（ピンチで遠近）
   const k=Math.max(.45,Math.min(2.5,r/15)),head=p+dir*((trip.train.children.length-1)*2.35+2.48)
-  camera.position.copy(where(head-dir*(9+6*k),trip.t,2.9+1.6*k));target.copy(where(head+dir*(22+8*k),trip.t,.2))
+  camera.position.copy(where(head-dir*(9+6*k),trip.t+SIDE28*dir*(4+2.5*k),8.5+5*k));target.copy(where(head+dir*(1+2*k),trip.t,0))
   camera.lookAt(target);return
  }
  if(mode===5||mode===4){
@@ -4639,10 +4644,14 @@ function frame(now){
  try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
 }
 // WebGLが失われたら平面図へ退避し、復旧したら3Dにもどす（運転の状態は保存して一時停止）
-let lost28=0
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost28=performance.now();flat=true;display();try{if(DRV.on&&!DRV.st.paused)setPause(true);saveNow()}catch(_){}note.textContent='3Dの表示を もどしています…'
+let beep28=0
+const SIDE28=+(new URLSearchParams(location.search).get('side')||1)
+let lost28=0,why28='',run28=false,hid28=0
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost28=performance.now();flat=true;display();try{run28=DRV.on&&!DRV.st.paused&&DRV.st.phase!=='done';if(run28){setPause(true);why28='lost'};saveNow()}catch(_){}note.textContent='3Dの表示を もどしています…'
  setTimeout(()=>{if(lost28&&!document.getElementById('relost')){const b=document.createElement('button');b.id='relost';b.textContent='3Dを ひらきなおす（つづきから）';b.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;background:#ffd400;color:#162239;font-size:16px;padding:14px 18px';b.onclick=()=>location.reload();document.body.appendChild(b)}},6000)})
-canvas.addEventListener('webglcontextrestored',()=>{lost28=0;document.getElementById('relost')?.remove();flat=false;display()})
+canvas.addEventListener('webglcontextrestored',()=>{lost28=0;document.getElementById('relost')?.remove();flat=false;display()
+ // 表示がもどったら、止める前に走っていた運転はそのまま続ける
+ if(run28&&why28==='lost'&&DRV.on&&DRV.st.paused){run28=false;setTimeout(()=>{if(why28==='lost'&&DRV.st.paused){setPause(false);DRV.st.msg='表示が もどったので つづけます';DRV.st.msgT=2.5}},600)}})
 const walks28=[
  ['御茶ノ水郵便局　ポストと窓口',4851,0],
  ['東京科学大学病院　外壁と玄関',4852,0],
@@ -4708,7 +4717,7 @@ $d('notches').addEventListener('pointermove',e=>{if(mcDrag)pickNotch(e)})
 for(const t of ['pointerup','pointercancel'])$d('notches').addEventListener(t,()=>mcDrag=false)
 for(const t of ['selectstart','touchstart','dragstart'])$d('notches').addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto();showNotch()}
-function setPause(p){st.paused=p;running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
+function setPause(p){st.paused=p;if(!p)why28='';running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
 $d('dPause').onclick=()=>setPause(!st.paused)
 $d('dBack').onclick=()=>{DR.back(st)}
 $d('dHorn').onclick=()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume();for(const f of [698,880]){const o=ac28.createOscillator(),g=ac28.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.06,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.9);o.start();o.stop(ac28.currentTime+.9)}}catch(_){}}
@@ -4735,7 +4744,7 @@ document.addEventListener('keydown',e=>{
 const shown28={}
 function put28(id,v,prop='textContent'){if(shown28[id+prop]!==v){shown28[id+prop]=v;$d(id)[prop]=v}}
 function showResult(){
- const list=st.results.map(r=>'<li>'+r.name+'　'+(r.auto?'自動':r.retry?'もどって停車 ★':'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'（ずれ '+r.err+'m）')+'</li>').join('')
+ const list=st.results.map(r=>'<li>'+r.name+'　'+(r.auto?'自動':r.retry?'もどって停車 ★':'★'.repeat(r.stars)+'☆'.repeat(3-r.stars)+'（ずれ '+r.err+'m'+(r.spd?'・速度オーバー':'')+'）')+'</li>').join('')
  $d('dResList').innerHTML=list
  const man=st.results.filter(r=>!r.auto).length,m=Math.floor(st.elapsed/60),sec=Math.round(st.elapsed%60)
  $d('dResSum').textContent=(man?'★ '+st.stars+' / '+man*3+'　':'自動運転で とうちゃく　')+'かかった時間 '+m+'分'+sec+'秒（'+DR.LV[st.lv][0]+'）'
@@ -4748,12 +4757,14 @@ function driveUI(){
  put28('dNextL',st.phase==='done'?'しゅうてん':atSt&&st.phase!=='ready'?'停車中':st.phase==='ready'?here.name+' → つぎは':'つぎは')
  put28('dSta',atSt&&st.phase!=='ready'?here.name:p.name);put28('dCode',atSt&&st.phase!=='ready'?here.code:p.code)
  put28('dDist',st.phase==='done'||st.phase==='door'?'0':r<0?'-'+Math.round(-r):String(Math.round(r)))
- put28('dKmh',String(Math.round(Math.abs(st.v))))
+ const ov=DRV.on&&!st.paused&&st.v>DR.MAXV+.5
+ put28('dKmh',String(Math.round(Math.abs(st.v))));$d('dKmh').classList.toggle('over',ov);document.body.classList.toggle('overspd',ov)
+ if(ov&&performance.now()-(beep28||0)>700){beep28=performance.now();try{if(ac28&&ac28.state==='running'){const o=ac28.createOscillator(),g=ac28.createGain();o.type='square';o.frequency.value=1250;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.035,ac28.currentTime);g.gain.setValueAtTime(0,ac28.currentTime+.22);o.start();o.stop(ac28.currentTime+.25)}}catch(_){}}
  put28('dStar','★ '+st.stars)
  $d('dTrain').style.left=(4+92*Math.max(0,Math.min(1,st.d/DR.STOPD[4])))+'%'
  $d('dBack').hidden=st.phase!=='over'
  let m='',cls=''
- if(st.paused)m='Ⅱ 一時停止中　「▶ つづける」で 再開'
+ if(st.paused)m=(why28==='reload'?'ページが 読みなおされたので 止めました　':why28==='hidden'?'ほかの画面に うつったので 止めました　':why28==='lost'?'3Dの表示を もどしています…　':'Ⅱ 一時停止中　')+'「▶ つづける」で 再開'
  else if(st.msgT>0){m=st.msg;cls=/★|🎉|🏁/.test(m)?'good':''}
  else if(st.phase==='ready')m=st.auto?'しゅっぱつ します':st.at?'マスコンを 下へ（力行）で しゅっぱつ':'マスコンを 下（P1〜P5）へ うごかすと しゅっぱつ'
  else if(st.phase==='door')m='ドアが ひらいています'
@@ -4762,10 +4773,11 @@ function driveUI(){
   const need=DR.stopDist(st.v,2.8)
   if(st.ats)m='⚠ ATS 非常ブレーキ'
   else if(r>0&&st.v>0&&r<need+40){m=(r<need+12?'今だ！ ブレーキ（B3くらい）　':'そろそろ ブレーキ　')+'あと '+Math.round(r)+'m';cls='now'}
-  else if(st.v>=DR.MAXV)m='せいげん そくど '+DR.MAXV+'km/h'
+  else if(st.v>DR.MAXV+.5){m='⚠ せいげん そくど '+DR.MAXV+'km/h オーバー！ ブレーキを';cls='warn'}
   else if(st.v>0&&st.notch>=DR.OFF&&r<120)m=st.notch>DR.OFF?'まもなく '+p.name+'。力行を 切に':'まもなく '+p.name
   else m=st.v?'▶ 走行中　つぎは '+p.name:'■ 停止中'
  }else if(st.phase==='run')m='🤖 自動運転　つぎは '+p.name
+ if(ov&&m&&!/★|🎉|🏁/.test(m))cls='warn'
  put28('dMsg',m);put28('dMsg',cls,'className')
 }
 let save28=0
@@ -4783,7 +4795,24 @@ let ac28=null
 function chime28(){try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();if(ac28.state!=='running')return;for(const [f,t0] of [[880,0],[660,.28]]){const o=ac28.createOscillator(),g=ac28.createGain();o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.05,ac28.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+t0+.5);o.start(ac28.currentTime+t0);o.stop(ac28.currentTime+t0+.5)}}catch(_){}}
 document.addEventListener('pointerdown',()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume()}catch(_){}},{once:true})
 addEventListener('pagehide',saveNow)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow();if(DRV.on&&!st.paused&&st.phase!=='done')setPause(true)}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow();hid28=0;if(DRV.on&&!st.paused&&st.phase!=='done'){setPause(true);why28='hidden';hid28=performance.now()}}
+ // 一瞬だけ隠れた（通知・画面の切りかえ途中など）なら、そのまま続ける
+ else if(why28==='hidden'&&hid28&&performance.now()-hid28<3000&&st.paused){setPause(false)}})
+// ふりがな：子どもでも読めるように、画面の漢字に よみがなを つける
+const FURI28=[['御茶ノ水','おちゃのみず'],['浅草橋','あさくさばし'],['秋葉原','あきはばら'],['水道橋','すいどうばし'],['両国','りょうごく'],['総武線','そうぶせん'],
+['一時停止','いちじていし'],['停車中','ていしゃちゅう'],['走行中','そうこうちゅう'],['運転中','うんてんちゅう'],['運転席','うんてんせき'],['運転','うんてん'],['停車','ていしゃ'],['停止','ていし'],
+['手動','しゅどう'],['自動','じどう'],['警笛','けいてき'],['見学','けんがく'],['図鑑','ずかん'],['非常','ひじょう'],['力行','りきこう'],['駅前','えきまえ'],['電気街','でんきがい'],['鉄橋','てっきょう'],
+['上空','じょうくう'],['追尾','ついび'],['改札','かいさつ'],['交差点','こうさてん'],['進行','しんこう'],['再開','さいかい'],['速度','そくど'],['制限','せいげん'],['表示','ひょうじ'],['画面','がめん'],
+['平面図','へいめんず'],['出典','しゅってん'],['再現状況','さいげんじょうきょう'],['成功','せいこう'],['手前','てまえ'],['読み','よみ'],['止め','とめ'],['昼','ひる'],['夜','よる'],['駅','えき'],['切','きり'],['中','ちゅう'],['下','した'],['上','うえ']]
+const FRE28=new RegExp(FURI28.map(a=>a[0]).join('|'),'g'),FMAP28=new Map(FURI28)
+function furi28(root){
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[]
+ for(let n;n=w.nextNode();){if(n.parentElement.closest('ruby,script,style,rt'))continue;FRE28.lastIndex=0;if(FRE28.test(n.data))list.push(n)}
+ for(const n of list){const f=document.createDocumentFragment();let i=0;n.data.replace(FRE28,(m,o)=>{if(o>i)f.append(n.data.slice(i,o));const r=document.createElement('ruby');r.append(m);const t=document.createElement('rt');t.textContent=FMAP28.get(m);r.append(t);f.append(r);i=o+m.length;return m});if(i<n.data.length)f.append(n.data.slice(i));n.replaceWith(f)}
+}
+{const els=['#drv','nav','header','aside','#dEnter','details>summary'].flatMap(q=>[...document.querySelectorAll(q)])
+ const mo=new MutationObserver(()=>{mo.disconnect();els.forEach(furi28);els.forEach(e=>mo.observe(e,{subtree:true,childList:true,characterData:true}))})
+ els.forEach(furi28);els.forEach(e=>mo.observe(e,{subtree:true,childList:true,characterData:true}))}
 // 起動：前回の続きは一時停止から。なければ両国の運転席から
 {
  let old=null;try{old=JSON.parse(localStorage.getItem(KEY28)||'null')}catch(_){}
@@ -4791,7 +4820,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow();
   st=DRV.st=DR.load(old.st)
   if(st.phase==='done'){st=DRV.st=DR.fresh(st.lv,false)}
   if(old.on===false){st.paused=true;DRV.on=false;$d('dEnter').hidden=false}
-  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:4;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0}}
+  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:4;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0;why28='reload'}}
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
