@@ -245,7 +245,7 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
    }
   }
   beam(l,r,o,roofY,W-.141,.077,0xb6bdba)
-  for(let s=l+.32;s<r;s+=.72)b(s,o,roofY+.049,.039,.036,W-.129,stone)
+  for(let s=l+.32;s<r;s+=.72)b(s,o,roofY+.049,.039,.036,W-.129,0x92999b)
   for(let j=-11;j<=11;j++){
    let d=!as&&j===11?24.72:j*2.112,s=c+d
    b(s,o,roofY-.067,.089,.083,W-.21,iron)
@@ -342,7 +342,7 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
  beam(west-25,west+23,0,1.92,8.16,.186,0xa4a599)
  for(let i=-10;i<=10;i++){
   let s=west+i*2.145
-  b(s,0,2.115,.029,.092,8.312,cement)
+  b(s,0,2.115,.029,.092,8.312,0xb8b5ab)
   for(let k of [-1,1]){
    b(s,k*3.89,2.734,.127,1.452,.126,iron)
    for(let j=0;j<4;j++){
@@ -353,12 +353,12 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
   }
  }
  for(let [a,e] of [[-25,-13],[-10,7],[8,22]]){
-  beam(west+a,west+e,0,3.442,8.41,.153,cream)
+  beam(west+a,west+e,0,3.442,8.41,.153,0xf1eee1)
   for(let k of [-1,1]){
    beam(west+a,west+e,k*4.19,3.375,.066,.246,0x45535b)
    beam(west+a,west+e,k*4.22,3.279,.08,.034,0xb2a682)
   }
-  for(let j=a+.12;j<e;j+=.592)b(west+j,0,3.532,.038,.037,8.22,0xc2c5bf)
+  for(let j=a+.12;j<e;j+=.592)b(west+j,0,3.532,.038,.037,8.22,0xc2c5c0)
  }
  for(let [x,k]of [[-23,-1],[10,1]]){
   const s=west+x

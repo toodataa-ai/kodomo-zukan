@@ -14,6 +14,12 @@ export const NOTCH=[['非常',-5.2,'eb'],['B5',-4.2,'b'],['B4',-3.5,'b'],['B3',-
 export const OFF=6,EB=0
 // 制限速度。こえても走れるが、こえたまま走ると その駅の星が1つへる。+10km/h で ATS がブレーキ
 export const MAXV=85,TOPV=120,ATS_OVER=10
+// 区間ごとの制限速度（ゲーム用の値。両国を出てすぐの隅田川のカーブ、御茶ノ水のカーブ、神田川ぞい）
+// [ここから(m), km/h]
+export const LIMITS=[[0,60],[380,85],[2250,65],[2720,75]]
+export function limitAt(d){let v=LIMITS[0][1];for(const [a,l] of LIMITS)if(d>=a)v=l;return v}
+// この先 range m のあいだで 制限が かわる所（なければ null）
+export function nextLimit(d,range=600){for(const [a,l] of LIMITS)if(a>d&&a-d<=range&&l!==limitAt(d))return {d:a,dist:a-d,v:l};return null}
 // 停車のゆるさ（m）。星3つは幅の25%以内、星2つは60%以内
 export const LV=[['かんたん',10],['ふつう',5],['ほんかく',2]]
 const DOOR_OPEN=1.2,DOOR_HOLD=5,ATS_MARGIN=25
@@ -86,7 +92,8 @@ export function step(st,dt,grade=()=>0){
  let a
  if(st.auto){
   const r=STOPD[tgt]-st.d
-  let vt=Math.min(75,Math.sqrt(Math.max(0,r-.15)*2*kmh2ms(2.6))*3.6)
+  let vt=Math.min(75,limitAt(st.d)-3,Math.sqrt(Math.max(0,r-.15)*2*kmh2ms(2.6))*3.6)
+  const nx=nextLimit(st.d,900);if(nx&&nx.v<limitAt(st.d))vt=Math.min(vt,Math.sqrt(kmh2ms(nx.v-3)**2+2*kmh2ms(2.2)*Math.max(0,nx.dist-20))*3.6)
   if(r<40)vt=Math.min(vt,Math.max(4,r*.9))
   a=st.v<vt-.5?2.8:st.v>vt+.3?-Math.min(4.2,1+(st.v-vt)*1.5):0
   if(r<.2&&st.v<5){st.d=STOPD[tgt];st.v=0;st.phase='run';arrive(st,tgt);return}
@@ -97,8 +104,9 @@ export function step(st,dt,grade=()=>0){
   if(!st.ats&&st.v>0&&(r<-ATS_MARGIN||st.v>8&&stopDist(st.v,5.2)>r+ATS_MARGIN)){st.ats=true;say(st,'⚠ ATS 非常ブレーキ！ 駅の手前では はやめに ブレーキ',5)}
   if(st.ats)a=NOTCH[EB][1]
   // 速度超過：ATS が B5 で 制限速度まで おとす
-  if(st.v>MAXV+ATS_OVER&&!st.atsv){st.atsv=true;say(st,'⚠ ATS ブレーキ！ せいげん そくど '+MAXV+'km/h を こえすぎ',4)}
-  if(st.atsv){if(st.v<=MAXV-2)st.atsv=false;else a=Math.min(a,NOTCH[1][1])}
+  const L=limitAt(st.d)
+  if(st.v>L+ATS_OVER&&!st.atsv){st.atsv=true;say(st,'⚠ ATS ブレーキ！ せいげん そくど '+L+'km/h を こえすぎ',4)}
+  if(st.atsv){if(st.v<=L-2)st.atsv=false;else a=Math.min(a,NOTCH[1][1])}
  }
  // モーターの力は 速いほど 弱くなる（最高 約120km/h）
  if(a>0)a*=Math.max(0,Math.min(1,(TOPV-st.v)/(TOPV-60)))
@@ -107,7 +115,7 @@ export function step(st,dt,grade=()=>0){
  let nv=st.v+(a+(st.v>0||a>0?ga:0))*dt
  if(a<0&&nv<0)nv=0
  nv=Math.max(0,Math.min(TOPV,nv))
- if(!st.auto&&nv>MAXV+.5)st.spd+=dt
+ if(!st.auto&&nv>limitAt(st.d)+.5)st.spd+=dt
  const moved=(kmh2ms(st.v)+kmh2ms(nv))/2*dt
  const was=st.v
  st.v=nv;st.d+=moved

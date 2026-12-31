@@ -117,3 +117,17 @@ test('入口と戻り先・出典の表示',()=>{
  // 図鑑の他ページと保存キーを分ける
  for(const f of ['n-gauge/index.html','n-gauge/town.js'])assert(!read(f).includes('kodomo-sobu-drive'))
 })
+
+test('区間ごとの制限速度：予告、こえたら星が1つへる、+10でATS',async()=>{
+ const D=await import(url('drive.js'))
+ assert.equal(D.limitAt(0),60);assert.equal(D.limitAt(1000),85);assert.equal(D.limitAt(2400),65)
+ const n=D.nextLimit(2000);assert.deepEqual([n.v,Math.round(n.dist)],[65,250])
+ assert.equal(D.nextLimit(1000),null)
+ // 60の区間を 75で走ると ATS がブレーキ
+ const st=D.fresh(0,false);st.phase='run';st.d=100;st.v=75;st.notch=11
+ for(let i=0;i<20;i++)D.step(st,.05)
+ assert(st.atsv,'ATS'); assert(st.spd>=.9)
+ // 自動運転は制限を守る
+ const a=D.fresh(0,true);let vmax=0;for(let t=0;t<4000&&a.phase!=='done';t+=.05){D.step(a,.05);if(a.phase==='run')vmax=Math.max(vmax,a.v-D.limitAt(a.d))}
+ assert.equal(a.phase,'done');assert(vmax<=1,'auto overspeed '+vmax)
+})
