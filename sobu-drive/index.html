@@ -3698,7 +3698,7 @@ for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  for(let j=0;j<num;j++){
  let car=new T.Group();train.add(car);car.scale.set(.92,.65,2950*mm/.78);car.position.x=(j-(num-1)/2)*4.7
  let part=(x,y,z,w,h,d,c,roll=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,roll,geo,car)
- const body=0xe2e5df,band=paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?-1:j===num-1?1:0
+ const body=paint===0xffc000?0xc7cbcd:0xe2e5df,band=paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?-1:j===num-1?1:0
 // 車体・屋根（角をまるめた雨どい）
 part(0,.98,0,4.81,.975,.784,body,0,carBody28)
 {const y0=.98+.33*.975,h=.17*.975+.009;part(0,y0+h/2-.026,0,4.78,h+.03,.79,0xc4cacb,0,carRoof28)}
@@ -3718,7 +3718,7 @@ for(let k of [-1,1]){part(k*1.62,.24,0,.92,.12,.62,0x2a2f33);for(let w of [-.27,
 for(let sd of [-1,1])part(k*1.62,.24,sd*.33,.7,.07,.04,0x555c60)}
 // 側面：4つのドア、窓、帯
 for(let sd of [-1,1]){let z=sd*.395
-part(0,.795,z*1.01,4.79,.15,.03,band);part(0,1.3,z*1.01,4.79,.05,.03,band)
+part(0,.815,z*1.01,4.79,.15,.03,band);part(0,1.235,z*1.01,4.79,.04,.03,band)
 if(!idx||sd===doorSide(t)){
  let leaves=[-1,1].map(k=>{
   let leaf=new T.Group();car.add(leaf)
@@ -3766,24 +3766,26 @@ if(k===cab&&paint===0x72c32b){
  }
  part(2.54*k,.451,0,.139,.091,.137,0x23282b)
 }else if(k===cab&&paint===0xffc000){
- const lead=k===dir
- face28(part,2.42*k,-.5,.5,.07,body,.002)
- part(2.452*k,.62,0,.04,.22,.795,0xd9ddde,0,bezel)
- part(2.47*k,.735,0,.032,.085,.8,band)
- face28(part,2.47*k,-.215,.47,.06,0x0d1217,.004)
- part(2.505*k,1.15,0,.024,.38,.7,glass,0,bezel)
- part(2.512*k,1.15,-.18,.012,.36,.006,0x0d1217)
- part(2.507*k,1.355,0,.012,.07,.34,0x0a0e12)
- part(2.513*k,1.356,-.05,.006,.045,.2,lead?0xffb03a:0x2a2f33)
- part(2.513*k,1.356,.11,.006,.045,.08,lead?0x7fd0ff:0x2a2f33)
+ // E231系500番台の前面（写真に合わせた比率）：白い顔、上6割の黒い窓、黄色い帯、下の角に黒わくのライト、白いスカート
+ const lead=k===dir,ny=y=>(y-.98)/.975
+ face28(part,2.42*k,-.5,.5,.07,0xe9ecea,.002)
+ face28(part,2.462*k,ny(.836),ny(1.43),.03,0x0e1317,.028)
+ face28(part,2.472*k,ny(.95),ny(1.4),.02,0x2d4a62,.05)
+ face28(part,2.462*k,ny(.68),ny(.83),.03,0xffc000,.028)
+ part(2.488*k,1.365,.07,.008,.05,.24,0x1a1410)
+ part(2.492*k,1.365,.07,.006,.032,.2,lead?0xff8a2a:0x4a2a18)
+ part(2.492*k,1.365,-.2,.006,.03,.08,lead?0xff4030:0x3a1a14)
+ part(2.488*k,1.29,-.24,.006,.028,.05,0xffd21a)
  for(let t of [-1,1]){
-  part(2.51*k,.86,t*.3,.014,.05,.11,lead?lit:0x4a1a1a)
-  part(2.51*k,.92,t*.3,.014,.04,.11,lead?0x3a1414:0xe03e37)
-  part(2.49*k,1.03,t*.392,.04,.52,.012,0x0d1217)
+  part(2.474*k,.588,t*.268,.024,.058,.17,0x14181b)
+  part(2.488*k,.588,t*.31,.008,.04,.06,lead?lit:0x3b3b36)
+  part(2.488*k,.588,t*.228,.008,.04,.06,lead?0x2a1212:0xe03e37)
+  part(2.48*k,1,t*.05,.004,.004,.2,0x0b0f12,t*.5)
  }
- part(2.5*k,.42,0,.09,.14,.66,0x3b4246)
- part(2.535*k,.33,0,.03,.07,.74,0x2b3034)
- part(2.55*k,.44,0,.08,.06,.1,0x30363a)
+ part(2.43*k,.45,0,.09,.09,.6,0x2a2f33)
+ part(2.5*k,.43,0,.09,.06,.12,0x3a4045)
+ part(2.49*k,.33,0,.07,.18,.68,0xe3e6e4,0,bezel)
+ part(2.528*k,.385,0,.006,.07,.16,0x2b3034)
 }else if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
 for(let t of [-1,1]){part(2.48*k,.68,t*.27,.03,.07,.13,k===dir?lit:0xea3429)}
 B(2.5*k,.36,0,.12,.22,.74,0x3b4246,0,0,0,box,car);part(2.55*k,.42,0,.08,.06,.1,0x30363a)}
