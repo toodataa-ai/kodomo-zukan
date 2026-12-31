@@ -940,3 +940,28 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
  }
  return cells
 }
+// 地面の3間隔のあみ目は 御茶ノ水の がけ（高さ4.3→1.7）を ななめの大きな三角形で つないでしまい、
+// 中央線の線路に つきささって見える。高さの差が大きい三角形だけ こまかく分けて、ground() の形に そわせる
+export function refineGround(roads,depth=4){
+ const out=[]
+ const near=(p)=>Math.abs(p[1]-ground(p[0],p[2]))<.15
+ // 辺の まんなかの高さが まっすぐ線と ちがうなら 分ける（となりと すき間を作らない）
+ const off=(p,q,f)=>{const x=p[0]+(q[0]-p[0])*f,z=p[2]+(q[2]-p[2])*f;return Math.abs(ground(x,z)-(p[1]+(q[1]-p[1])*f))>.04}
+ const edge=(a,b,d)=>{const n=Math.max(4,Math.ceil(Math.max(Math.hypot(a[0]-b[0],a[2]-b[2]),Math.hypot(b[0]-d[0],b[2]-d[2]),Math.hypot(d[0]-a[0],d[2]-a[2]))/.15))
+  for(let i=0;i<=n;i++)for(let j=0;i+j<=n;j++){const u=i/n,v=j/n,w=1-u-v,x=a[0]*w+b[0]*u+d[0]*v,z=a[2]*w+b[2]*u+d[2]*v
+   if(Math.abs(ground(x,z)-(a[1]*w+b[1]*u+d[1]*v))>.04)return true}
+  return false}
+ function put(c,a,b,d,k){
+  const ys=[a[1],b[1],d[1]],sp=Math.max(...ys)-Math.min(...ys)
+  if(k>=depth||!edge(a,b,d)){out.push(c,...a,...b,...d);return}
+  const m=(p,q)=>{const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2;return [x,ground(x,z),z]}
+  const ab=m(a,b),bd=m(b,d),da=m(d,a)
+  put(c,a,ab,da,k+1);put(c,ab,b,bd,k+1);put(c,da,bd,d,k+1);put(c,ab,bd,da,k+1)
+ }
+ for(let t=0;t<roads.length;t+=10){
+  const a=[roads[t+1],roads[t+2],roads[t+3]],b=[roads[t+4],roads[t+5],roads[t+6]],d=[roads[t+7],roads[t+8],roads[t+9]]
+  if(a[1]>.3||b[1]>.3||d[1]>.3)if(near(a)&&near(b)&&near(d)&&edge(a,b,d)){for(const p of [a,b,d])p[1]=ground(p[0],p[2]);put(roads[t],a,b,d,0);continue}
+  for(let i=0;i<10;i++)out.push(roads[t+i])
+ }
+ return new Float32Array(out)
+}

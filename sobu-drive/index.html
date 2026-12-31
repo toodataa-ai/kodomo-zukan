@@ -63,13 +63,13 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 <div id="dLine" aria-hidden="true"><i id="dTrain"></i></div>
 <div id="dMsg" role="status" aria-live="polite"></div>
 <div id="dGauge" hidden aria-hidden="true"><div id="dgBar"><i id="dgZone"></i><i id="dgFlag">🚩</i><i id="dgTrain">🚃</i></div><div id="dgTicks"><span>100m</span><span>50</span><span>20</span><span>10</span><span>0</span></div></div>
-<div id="dBtns"><button id="dAuto">🕹 手動</button><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dLv">かんたん</button><button id="dSecB">🗺 くかん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div>
+<div id="dBtns"><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dMenu" aria-expanded="false">≡ メニュー</button><div id="dMore" hidden><button id="dAuto">🕹 手動</button><button id="dLv">かんたん</button><button id="dSecB">🗺 くかん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div></div>
 <div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
 <div id="dSec" hidden><div><h2>どこを 運転する？</h2><div id="dSecL"></div><button id="dSecX">とじる</button></div></div><div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
 <button id="dEnter" hidden>🚃 両国から 運転する</button>
 <style>
-#drv{position:fixed;inset:0;pointer-events:none;z-index:5}#drv>*{pointer-events:auto}
+body.drive{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#drv{position:fixed;inset:0;pointer-events:none;z-index:5}#drv>*{pointer-events:auto}
 body.drive #platforms,body.drive #sobu22,body.drive #openloop,body.drive footer,body.drive #run,body.drive #note,body.drive #lens{display:none!important}
 #dTop{position:fixed;left:50%;transform:translateX(-50%);top:max(80px,calc(env(safe-area-inset-top) + 74px));display:flex;gap:10px;align-items:center;background:#101e30ee;border-radius:14px;padding:6px 12px;white-space:nowrap;box-shadow:0 4px 18px #06132b44}
 #dTop small{display:block;font-size:10px;color:#bdd0dc;letter-spacing:0}#dTop b{font-size:20px}#dCode{margin-left:4px;font-size:11px;background:#ffd400;color:#162239;border-radius:6px;padding:1px 5px}
@@ -89,6 +89,7 @@ body.overspd #dRed{opacity:1;animation:rd .45s ease-in-out infinite alternate}@k
 body.overspd #dTop{outline:3px solid #ff3b30;box-shadow:0 0 18px #ff3b30aa}
 ruby{ruby-position:over}rt{font-size:.5em;font-weight:600;letter-spacing:0;line-height:1;opacity:.92}#dMsg.now{color:#ffd23f;font-size:16px}#dMsg.good{color:#ffd23f;font-size:16px;animation:pf .5s ease-in-out 5 alternate}@keyframes pf{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.12)}}
 #dBtns{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px));display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+#dMore{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:6px;border-radius:14px;background:#06132b88}#dMore[hidden]{display:none}#dMenu[aria-expanded=true]{background:#ffd400;color:#162239}
 #dBtns button,#dBtns a{background:#101e30e8;color:#fff;font-size:12px;padding:9px 11px;border-radius:12px;text-decoration:none;box-shadow:0 2px 8px #0005}#dBtns a{font-size:11px;padding:7px 10px;background:#101e30b8}
 #dAuto.on{background:#22845f}#dBack{background:#c2411f!important;font-size:15px!important}#dPause.on{background:#ffe35a!important;color:#162239!important}
 #mascon{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px));width:104px;height:min(330px,calc(100dvh - 400px));min-height:210px;display:flex;flex-direction:column;background:#0b1622e0;border-radius:16px;padding:5px;user-select:none;-webkit-user-select:none}
@@ -177,7 +178,7 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=30'
+import * as S from './sobu.js?v=31'
 import * as DR from './drive.js?v=3'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
@@ -211,7 +212,7 @@ raw14=S.join(raw14||new Float32Array(),city22.data);city22.data=null
 for(let j=0;j<city22.roads.length;j+=10){
  if(city22.roads[j]===0x528897)for(let i of [2,5,8])city22.roads[j+i]=-.022
 }
-roadData=S.join(roadData||new Float32Array(),city22.roads);city22.roads=null
+roadData=S.join(roadData||new Float32Array(),S.refineGround(city22.roads));city22.roads=null
 const boxes14=new Map(),heights14=new Map(),atlas14=[],drawn14=new Set()
 for(const [,rows]of tiles14)for(const [k,n,l,z,u,w,y]of rows){
  const b=boxes14.get(k)||[l,z,u,w,y]
@@ -380,6 +381,7 @@ const routes=[[0,-.6,0xffc000,1,-2,10],[1,.6,0x72c32b,-1,2,11],[1,-2.95,0x029ed9
 routes.push([1,-4.45,0x208244,-1,-6,10],[1,-8.55,0x039691,1,-3,10])
 // 運転ゲーム：水道橋方面の総武線 routes[3]（phase 17）は、運転中は時刻表ではなく運転ロジックで動かす
 const DRV={on:false,st:DR.fresh()}
+let yaw28=0
 // iPhone・iPad はメモリが少ないので、運転中は 画像の細かさと 画面の解像度を おさえる（途中でページが閉じられないように）
 const LOWMEM28=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)||/lowmem/.test(location.search)
 const sdoor=(time,phase,i)=>DRV.on&&phase===17?(DRV.st.phase==='door'&&DR.STOPS[DRV.st.at].idx===i?DRV.st.door:0):S.door(time,phase,i)
@@ -4348,6 +4350,7 @@ let closeUp=true
 const fronts=[[-23.62,6.45,.18],[-16.87,5.92,.21],[-14.1,6.17,.13],[-8.88,4,.15],[-19.15,5.99,.03],[-28.29,5.88,.035],[-31.91,5.18,.29]]
 let roofPause21=null
 function view(n){
+ if(n===4)yaw28=0
  if(roofPause21){
   running=roofPause21.running;time=roofPause21.time;roofPause21=null
   document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生'
@@ -4530,7 +4533,8 @@ canvas.onpointermove=e=>{
    target.x=limit20(target.x-(dx*c+dy*s)*k)
    target.z=clamp19(target.z-(-dx*s+dy*c)*k,-176,148);target.y=.6+S.ground(target.x,target.z)
   }
- }else{ax-=dx*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+dy*.006))}
+ }else if(DRV.on&&mode===4&&focus===3){yaw28=Math.atan2(Math.sin(yaw28-dx*.008),Math.cos(yaw28-dx*.008))}
+ else{ax-=dx*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+dy*.006))}
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*(walking20()?.0012:.001)))}
 function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===0)camera.fov=stationFov();if(mode===7)camera.fov=camera.aspect<.8?89:67;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
@@ -4613,7 +4617,9 @@ function updateCamera(){
  if(mode===4&&DRV.on&&focus===3){
   // 運転中の追尾：ジオラマを 右うしろ斜め上から 見下ろす（先頭の少し先を見る）、進む先の線路と駅を見る（ピンチで遠近）
   const k=Math.max(.45,Math.min(2.5,r/15)),head=p+dir*((trip.train.children.length-1)*2.35+2.48)
-  camera.position.copy(where(head-dir*(9+6*k),trip.t+SIDE28*dir*(4+2.5*k),6+3.6*k));target.copy(where(head+dir*(1+2*k),trip.t,0))
+  // 指で 左右に回すと 電車のまわりを ぐるっと回って、右がわ・左がわ・前からも 見られる（向きだけ）
+  const B0=9+6*k,S0=SIDE28*(4+2.5*k),R0=Math.hypot(B0,S0),f0=Math.atan2(S0,B0)+yaw28,bk=R0*Math.cos(f0),sd=R0*Math.sin(f0)
+  camera.position.copy(where(head-dir*bk,trip.t+dir*sd,6+3.6*k));target.copy(where(head+dir*(1+2*k)*Math.max(0,Math.cos(f0)),trip.t,0))
   camera.lookAt(target);return
  }
  if(mode===5||mode===4){
@@ -4774,6 +4780,8 @@ $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto()
 function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=on?.16:1;m.depthWrite=!on}
 function setPause(p){st.paused=p;if(!p)why28='';running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
 $d('dPause').onclick=()=>setPause(!st.paused)
+$d('dMenu').onclick=()=>{const m=$d('dMore'),o=m.hidden;m.hidden=!o;$d('dMenu').setAttribute('aria-expanded',o)}
+for(const b of $d('dMore').querySelectorAll('button'))b.addEventListener('click',()=>{if(b.id!=='dAuto'&&b.id!=='dLv'){$d('dMore').hidden=true;$d('dMenu').setAttribute('aria-expanded',false)}})
 $d('dBack').onclick=()=>{DR.back(st)}
 $d('dHorn').onclick=()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume();for(const f of [698,880]){const o=ac28.createOscillator(),g=ac28.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.06,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.9);o.start();o.stop(ac28.currentTime+.9)}}catch(_){}}
 $d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at!==st.from){st.msg='むずかしさは 両国で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
@@ -4925,6 +4933,6 @@ function furi28(root){
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
-window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town,renderer},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode}}
+window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town,renderer},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode},yaw:v=>{yaw28=v}}
 requestAnimationFrame(frame)
 </script></html>
