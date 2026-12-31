@@ -1092,6 +1092,8 @@ function roadY(x){return .12+3.66*grade(x,-13,37)}
 for(let j=-13;j<59;j++){
 markSeg([j,0],[j+1,0],3.44,[roadY(j),roadY(j+1)]);for(let i=j;i<=j+1;i++)for(let k=-2;k<=2;k++){let q=fIdx(i,k);if(q>=0&&roadY(i)>.35)HW[q]=1}
 let h=(roadY(j)+roadY(j+1))*.5,rot=Math.atan(roadY(j+1)-roadY(j))
+// 上りはじめは地面の道の面（端の丸み・白線）より少しだけ上にして、それをかくす
+h+=.05*(1-ss(.2,.5,h))
 B(j+.5,h-.14,0,1.013,.28,3.44,asphalt,0,rot)
 for(let k of [-1,1]){
 B(j+.5,h+.12,k*1.696,1.015,.29,.097,0xb4b3a5,0,rot)
@@ -1114,13 +1116,16 @@ const ROADS=[
 [[16,-28.6],[16,-37.3],1.5],[[30.05,-28.6],[30.05,-37.3],1.75],[[16,-37.3],[30.05,-37.3],1.8]]
 // SWK：歩道（あとで、ほかの道を横切る所を切って横断歩道にする）。CW：横断歩道、JX：信号のある交差点
 const ROAD_C=0x50575d,WALK_C=0xc3bfb3,XW=[],SWK=[],CW=[],JX=[],CZB=[]
+// ROADS は決めた幅の面で描く（下の PATHS）。ラスターの骨格から二重に面を作らないよう、OTHR はつけない
+MARKP=true
 for(let [a,b,w] of ROADS){
 markSeg(a,b,w,.08)
 let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L,nx=-uz,nz=ux,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2
-B(mx,.03,mz,L+w,.1,w,ROAD_C,ry)
+// 道の面は道路網のひと続きの面（下の焼きこみ）で描く。ここで平らな板を重ねると、少しずれて二重の道に見える
 if(w>=2.3)for(let t=1.8;t<L-1.8;t+=1.3)B(a[0]+ux*t,.083,a[1]+uz*t,.6,.012,.06,white,ry)
 if(w>=1.8){for(let k of [-1,1]){let o=w/2+.28;SWK.push({mx,mz,ux,uz,nx:nx*k,nz:nz*k,o,cw:w/2+.03,len:L-3.2,wid:.5,ry,walk:L>3.4})}
 for(let e of [0,1])XW.push([a,b,e,w,ry,ux,uz,nx,nz,L])}}
+MARKP=false
 // 町の外へ：大通りの東の端から下りるスロープと、山をまわる道
 const RAMP=(()=>{const p=[];for(let t=0;t<=1;t+=.1)p.push([58+3.5*Math.sin(t*pi/2),-4+4*Math.cos(t*pi/2)]);let x0=p.at(-1)[0];for(let z=-5;z>=-28.6;z-=1)p.push([x0,z])
 let s=0;return p.map((q,i)=>{if(i)s+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]);return [q[0],q[1],3.9-3.78*ss(4,25,s)]})})()
@@ -1661,13 +1666,8 @@ for(let k of [-1,1]){
 B(7.32*k,4.03,-26.23,.073,1.77,.08,0x50534e)
 B(7.32*k,4.93,-26.23,.46,.46,.09,amber,0,pi/4)
 }
-for(let k of [-1,1]){
-building=null;let x=k===1?25:-22
-B(x,.04,-9.5,2.46,.13,20.4,asphalt)
-for(let i=0;i<9;i++)B(x,.119,-i*2.16,.04,.025,1,white)
-}
-B(2,.011,-18.55,49,.17,3.1,asphalt)
-for(let i=-20;i<=20;i+=2)B(i,.106,-18.55,1,.02,.073,white)
+// （昔の平らな道の板はやめた。道は道路網のひと続きの面で描く。板が残ると、少しずれて二重の道に見える）
+building=null
 
 // Lined mountain bore, raised landscape and portals
 for(let i=0;i<15;i++){
@@ -1857,8 +1857,8 @@ B(x,.013,z,w,.148,d,0x626969)
 if(w>d){for(let i=-w/2+1;i<w/2-.35;i+=1.85)B(x+i,.094,z,.82,.014,.043,white)}
 else for(let i=-d/2+1;i<d/2-.4;i+=1.85)B(x,.094,z+i,.045,.014,.82,white)
 }
+MARKP=true
 street(-2.5,-9.97,36.58,1.85)
-street(-3.01,-16.45,34.7,.96)
 street(-9.1,-12.96,1.32,6.2)
 street(5.89,-13.55,1.34,6.43)
 street(-2.72,-3.01,21.14,1.49)
@@ -1868,8 +1868,9 @@ street(1.06,-28.52,23.82,2.0)
 street(-.8,-37.31,14.9,2.24)
 street(-8.68,-33.2,1.68,8.1)
 street(4.99,-32.81,1.58,7.75)
+MARKP=false
 for(let x of [-17.1,-12.8,-7.13,-3.01,1.13,5.35]){
-for(let z of [-8.45,-3.94]){
+for(let z of [-8.45]){
 let Z=z===-8.45?z-.18:z+.2
 if(x===-17.1)continue
 for(let i=0;i<4;i++)B(x+i*.29,.181,Z,.215,.146,.27,0x7a9356)
@@ -2043,6 +2044,10 @@ let fx=x+du/2*s,fz=z+du/2*c;PLACES.push([fx,fz,.5]);FACS.push([kind,x,z,rot,y0])
 // ===== 街区の設計：格子の線（通り）を先に決め、ちゃんと囲まれた街区だけを使う。行き止まりの切れはしは残さない =====
 // GX,GZ：通りの線の位置。own(cx,cz)：その街区をどの町が使うか（使わないなら-1）。okR(x,z)：道を通せるか。blk(x,z)：街区の中が建てられるか
 const XROADS=[],PATHS=[]
+// 駅前の町の道（ROADS）は、決めた幅のまま面にする（ラスターの骨格からだと幅が細くなり、歩道とのあいだに草のすき間ができる）
+for(let [a,b,w] of ROADS){let L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/.5)),D=[];for(let i=0;i<=n;i++)D.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);PATHS.push([D,w])}
+// 大通り（z=0）の地面の部分（高架へ上がる前、x=-23.5〜-12.5）も同じ面にして、南北の道とすき間なくつなぐ
+{MARKP=true;markSeg([CX,0],[-13,0],3.44,.08);MARKP=false;let D=[];for(let x=CX;x<=-12.5+1e-6;x+=.5)D.push([x,0]);PATHS.push([D,3.44])}
 function planGrid(GX,GZ,own,okR,blk,anchorOnly=false,minFill=.6){const O=new Map(),E=new Set(),pre=(x,z)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let q=fIdx(x+i,z+j);if(q>=0&&ROADR[q]===1)return true}return false}
 for(let i=0;i+1<GX.length;i++)for(let j=0;j+1<GZ.length;j++){let a=GX[i],b=GX[i+1],c=GZ[j],d=GZ[j+1],id=own((a+b)/2,(c+d)/2);if(id<0)continue
 let n=0,g=0;for(let x=a+1.2;x<=b-1.2;x+=1.3)for(let z=c+1.2;z<=d-1.2;z+=1.3){n++;if(blk(x,z))g++}if(n&&g/n>=minFill)O.set(i+','+j,id)}
