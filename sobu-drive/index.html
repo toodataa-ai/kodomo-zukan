@@ -3671,26 +3671,39 @@ function roundedPanel(radius){
 }
 const bezel=roundedPanel(.16)
 // 車体の断面：側面はわずかにふくらみ、すそは少ししぼり、屋根の肩は大きくまるい（E231系のような幅広車体）
-const hw28=y=>y< -.4?.5-.045*Math.pow((-.4-y)/.1,1.4):y<.3?.5-.008*((y+.05)/.35)**2:.5-.008-.15*(1-Math.sqrt(Math.max(0,1-((y-.3)/.2)**2)))
+// 断面：側面はわずかにふくらみ、すそはしぼる。屋根の肩は大きくまるく、屋根の上はゆるいアーチ
+const TOP28=.455
+const hw28=y=>y< -.33?.5-.07*Math.pow((-.33-y)/.17,1.3):y<.3?.5-.008*((y+.05)/.35)**2:.492-.15*(1-Math.sqrt(Math.max(0,1-((Math.min(y,TOP28)-.3)/(TOP28-.3))**2)))
 function profileGeo(pts,bevel){
  const sh=new T.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath()
  const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:bevel>0,bevelThickness:bevel*.4,bevelSize:bevel,bevelSegments:3,curveSegments:4})
  g.rotateY(pi/2);g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3())
  g.translate(-c.x,-c.y,-c.z);g.scale(1/z.x,1/z.y,1/z.z);g.computeVertexNormals();return g
 }
-const carBody28=(()=>{const r=[];for(let i=0;i<=40;i++){const y=-.5+i/40;r.push([hw28(y),y])}
- return profileGeo([...r,...r.slice().reverse().map(([z,y])=>[-z,y])],.012)})()
-// 前面の板：車体の断面と同じ輪郭で、高さ y0〜y1（車体の-0.5〜0.5）を切り出す
+// 高さ y0〜y1 の輪郭（右側→上のアーチ→左側）。上が肩より高いときは上をアーチにする
+function section28(y0,y1,inset=0){
+ const arch=y1>.3,ys=arch?Math.min(TOP28,y1-.045):y1,r=[]
+ for(let i=0;i<=24;i++){const y=y0+(ys-y0)*i/24;r.push([Math.max(.01,hw28(y)-inset),y])}
+ const top=[];if(arch){const zt=r[r.length-1][0];for(let i=1;i<16;i++){const z=zt*(1-2*i/16);top.push([z,ys+(y1-ys)*(1-(z/zt)**2)])}}
+ return [...r,...top,...r.slice().reverse().map(([z,y])=>[-z,y])]
+}
+const carBody28=profileGeo(section28(-.5,.5),.012)
+// 前面の板：車体と同じ輪郭で、高さ y0〜y1（車体の-0.5〜0.5）を切り出す
 const faceGeo28=new Map()
 function face28(part,x,y0,y1,th,c,inset=0){
  const key=y0+'|'+y1+'|'+inset
- if(!faceGeo28.has(key)){const r=[];for(let i=0;i<=24;i++){const y=y0+(y1-y0)*i/24;r.push([Math.max(.01,hw28(y)-inset),y])}
-  faceGeo28.set(key,{g:profileGeo([...r,...r.slice().reverse().map(([z,y])=>[-z,y])],0),w:2*Math.max(...r.map(a=>a[0]))})}
+ if(!faceGeo28.has(key)){const pts=section28(y0,y1,inset);faceGeo28.set(key,{g:profileGeo(pts,0),w:2*Math.max(...pts.map(a=>a[0]))})}
  const {g,w}=faceGeo28.get(key)
  part(x,.98+(y0+y1)/2*.975,0,th,(y1-y0)*.975,w*.784,c,0,g)
 }
-const carRoof28=(()=>{const o=[],n=[];for(let i=0;i<=14;i++){const y=.33+.17*i/14;o.push([hw28(y)+.006,y+.006]);n.push([hw28(y)*.96,y-.03])}
- return profileGeo([...o,...o.slice().reverse().map(([z,y])=>[-z,y]),...n.map(([z,y])=>[-z,y]),...n.slice().reverse()],0)})()
+const carRoof28=(()=>{const o=section28(.33,.5).filter(([z,y])=>y>=.33).map(([z,y])=>[z+Math.sign(z)*.006,y+.006]);const n=o.slice().reverse().map(([z,y])=>[z*.95,y-.035]);return profileGeo([...o,...n],0)})()
+// 白いスカート：上がひろく下がすぼまり、まん中の上に連結器の切り欠き
+const skirt28=profileGeo([[-.5,.5],[-.12,.5],[-.12,.18],[.12,.18],[.12,.5],[.5,.5],[.49,.1],[.44,-.3],[.36,-.5],[-.36,-.5],[-.44,-.3],[-.49,.1]],.02)
+// ライトのわく：横長で角がまるく、外がわの下がななめに切れた形（右用と左用）
+const lampBox28=[1,-1].map(s=>{const p=[];const R=.18
+ const pts=[[-.5,.5],[.38,.5],[.5,.3],[.5,-.05],[.32,-.5],[-.5,-.5]]
+ for(const [z,y] of pts)p.push([s*z,y]);if(s<0)p.reverse();return profileGeo(p,.03)})
+const lampEye28=roundedPanel(.45)
 const glass=0x294357,lit=0xfff4ad
 for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  const axis=group(),train=new T.Group();axis.add(train)
@@ -3698,7 +3711,7 @@ for(let [idx,t,paint,dir,phase,num] of routes.slice(0,6)){
  for(let j=0;j<num;j++){
  let car=new T.Group();train.add(car);car.scale.set(.92,.65,2950*mm/.78);car.position.x=(j-(num-1)/2)*4.7
  let part=(x,y,z,w,h,d,c,roll=0,geo=box)=>B(x,y,z,w,h,d,c,0,0,roll,geo,car)
- const body=paint===0xffc000?0xc7cbcd:0xe2e5df,band=paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?-1:j===num-1?1:0
+ const body=paint===0xffc000?0xc7cbcd:0xe2e5df,band=paint===0xffc000?0xffd900:paint,steel=0xb9c0c2,dark=0x2a3236,cab=j===0?-1:j===num-1?1:0
 // 車体・屋根（角をまるめた雨どい）
 part(0,.98,0,4.81,.975,.784,body,0,carBody28)
 {const y0=.98+.33*.975,h=.17*.975+.009;part(0,y0+h/2-.026,0,4.78,h+.03,.79,0xc4cacb,0,carRoof28)}
@@ -3766,26 +3779,27 @@ if(k===cab&&paint===0x72c32b){
  }
  part(2.54*k,.451,0,.139,.091,.137,0x23282b)
 }else if(k===cab&&paint===0xffc000){
- // E231系500番台の前面（写真に合わせた比率）：白い顔、上6割の黒い窓、黄色い帯、下の角に黒わくのライト、白いスカート
+ // E231系500番台の前面（写真に合わせた比率）：太い白いふち、上6割の黒い窓、黄色い帯、おしゃれな形のライト、下に大きく出た白いスカート
  const lead=k===dir,ny=y=>(y-.98)/.975
  face28(part,2.42*k,-.5,.5,.07,0xe9ecea,.002)
- face28(part,2.462*k,ny(.836),ny(1.43),.03,0x0e1317,.028)
- face28(part,2.472*k,ny(.95),ny(1.4),.02,0x2d4a62,.05)
- face28(part,2.462*k,ny(.68),ny(.83),.03,0xffc000,.028)
- part(2.488*k,1.365,.07,.008,.05,.24,0x1a1410)
- part(2.492*k,1.365,.07,.006,.032,.2,lead?0xff8a2a:0x4a2a18)
- part(2.492*k,1.365,-.2,.006,.03,.08,lead?0xff4030:0x3a1a14)
- part(2.488*k,1.29,-.24,.006,.028,.05,0xffd21a)
+ face28(part,2.462*k,ny(.84),ny(1.415),.03,0x0e1317,.07)
+ face28(part,2.472*k,ny(.95),ny(1.385),.02,0x2d4a62,.1)
+ face28(part,2.462*k,ny(.69),ny(.832),.03,0xffd900,.07)
+ part(2.488*k,1.355,.07,.008,.05,.24,0x1a1410)
+ part(2.492*k,1.355,.07,.006,.032,.2,lead?0xff8a2a:0x4a2a18)
+ part(2.492*k,1.355,-.19,.006,.03,.08,lead?0xff4030:0x3a1a14)
+ part(2.488*k,1.28,-.22,.006,.028,.05,0xffd21a)
  for(let t of [-1,1]){
-  part(2.474*k,.588,t*.268,.024,.058,.17,0x14181b)
-  part(2.488*k,.588,t*.31,.008,.04,.06,lead?lit:0x3b3b36)
-  part(2.488*k,.588,t*.228,.008,.04,.06,lead?0x2a1212:0xe03e37)
+  const side=t*k>0?0:1
+  part(2.474*k,.612,t*.262,.024,.078,.175,0x14181b,0,lampBox28[t>0?0:1])
+  part(2.489*k,.614,t*.295,.008,.048,.058,lead?lit:0x3b3b36,0,lampEye28)
+  part(2.489*k,.614,t*.226,.008,.04,.05,lead?0x2a1212:0xe03e37,0,lampEye28)
   part(2.48*k,1,t*.05,.004,.004,.2,0x0b0f12,t*.5)
  }
- part(2.43*k,.45,0,.09,.09,.6,0x2a2f33)
- part(2.5*k,.43,0,.09,.06,.12,0x3a4045)
- part(2.49*k,.33,0,.07,.18,.68,0xe3e6e4,0,bezel)
- part(2.528*k,.385,0,.006,.07,.16,0x2b3034)
+ part(2.44*k,.41,0,.1,.18,.62,0x1c2124)
+ part(2.5*k,.39,0,.1,.06,.12,0x3a4045)
+ part(2.47*k,.38,0,.05,.05,.3,0x30363a)
+ part(2.5*k,.245,0,.1,.17,.72,0xe3e6e4,0,skirt28)
 }else if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
 for(let t of [-1,1]){part(2.48*k,.68,t*.27,.03,.07,.13,k===dir?lit:0xea3429)}
 B(2.5*k,.36,0,.12,.22,.74,0x3b4246,0,0,0,box,car);part(2.55*k,.42,0,.08,.06,.1,0x30363a)}
