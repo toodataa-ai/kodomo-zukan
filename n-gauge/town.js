@@ -32,8 +32,14 @@ q=P(.55,0);B(q[0],y0+.62*k,q[1],.04*k,.5*k,.04*k,0x9aa0a3)
 for(let t of [-.7,-.85])for(let b of [-.22,.22]){q=P(t,b);B(q[0],y0+.6*k,q[1],.1*k,.1*k,.1*k,0xf08a24,0,0,0,ball)}
 q=P(-1.05,0);B(q[0],SEA+.01,q[1],.9*k,.01,.5*k,0xf4f8f6,ry,0,0,disk)}
 // 木：ジオラマのスポンジのような、ごつごつした葉のかたまりと、すそが垂れた針葉樹
-const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.5+Math.sin(x*29+z*23+y*17)*.3+Math.sin(x*47-z*41+y*53)*.2,k=1+n*.17;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}g.computeVertexNormals();return g},lump=mkLump(2),lump1=mkLump(1)
-const coneJ=(()=>{let g=new T.CylinderGeometry(0,.5,1,10,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;let a=Math.atan2(z,x),sg=Math.round(a/(Math.PI/5)),tip=(sg&1)?1.16:.9,f=(.5-y);let k=1+(tip-1)*f;p.setXYZ(i,x*k,y-(y<-.4&&(sg&1)?.07:0)+Math.sin(a*3)*.02,z*k)}g.computeVertexNormals();return g})()
+// 同じ位置の頂点の法線を平均して、面のかどが目立たないなめらかな光にする（三角形の数は同じ）
+const smoothN=g=>{g.computeVertexNormals();let p=g.attributes.position,n=g.attributes.normal,m=new Map();for(let i=0;i<p.count;i++){let k=Math.round(p.getX(i)*1e3)+','+Math.round(p.getY(i)*1e3)+','+Math.round(p.getZ(i)*1e3),v=m.get(k)||[0,0,0];v[0]+=n.getX(i);v[1]+=n.getY(i);v[2]+=n.getZ(i);m.set(k,v)}
+for(let i=0;i<p.count;i++){let v=m.get(Math.round(p.getX(i)*1e3)+','+Math.round(p.getY(i)*1e3)+','+Math.round(p.getZ(i)*1e3)),l=Math.hypot(...v)||1;n.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}n.needsUpdate=true;return g}
+const mkLump=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*13.1+y*7.3)*Math.sin(z*11.7-y*5.9)*.5+Math.sin(x*29+z*23+y*17)*.3+Math.sin(x*47-z*41+y*53)*.2,k=1+n*.17;if(y<0)k*=1-(-y)*.18;p.setXYZ(i,x*k,y*k*(y<0?.82:1),z*k)}return smoothN(g)},lump=mkLump(2),lump1=mkLump(1)
+// 森の広葉樹の葉：同じ三角形の数のまま、表面を小さな葉のかたまりがいくつも盛り上がった形にする（ジオラマのフォーリッジのように）
+const mkLumpC=d=>{let g=new T.IcosahedronGeometry(.5,d),p=g.attributes.position,B=[[.6,.55,.3],[-.55,.5,-.4],[.1,.75,-.6],[-.3,.62,.65],[.75,.05,-.5],[-.8,.1,.2],[.3,.15,.85],[0,1,0],[.5,-.3,.5],[-.45,-.25,-.6]].map(v=>{let l=Math.hypot(...v);return v.map(a=>a/l)})
+for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,y,z)||1,ux=x/l,uy=y/l,uz=z/l,k=.8;for(let [a,b,c] of B){let d=ux*a+uy*b+uz*c;k+=.2*Math.pow(Math.max(0,d),6)}k+=.05*Math.sin(x*31+z*23+y*17);if(y<0)k*=1-(-y)*.3;p.setXYZ(i,x*k,y*k*(y<0?.78:1),z*k)}return smoothN(g)},lumpC=mkLumpC(1),lumpC2=mkLumpC(2)
+const coneJ=(()=>{let g=new T.CylinderGeometry(0,.5,1,10,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;let a=Math.atan2(z,x),sg=Math.round(a/(Math.PI/5)),tip=(sg&1)?1.16:.9,f=(.5-y);let k=1+(tip-1)*f;p.setXYZ(i,x*k,y-(y<-.4&&(sg&1)?.07:0)+Math.sin(a*3)*.02,z*k)}return smoothN(g)})()
 const fMat=matPlain.clone();fMat.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vLP,vLN,vTW,vFN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLP=position;vLN=normal;\n#ifdef USE_INSTANCING\nvTW=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vFN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);\n#else\nvTW=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vFN=normalize(mat3(modelMatrix)*normal);\n#endif')
 sh.fragmentShader='varying vec3 vLP,vLN,vTW,vFN;\nfloat fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat fn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+1.),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -118,7 +124,7 @@ function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
 let pc=Array.isArray(col);if(pc){var pcol=col[1];col=col[0]}
-let CS=DETL?24:56,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
+let CS=DETL?24:56,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ||geo===lumpC||geo===lumpC2)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[],det:DETL})
 if(autoLift&&parent===scene)y+=groundAt(x,z)
 obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(rx,ry,rz,'YXZ');obj.updateMatrix()
@@ -559,8 +565,17 @@ if(hd>dens){if(!SOFT&&hd<dens+.16&&GD[q]>=4&&RD[q]>=3&&sl<.9){let k=.55+hash2(x*
 if(GD[q]<6||RD[q]<3.5)continue
 let alt=y-plateau(x,z),conifer=y>16||fbm(x/40,z/40)>.56||(x<-64&&hash2(x,z)<.55)
 treeAt(x,z,.85+hash2(z*3,x)*.7+Math.min(.4,alt*.01),conifer)}
+// 海べの松：曲がった幹に、平たい葉の段がいくつか横にのびる（海岸の近くの草地）
+if(!SOFT){let np=0;for(let gx=GX0+4;gx<GX0+GNX*GS-4;gx+=2.3)for(let gz=GZ0+4;gz<GZ0+GNZ*GS-4;gz+=2.3){let x=gx+hash2(gx*7,gz*3)*1.6,z=gz+hash2(gx*3,gz*9)*1.6,y=groundAt(x,z);if(y<SEA+.75||y>SEA+3.2)continue
+let fi=Math.round((x-GX0)/GS),fj=Math.round((z-GZ0)/GS),q=fj*GNX+fi;if(GW[q]||GD[q]<3||RD[q]<3||slopeAt(x,z)>.6)continue
+let sea=false;for(let a=0;a<8&&!sea;a++){let an=a/8*6.28;for(let r of [3,5,7])if(groundAt(x+Math.cos(an)*r,z+Math.sin(an)*r)<SEA-.1){sea=true;break}}if(!sea||hash2(x*13,z*17)>.55)continue
+let k=.75+hash2(x*5,z*7)*.5,lean=(hash2(x,z*3)-.5)*.45,la=hash2(x*3,z)*6.28,lx=Math.cos(la)*lean,lz=Math.sin(la)*lean,h=2.1*k
+for(let t=0;t<5;t++){let f=t/5;forestPut('trunk',x+lx*h*(f+.1),y+h*(f+.1),z+lz*h*(f+.1),(.13-t*.012)*k,h*.3,(.13-t*.012)*k,0x6b4e38,la)}
+let n=4+Math.floor(hash2(x*11,z*5)*3);for(let i=0;i<n;i++){let f=.42+i/n*.62,a=la+i*2.3+hash2(i,x)*1.2,r=(.25+(n-i)*.09)*k,px=x+lx*h*f+Math.cos(a)*r,pz=z+lz*h*f+Math.sin(a)*r
+forestPut('blob',px,y+h*f+.12*k,pz,(1.5-i*.13)*k,.42*k,(1.25-i*.1)*k,new T.Color(0x2f5a34).offsetHSL(0,0,(hash2(i*7,z)-.5)*.07).getHex(),a)}
+np++;(window.__pineAll=window.__pineAll||[]).push([x,y,z])}window.__pines=np}
 for(let {kind,items} of forestSets.values()){
-let geo=kind==='trunk'?box:kind==='cone'?coneJ:lump1,o=new T.InstancedMesh(geo,kind==='trunk'?matPlain:fMat,items.length),cc=new T.Color();o.userData.masks=[]
+let geo=kind==='trunk'?box:kind==='cone'?coneJ:lumpC,o=new T.InstancedMesh(geo,kind==='trunk'?matPlain:fMat,items.length),cc=new T.Color();o.userData.masks=[]
 items.forEach(([m,col],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,cc.set(col))});o.castShadow=kind!=='trunk';o.receiveShadow=true;o.computeBoundingSphere();o.userData.forest=true
 scene.add(o);o.frustumCulled=false;FOREST.push([o,0,o.boundingSphere.clone()])}
 // 追尾カメラと電車のあいだの木は一時的に消す（低い目線でも電車が見えるように）
@@ -666,7 +681,7 @@ else{let base=new T.Color(BROAD[Math.floor(hash2(x*5,z*2)*BROAD.length)])
 B(x,y+.5*k,z,.15*k,1.0*k,.15*k,0x634d37)
 for(let i of [-1,1])B(x+i*.22*k,y+1.05*k,z,.07*k,.55*k,.07*k,0x634d37,0,i*.5)
 let n=5+Math.floor(rand()*3)
-for(let i=0;i<n;i++){let a=i/n*6.28+rand(),r=i?.42*k:0;B(x+Math.cos(a)*r,y+(1.2+rand()*.5+(i?0:.35))*k,z+Math.sin(a)*r,k*(.95+rand()*.35),k*(.8+rand()*.3),k*(.95+rand()*.35),base.clone().offsetHSL((rand()-.5)*.03,0,(rand()-.5)*.08).getHex(),rand()*3,0,0,lump)}}
+for(let i=0;i<n;i++){let a=i/n*6.28+rand(),r=i?.42*k:0;B(x+Math.cos(a)*r,y+(1.2+rand()*.5+(i?0:.35))*k,z+Math.sin(a)*r,k*(.95+rand()*.35),k*(.8+rand()*.3),k*(.95+rand()*.35),base.clone().offsetHSL((rand()-.5)*.03,0,(rand()-.5)*.08).getHex(),rand()*3,0,0,lumpC2)}}
 block=null;autoLift=al}
 for(let i=0;i<11;i++){
 let X=rand()*5-48,Z=rand()*4+14
@@ -1534,7 +1549,9 @@ for(let o of xsOn){let rx=o.x-x,rz=o.z-z,ah=rx*hx+rz*hz;if(ah>.8&&ah<8&&Math.abs
 if(c.bus&&c.r.stops){for(let m of c.r.stops){let d=((m-c.s)%c.r.L+c.r.L)%c.r.L;if(c.lastStop===m)continue;if(d<.3){c.hold=4;c.lastStop=m}else if(d<7)target=Math.min(target,Math.max(.5,d*1.1))}if(c.hold>0){c.hold-=dt;target=0}}
 // 交差点の信号：赤（と、止まれる距離での黄）なら停止線の手前で止まる
 for(let J of JX){if(Math.abs(J.x-x)>9||Math.abs(J.z-z)>9)continue;let toJ=(J.x-x)*hx+(J.z-z)*hz;for(let w of J.cws){let dx2=(J.x-w.x)/w.o,dz2=(J.z-w.z)/w.o;if(dx2*hx+dz2*hz<.8)continue
-let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=1.02+c.len/2;if(lat>w.half+.2||toJ<w.o+.15||ah<sd-.25||ah>sd+7)continue
+let rx=w.x-x,rz=w.z-z,ah=rx*hx+rz*hz,lat=Math.abs(rx*hz-rz*hx),sd=1.02+c.len/2;if(lat>w.half+.2||toJ<w.o+.15||ah>sd+7)continue
+// 停止線を少しこえて止まっていた車も、赤なら横断歩道の手前で待つ（勢いよく通りぬけている車だけはそのまま行く）
+if(ah<sd-.25){if(ah>c.len/2+.45&&c.v<.6&&!ghost&&sigState(J,[hx,hz])[0]===2){target=0;c.why='sig'}continue}
 let [st]=sigState(J,[hx,hz]),stop=!(ghost&&c.gn>1)&&st===2||!ghost&&st===1&&ah>sd+.25+c.v*c.v/9
 // 青でも、交差点の先が車でつまっていて出られないときは入らない（交差点の中で止まって横の車をふさがない）
 if(!stop&&!ghost&&ah<sd+3&&(c.boxw||0)<6){let far=ah+2*w.o+c.len+.8;for(let k=0;k<NV;k++){if(k===i)continue;let q=pos[k],qx=q[0]-x,qz=q[2]-z;if(qx>9||qx<-9||qz>9||qz<-9)continue;let a2=qx*hx+qz*hz;if(a2<=ah||a2>far||Math.abs(qx*hz-qz*hx)>.8||q[3]*hx+q[4]*hz<.5)continue;if(vehicles[k].v<.5){stop=true;break}}}
