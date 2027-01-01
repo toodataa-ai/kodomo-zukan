@@ -2,8 +2,11 @@ import * as T from './three.js'
 import {soft} from './soft.js'
 import {makeFac} from './fac.js'
 const el=id=>document.getElementById(id), stage=el('stage'), renderer=!/[?&]soft\b/.test(location.search)&&document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+// タブレット・スマホは かげの更新を 2コマに1回にする。とても重い時だけ こまかさを 少し（1.5まで）下げる
+const MOB=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
+const DPRMAX=Math.min(devicePixelRatio,1.7),DPRMIN=Math.min(DPRMAX,1.5);let dpr=DPRMAX,perfN=0,perfT=0,perfLast=0,shadowF=0
+renderer.setPixelRatio(dpr)
+renderer.shadowMap.enabled=true;if(MOB)renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFShadowMap
 const sky=new T.HemisphereLight(0xfffaff,0xc5b598,1.65),sun=new T.DirectionalLight(0xffecd0,2.15)
 sun.position.set(-33,46,24);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.00014
@@ -123,6 +126,7 @@ const winMat=k=>{let r=rand();if(k==='shop')return WM.shop;if(k==='office')retur
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
+if((geo===lump||geo===lump1||geo===lumpC||geo===lumpC2)&&parent===scene&&!bsc&&!railClear(x,z,y,Math.max(w,d)*.5))return
 let pc=Array.isArray(col);if(pc){var pcol=col[1];col=col[0]}
 let CS=DETL?24:56,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ||geo===lumpC||geo===lumpC2)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
 if(!batches.has(key))batches.set(key,{geo,m,parent,layer,items:[],det:DETL})
@@ -526,7 +530,10 @@ const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
 const cone=new T.CylinderGeometry(0,.5,1,9),blob=new T.IcosahedronGeometry(.5,1)
 const forestSets=new Map()
-function forestPut(kind,x,y,z,sx,sy,sz,col,ry=0){
+// 線路の通り道（中心から横に 0.45＋葉の半径）には 木や植え込みを置かない
+var RAILH=null;function railClear(x,z,y,r){if(!RAILH){try{RAILH=new Map();for(const sec of [beach,east,north,west,coast,hills,ocean,alpineB])for(let s=0;s<sec.N;s+=.25){const p=sec.pos(s),k=Math.floor(p.x/2)+','+Math.floor(p.z/2);(RAILH.get(k)||RAILH.set(k,[]).get(k)).push([p.x,.26+sec.height(s),p.z])}}catch(e){RAILH=null;return true}}
+ const gx=Math.floor(x/2),gz=Math.floor(z/2);for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){const L=RAILH.get(i+','+j);if(!L)continue;for(const [px,py,pz] of L)if(y-r<py+1.1&&y+r>py-.1&&(px-x)**2+(pz-z)**2<(.45+r)**2)return false}return true}
+function forestPut(kind,x,y,z,sx,sy,sz,col,ry=0){if(!railClear(x,z,y,Math.max(sx,sz)*.5))return
 let key=kind+':'+Math.floor(x/96)+':'+Math.floor(z/96)
 if(!forestSets.has(key))forestSets.set(key,{kind,items:[]})
 obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);obj.rotation.set(0,ry,0);obj.updateMatrix()
@@ -2511,6 +2518,9 @@ key(){return k[0]},get size(){return k.length}}}
 const RY=new Float32Array(NG).fill(-99),RM=new Int8Array(NG).fill(-1)
 for(let [sec,m] of [[beach,0],[east,0],[north,0],[west,0],[coast,1],[hills,2],[ocean,4],[alpineB,8]])for(let s=0;s<sec.N;s+=.5){let p=sec.pos(s),y=.26+sec.height(s),ci=Math.round((p.x-GX0)/GS),cj=Math.round((p.z-GZ0)/GS)
 for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){if(i<0||j<0||i>=GNX||j>=GNZ)continue;if(Math.hypot(GX0+i*GS-p.x,GZ0+j*GS-p.z)>GS*.5+1.1)continue;let q=j*GNX+i;if(y>RY[q])RY[q]=y;RM[q]=RM[q]<0?m:RM[q]===0||m===0?0:RM[q]}}
+// 線路の中心の点（向きつき）。踏切が本当に線路を横切っているかを見るのに使う
+const RPT=[];for(const sec of [beach,east,north,west,coast,hills,ocean,alpineB])for(let s=0;s<sec.N;s+=.5){const p=sec.pos(s),q=sec.pos(Math.min(sec.N,s+.5));let dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1;RPT.push([p.x,p.z,dx/l,dz/l])}
+const nearRail=(x,z)=>{let b=null,bd=1e9;for(const r of RPT){const d=(r[0]-x)**2+(r[1]-z)**2;if(d<bd){bd=d;b=r}}return b}
 const gC=q=>GH[q],wC=q=>GW[q]>0||GH[q]<SEA+.25
 // 線路を渡れるか：高架の下・トンネルの上は自由、地面と同じ高さなら踏切、築堤や切り通しは通れない
 const railKind=q=>{if(RY[q]<-90)return 0;let gap=RY[q]-.26-GH[q];if(gap<-1.3||gap>2.1)return 0;if(Math.abs(gap)<.5)return 1;return 2}
@@ -2538,9 +2548,17 @@ for(let k=0;k<D.length-1;k++){roadLen+=Math.hypot(D[k+1][0]-D[k][0],D[k+1][1]-D[
 // 踏切
 let run=null;for(let k=0;k<=D.length;k++){let on=false;if(k<D.length){let ci=Math.round((D[k][0]-GX0)/GS),cj=Math.round((D[k][1]-GZ0)/GS),c=cj*GNX+ci;on=railKind(c)===1}
 if(on){if(!run)run=[k,k];run[1]=k}else if(run){let m=(run[0]+run[1])>>1,[x,z]=D[m],a=D[Math.max(0,m-1)],b=D[Math.min(D.length-1,m+1)],ry=-Math.atan2(b[1]-a[1],b[0]-a[0])
+// 道が 線路の片がわから反対がわへ 本当に横切るときだけ 踏切にする（線路のわきを並んで走るだけなら 置かない）
+const A0=D[Math.max(0,run[0]-3)],A1=D[Math.min(D.length-1,run[1]+3)],R=nearRail(x,z),side=P=>(P[0]-R[0])*R[3]-(P[1]-R[1])*R[2]
+const cross=R&&side(A0)*side(A1)<0&&Math.abs((b[0]-a[0])*R[2]+(b[1]-a[1])*R[3])<.8*Math.hypot(b[0]-a[0],b[1]-a[1])
+if(!cross){run=null;continue}
 let ci=Math.round((x-GX0)/GS),cj=Math.round((z-GZ0)/GS),c=cj*GNX+ci,ty=RY[c],L0=layer;layer=Math.max(0,RM[c])
-B(x,ty-.17,z,2.6,.14,1.9,0x8f8a7c,ry)
-let ux=Math.cos(-ry),uz=Math.sin(-ry);for(let s1 of [-1,1])for(let s2 of [-1,1]){let px=x+ux*2.1*s1-uz*1.05*s2,pz=z+uz*2.1*s1+ux*1.05*s2,py=groundAt(px,pz)
+// 警報機は 線路の外がわ（いちばん外の線路から 0.9 はなす）。複線でも 線路のあいだに立たない
+let ux=Math.cos(-ry),uz=Math.sin(-ry),far=0;for(const r of RPT){const dx=r[0]-x,dz=r[1]-z;if(dx*dx+dz*dz>16)continue;const along=dx*ux+dz*uz,lat=Math.abs(-dx*uz+dz*ux);if(lat<1.2)far=Math.max(far,Math.abs(along))}
+const half=Math.max(1.5,far+.95)
+B(x,ty-.17,z,2*half-.6,.14,1.9,0x8f8a7c,ry)
+const clr=(px,pz)=>{for(const r of RPT)if((r[0]-px)**2+(r[1]-pz)**2<.8*.8)return false;return true}
+for(let s1 of [-1,1])for(let s2 of [-1,1]){let h=half,px,pz;for(let t=0;t<12;t++){px=x+ux*h*s1-uz*1.05*s2;pz=z+uz*h*s1+ux*1.05*s2;if(clr(px,pz))break;h+=.25}let py=groundAt(px,pz)
 B(px,py+.45,pz,.07,.9,.07,0x222222);B(px,py+.86,pz,.55,.08,.03,0xf1c232,ry+pi/2,.6);B(px,py+.86,pz,.55,.08,.03,0xf1c232,ry+pi/2,-.6);B(px,py+.68,pz,.16,.16,.05,0xd3382c,ry+pi/2,0,0,disk)}
 layer=L0;XS.push({x,z});run=null}}MARKP=false}
 // ===== 幹線道路：町と町・駅を結ぶ道を先に設計する（地形・線路を見て線形を決め、なめらかな曲線で引く） =====
@@ -3072,7 +3090,7 @@ STRIPS.clear()}
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 // ジオラマ風：模型を写真にとったように、ピント（見ている所）から前後に離れるほど奥行きでぼかす。色は控えめに整え、明るい所はやわらかく
-const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
+const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:MOB?0:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
 const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()}},depthTest:false,depthWrite:false,
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
 fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR;uniform vec2 uPx;varying vec2 vU;
@@ -3275,6 +3293,9 @@ mesh.visible=enabled&&(rg?b.center.distanceToSquared(camera.position)<(b.radius+
 }
 sun.position.set(target.x-33,46,target.z+24);sun.target.position.set(target.x,0,target.z);sun.target.updateMatrixWorld()
 sun.castShadow=!overview
+if(MOB)renderer.shadowMap.needsUpdate=(shadowF++&1)===0
+{const now=performance.now(),dt=now-perfLast;perfLast=now;if(dt<200){perfT+=dt;perfN++}
+ if(perfN>=90){const avg=perfT/perfN;perfN=perfT=0;const nd=avg>40&&dpr>DPRMIN?Math.max(DPRMIN,dpr-.1):avg<15&&dpr<DPRMAX?Math.min(DPRMAX,dpr+.1):dpr;if(nd!==dpr){dpr=nd;renderer.setPixelRatio(dpr);resize()}}}
 updateTrip(mid,dir)
 if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
 const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio()

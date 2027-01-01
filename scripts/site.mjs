@@ -913,6 +913,7 @@ ${FILTER_JS}
 <a class="sheet" href="rosenzu.html" style="border-color:#21382a;box-shadow:0 5px 0 #0f1f15"><span class="ic">🗺️</span><span><b>ふりがな ろせんず</b><small>とうきょう・かながわ・さいたま・ちばの えきに ふりがな。えきを タッチ！</small></span></a>
 <a class="sheet" href="quiz.html" style="border-color:#2e9e48;box-shadow:0 5px 0 #1f7a35"><span class="ic">❓</span><span><b>でんしゃ クイズ</b><small>3つから えらぶ クイズ。やさしい・ふつう・むずかしい（子鉄むけ）の 3つの レベル！</small></span></a>
 <a class="sheet" href="n-gauge/" style="border-color:#157c86;box-shadow:0 5px 0 #0c5158"><span class="ic">🚃</span><span><b>Nゲージで あそぼう</b><small>でんしゃを うんてんして、うみと やまの 4つの えきに とまろう！</small></span></a>
+<a class="sheet" href="sobu-drive/" style="border-color:#c9a000;box-shadow:0 5px 0 #8f7200"><span class="ic">🟨</span><span><b>そうぶせんを うんてん</b><small>りょうごく から すいどうばし まで。ほんものの まちを はしって 4つの えきに とまろう！（データが おおきいので Wi-Fi で）</small></span></a>
 <a class="sheet" href="shinkansen-sheet.html"><span class="ic">📝</span><span><b>しんかんせん みつけたシート</b><small>印刷して つかう PDF（A4・1まい）。みつけたら □ に まるを かこう！</small></span></a>
 <a class="sheet" href="stamp-book.html"><span class="ic">🎫</span><span><b>のったよ！ スタンプ帳</b><small>印刷して つかう PDF（A4・${Math.ceil(data.trains.length / 14)}まい）。のった でんしゃの ○ に スタンプか シールを はろう！</small></span></a>
 <a class="sheet" href="nurie.html" style="border-color:#d6541c;box-shadow:0 5px 0 #a33c10"><span class="ic">🖍️</span><span><b>でんしゃの ぬりえ</b><small>印刷して つかう PDF（A4・1まい）。すきな いろを ぬって みよう！</small></span></a>
