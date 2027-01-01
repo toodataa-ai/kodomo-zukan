@@ -25,10 +25,10 @@ const mix=(a,b,k)=>{
  return c
 }
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
-// 線路の点（index.html が globalThis.__RAIL19 に 入れる）。壁の前（法線の向き）70以内に 線路があれば true
+// 線路の点（index.html が globalThis.__RAIL19 に 入れる）。70以内に 線路があり、壁が 線路と まったく反対を 向いていなければ true（追尾で 振ると ななめからも 見えるため）
 function facesRail19(x,z,nx,nz){
  const R=globalThis.__RAIL19;if(!R)return false
- for(let i=0;i<R.length;i+=2){const dx=R[i]-x,dz=R[i+1]-z,d=Math.hypot(dx,dz);if(d<70&&dx*nx+dz*nz>.25*d)return true}
+ for(let i=0;i<R.length;i+=2){const dx=R[i]-x,dz=R[i+1]-z,d=Math.hypot(dx,dz);if(d<70&&dx*nx+dz*nz>-.5*d)return true}
  return false
 }
 const steel=0x69747a,graphite=0x313c43,slate=0x434d52,tin=0xb4baba,glass=0x435b66,lit=0xfff5c8
@@ -164,13 +164,13 @@ export function fittings(id,walls,roof,emit){
    }
   }
   // （国技館 7002 は 窓のない壁なので 除く）
-  // 聖地化：写真から 窓を ほとんど 見つけられなかった 壁（窓の面積が 壁の15%未満）でも、線路ぎわで 線路の方を向く 壁には 階の高さ（約3.2m）と 柱の間隔（約2.6m）で 窓を 立体に 組み立てる
+  // 聖地化：写真から 窓を ほとんど 見つけられなかった 壁（窓の面積が 壁の30%未満）でも、線路ぎわで 線路の方を向く 壁には 階の高さ（約3.2m）と 柱の間隔（約2.6m）で 窓を 立体に 組み立てる
   let paneA=0;for(const q of panes)paneA+=q[2]*q[3]*1e-4
-  if(paneA<.15*W*h&&!(i===0&&manual19.has(id))&&id!==945&&id!==7002&&side>=2&&W>.9&&h>1.3&&facesRail19(X,Z,sin,cos)){
-   const nb=Math.max(1,Math.round((W-.3)/.62)),bw=(W-.3)/nb,ww=bw*.58,wh=.42,glass=mix(rgb,0x22303a,.72)
+  if(paneA<.3*W*h&&!walls[i][18]&&!(i===0&&manual19.has(id))&&id!==945&&id!==7002&&side>=2&&W>.55&&h>1.3&&facesRail19(X,Z,sin,cos)){
+   const pad=Math.min(.3,W*.25),nb=Math.max(1,Math.round((W-pad)/.62)),bw=(W-pad)/nb,ww=bw*.58,wh=.42,glass=mix(rgb,0x22303a,.72)
    for(let y=base+.92;y+wh+.1<H-.12;y+=.74){
     part(0,y-.05,.024,W-.05,.028,.05,edge)                       // 階の帯
-    for(let m=0;m<nb;m++){const u=(m+.5)*bw-(W-.3)/2
+    for(let m=0;m<nb;m++){const u=(m+.5)*bw-(W-pad)/2
      part(u,y+wh/2,.012,ww,wh,.02,glass)                          // ガラス
      part(u,y+.01,.04,ww+.06,.028,.075,edge)                     // 窓台
      part(u,y+wh+.02,.03,ww+.04,.024,.06,dark)}                  // まぐさ
@@ -339,6 +339,7 @@ const zinc19=0xbec1bd
 export function cityRelief(T,scene,rows,cpu){
  const cells=new Map(),catalog=new Map(),size=7
  const geometry=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.66,metalness:.16})
+ globalThis.__see28?.(mat)   // 電車が かくれる所は 半透明（index.html の see28）
  const lightMat=new T.MeshBasicMaterial({color:0xfff5cd})
  for(let [id,walls,roof] of rows){
   const [x,z,X,Z]=walls[0],i=Math.floor((x+X)*.5/size),j=Math.floor((z+Z)*.5/size),key=i*100+j

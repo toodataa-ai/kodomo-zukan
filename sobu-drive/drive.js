@@ -53,7 +53,7 @@ function arrive(st,tgt){
   const m=Math.round(err*10)/10,tx=Math.abs(late)<=3?'定時':late>0?late+'秒 おくれ':(-late)+'秒 はやい'
   st.results.push({name:STOPS[tgt].name,err:m,stars:k,auto:st.auto,retry:st.retry>0,spd:st.spd>=1.5,late})
   st.stars+=k
-  say(st,st.auto?'🚉 '+STOPS[tgt].name+' に とうちゃく':st.retry?'もどって 停車できたね ★':(k===5?'🎉 かんぺき！ ':'')+'★'.repeat(k)+'（ずれ '+m+'m・'+tx+'）',5)
+  say(st,st.auto?'🚉 '+STOPS[tgt].name+' に とうちゃく':st.retry?'もどって 停車できたね ★':(k===5?'🎉 かんぺき！ ':'')+'★'.repeat(k)+' '+k+'てん（5てん中）　ずれ '+m+'m・'+tx,5)
   st.at=tgt;st.retry=0;st.over=0;st.spd=0;st.atsv=false
   st.phase=err>.3?'align':'door';st.doorT=0
   return
