@@ -189,7 +189,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=3').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -213,6 +213,12 @@ for(let j=0;j<city22.roads.length;j+=10){
  if(city22.roads[j]===0x528897)for(let i of [2,5,8])city22.roads[j+i]=-.022
 }
 roadData=S.join(roadData||new Float32Array(),S.refineGround(city22.roads));city22.roads=null
+// 聖地化：データで「その他の土地」（砂色 0xbfb7a9）の所を、本物の街に近い色へ。急な斜面（神田川の土手など）は木の緑、平らな所は舗装の灰色
+{const G=[0x4f6b3c,0x587544,0x4a6638,0x5f7a48],P=[0x8e9392,0x878c8c,0x939796,0x8a8f90];window.__SLOPE=[]
+ for(let t=0;t<roadData.length;t+=10){if(roadData[t]!==0xbfb7a9&&roadData[t]!==0xaaa69b)continue
+  const ax=roadData[t+4]-roadData[t+1],ay=roadData[t+5]-roadData[t+2],az=roadData[t+6]-roadData[t+3],bx=roadData[t+7]-roadData[t+1],by=roadData[t+8]-roadData[t+2],bz=roadData[t+9]-roadData[t+3]
+  const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz)||1,h=((roadData[t+1]*73.1+roadData[t+3]*19.7)|0)&3
+  if(Math.abs(ny)/l<.93){roadData[t]=G[h];__SLOPE.push(t)}else roadData[t]=P[h]}}
 const boxes14=new Map(),heights14=new Map(),atlas14=[],drawn14=new Set()
 for(const [,rows]of tiles14)for(const [k,n,l,z,u,w,y]of rows){
  const b=boxes14.get(k)||[l,z,u,w,y]
@@ -277,6 +283,8 @@ function add14(root){
    const a=raw14.subarray(off,off+5*n);off+=5*n
    // Existing open pedestrian bridge has railings, piers and soffit. Do not fill its underside.
    if(k===2)continue
+   // 江戸東京博物館（7000）は 柱で持ち上げた 本物の形に 組み直すので、元の箱は 描かない（下の edohaku28）
+   if(k===7000)continue
    const cell=Math.floor((l+u)/25)+','+Math.floor((z+w)/25)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(a)
@@ -352,8 +360,11 @@ function refresh14(now){
   const rank=isExt?extended++:near++
   const restored=String(g.key).startsWith('m28_')
   const close=restored?(g.d<6.5&&high28++<3):g.d<0||rank===0&&g.d<23
-  g.want=g.d>134?0:isExt?(close?3:rank<9&&g.d<61?2:1):(close||rank<3&&g.d<32?2:1)
-  if(LOWMEM28&&DRV.on)g.want=Math.min(g.want,g.d<20?2:1)
+  // 追尾で 左右に ふったとき 見える 線路ぎわの建物は くっきり：見える範囲（61以内）は 中画質（832）、近い6枚は 高画質（2048）
+  // タブレットは 中画質を 近い16枚まで、スマホは 10枚まで。どちらも 高画質は なし（メモリ不足で 読み直しに ならないよう）
+  const M28=LOWMEM28&&DRV.on,N28=M28?(PHONE28?10:16):60
+  g.want=g.d>134?0:isExt?(close||!M28&&rank<6&&g.d<35?3:g.d<61&&rank<N28?2:1):(close||rank<(M28?3:8)&&g.d<40?2:1)
+  if(M28)g.want=Math.min(g.want,g.d<(PHONE28?40:45)?2:1)
   if(g.level>Math.max(g.want,1)&&g.small)set14(g,g.small,1)
  }
  pump14()
@@ -383,6 +394,7 @@ routes.push([1,-4.45,0x208244,-1,-6,10],[1,-8.55,0x039691,1,-3,10])
 const DRV={on:false,st:DR.fresh()}
 let yaw28=0
 // iPhone・iPad はメモリが少ないので、運転中は 画像の細かさと 画面の解像度を おさえる（途中でページが閉じられないように）
+const PHONE28=/iPhone|iPod/.test(navigator.userAgent)||/Android/.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<600||/phone/.test(location.search)
 const LOWMEM28=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)||/lowmem/.test(location.search)
 const sdoor=(time,phase,i)=>DRV.on&&phase===17?(DRV.st.phase==='door'&&DR.STOPS[DRV.st.at].idx===i?DRV.st.door:0):S.door(time,phase,i)
 function elapsed(time,phase){if(S.sobuPhase(phase))return S.service(time,phase).t;return ((time+phase+21)%42+42)%42-21}
@@ -1886,6 +1898,87 @@ function streetSurfaces(){
  }
 }
 if(roadData)streetSurfaces()
+// 聖地化：神田川の土手（御茶ノ水の渓谷など）は 本物では木がしげっている。急な斜面に 軽い木（幹1本＋葉3つ）を植える
+function slopeForest(){
+ if(!roadData||!window.__SLOPE)return
+ const P=[[0x294e36,0x416939,0x547d48],[0x314f3a,0x3a6747,0x487d4d],[0x2d4a30,0x3f6236,0x567a45]];let n=0
+ // 線路（総武・中央・丸ノ内など全路線）から 横に1.1より近い所には 植えない（葉が 電車に かからないように）
+ const RH=new Map(),rk=(x,z)=>Math.floor(x/2)+','+Math.floor(z/2)
+ for(const [i,t] of routes)for(let s=-520;s<=520;s+=.4){if(i){const u=(center+s)/length;if(u<0||u>1)continue}const [x,z]=line(i,s,t),k=rk(x,z);if(!RH.has(k))RH.set(k,[]);RH.get(k).push(x,z)}
+ const clear=(x,z,r)=>{const gx=Math.floor(x/2),gz=Math.floor(z/2);for(let a=gx-1;a<=gx+1;a++)for(let b=gz-1;b<=gz+1;b++){const L=RH.get(a+','+b);if(L)for(let j=0;j<L.length;j+=2)if((L[j]-x)**2+(L[j+1]-z)**2<r*r)return false}return true}
+ for(const t of __SLOPE){
+  const A=[roadData[t+1],roadData[t+2],roadData[t+3]],Bv=[roadData[t+4],roadData[t+5],roadData[t+6]],C=[roadData[t+7],roadData[t+8],roadData[t+9]]
+  const ux=Bv[0]-A[0],uz=Bv[2]-A[2],vx=C[0]-A[0],vz=C[2]-A[2],area=Math.abs(ux*vz-uz*vx)/2
+  let seed=(Math.abs(Math.round(A[0]*7919+A[2]*104729))%2147483646)+1;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+  let k=area/.55;k=Math.floor(k)+(rand()<k%1?1:0)
+  for(let i=0;i<k&&n<2400;i++){
+   let p=rand(),q=rand();if(p+q>1){p=1-p;q=1-q}
+   const x=A[0]+ux*p+vx*q,z=A[2]+uz*p+vz*q,y=A[1]+(Bv[1]-A[1])*p+(C[1]-A[1])*q,s=.75+.5*rand(),pal=P[Math.floor(rand()*3)],h=s*1.15
+   if(!clear(x,z,1.1+.35*s))continue
+   branch21(x,y,z,x,y+h*.6,z,.07*s,0x5a4a3c)
+   for(let j=0;j<3;j++){const a=rand()*6.28,r=s*(j?.22:0),d=s*(.62+.2*rand())
+    B(x+r*Math.cos(a),y+h*(.62+.14*j),z+r*Math.sin(a),d,d*.85,d,pal[j],a,.2,j,crown21[(i+j)%5])}
+   n++}
+ }
+ window.__TREES=n
+}
+slopeForest()
+// 聖地化：浅草橋〜柳橋の神田川には 屋形船が 両岸に ずらっと 並んでいる（川の中心線は 水面データから：x=258〜316、向き(1,0.4)）
+function yakatabune(){
+ if(!roadData)return
+ // 水面の三角形を 2×2の升目に分けておき、点が 水の上かを しらべる
+ const WG=new Map(),LG=new Map();for(let t=0;t<roadData.length;t+=10){const x0=roadData[t+1];if(x0<240||x0>330)continue;const G=roadData[t]===0x528897?WG:LG;const xs=[roadData[t+1],roadData[t+4],roadData[t+7]],zs=[roadData[t+3],roadData[t+6],roadData[t+9]]
+  for(let a=Math.floor(Math.min(...xs)/2);a<=Math.floor(Math.max(...xs)/2);a++)for(let b=Math.floor(Math.min(...zs)/2);b<=Math.floor(Math.max(...zs)/2);b++){const k=a+','+b;if(!G.has(k))G.set(k,[]);G.get(k).push(t)}}
+ const inT=(G,x,z)=>{for(const t of G.get(Math.floor(x/2)+','+Math.floor(z/2))||[]){const ax=roadData[t+1],az=roadData[t+3],bx=roadData[t+4],bz=roadData[t+6],cx=roadData[t+7],cz=roadData[t+9]
+  const d1=(x-bx)*(az-bz)-(ax-bx)*(z-bz),d2=(x-cx)*(bz-cz)-(bx-cx)*(z-cz),d3=(x-ax)*(cz-az)-(cx-ax)*(z-az);if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true}return false}
+ // 水の上に 古いデータの地面が かぶっている所は 見た目は陸なので 水としない
+ const wet=(x,z)=>inT(WG,x,z)&&!inT(LG,x,z)
+ const hulls=[0xf4f1e8,0xe9e4d6,0x2e3a44,0xf0ece0],roofs=[0x3b2f2a,0x2f3336,0x4a3a2e];let n=0
+ // 浅草橋駅の南を流れる 神田川：駅の東（x=258）から 柳橋の手前（x=314）まで。川の向きは (1,0.4)
+ const L=Math.hypot(1,.4),ux=1/L,uz=.4/L,nx=-uz,nz=ux,a=-Math.atan2(uz,ux)
+ for(let x=258;x<=314;x+=2.175){
+  // 川をよこぎる線の上で 水のはばを さがす
+  let lo=null,hi=null;const z0=44.6+(x-200)*.4+4
+  for(let t=-14;t<=14;t+=.1){const px=x+nx*t,pz=z0+nz*t;if(wet(px,pz)){if(lo===null)lo=t;hi=t}else if(lo!==null&&hi-lo>4)break;else if(lo!==null&&hi-lo<=4){lo=hi=null}}
+  if(lo===null||hi-lo<5)continue
+  const side=(Math.round((x-258)/2.175)%2)?1:-1,t=side>0?hi-.62:lo+.62,X=x+nx*t,Z=z0+nz*t
+  if(!wet(X+ux*2,Z+uz*2)||!wet(X-ux*2,Z-uz*2))continue
+  const k=(n*7+3)%4,r=roofs[n%3]
+  const f=(u,y,v,w,h,d,c)=>B(X+Math.cos(a)*u+Math.sin(a)*v,y,Z-Math.sin(a)*u+Math.cos(a)*v,w,h,d,c,a)
+  f(0,.06,0,3.9,.2,.92,hulls[k]);f(0,.17,0,3.95,.035,.95,0xb6252c)       // 船体と 赤い帯
+  f(1.75,.08,0,.55,.18,.7,hulls[k])                                      // へさき
+  f(-.15,.38,0,3.1,.4,.84,0xf3ead2)                                      // 客室（しょうじ）
+  for(const v of [-1,1])f(-.15,.4,v*.425,2.95,.2,.012,0xffd88a)          // 明かりの窓
+  f(-.15,.62,0,3.35,.07,.98,r);f(-.15,.68,0,2.9,.05,.6,r)                // 屋根
+  for(let i=0;i<7;i++)for(const v of [-1,1])f(-1.5+i*.45,.55,v*.5,.07,.1,.07,0xd8322b) // ちょうちん
+  n++}
+ window.__BOATS=n
+}
+yakatabune()
+// 聖地化：両国の 江戸東京博物館。3階の広場（元データ7001のまま）の上に 4本の太い柱が立ち、その上に 大きな白い建物が乗る。
+// 高さ約62m（15）、持ち上げた建物の下は 約27m（6.6）。大きさ・位置は 元データ7000の外わく（x 468.9〜509.4、z 36〜60.1）に合わせる
+function edohaku28(){
+ const cx=489.15,cz=48.05,b0=6.6,b1=13,W=36,D=17
+ B(cx,(b0+b1)/2,cz,W,b1-b0,D,0xd7d9d4)                                   // 持ち上げた 建物
+ B(cx,b0-.05,cz,W-.4,.1,D-.4,0x6c7173)                                   // 下の面（のき天井）
+ for(let y=b0+.8;y<b1-.5;y+=.8)B(cx,y,cz,W+.06,.07,D+.06,0xb7bab6)       // 横の目地
+ B(cx,b1-.35,cz,W+.05,.5,D+.05,0x3e525e)                                 // 上の ガラスの帯
+ for(let i=-8;i<=8;i++)for(const s of [-1,1])B(cx+i*2.1,(b0+b1)/2,cz+s*(D/2+.04),.08,b1-b0-.3,.08,0xc4c7c3) // たての目地
+ B(cx,b1+.25,cz,W+1.2,.5,D+1.2,0x9ca2a2)                                 // 屋根（3だん）
+ B(cx,b1+.85,cz,W-3,.7,D-3,0xa9afaf);B(cx,b1+1.5,cz,W-8,.6,D-8,0xb4b9b8);B(cx,b1+1.9,cz,W-14,.2,2.6,0x8d9393)
+ for(const sx of [-1,1])for(const sz of [-1,1]){                         // 4本の 太い柱（コア）
+  const x=cx+sx*12.6,z=cz+sz*5.4
+  B(x,b0/2,z,3.4,b0,4.6,0xc3c4be)
+  for(const f of [-1,0,1])B(x+f*1.1,b0/2,z+sz*2.32,.12,b0-.2,.1,0xa9aaa4)
+ }
+ B(cx,1.65,cz,W-4,3.3,D-2,0xaaa8a0)                                      // 広場の下の 低い建物（ホールなど）
+ B(cx,.9,cz,W-3.9,1.1,D-1.9,0x3c4d58)                                    // 1階の ガラス
+ B(cx,3.35,cz,W-3.6,.1,D-1.6,0xb3b0a7)                                   // 3階の 広場の床
+ for(const s of [-1,1])B(cx,3.75,cz+s*(D/2-.85),W-3.6,.7,.06,0x8e979b)   // 広場の 手すり
+ B(cx-4,1.7,cz-13.2,1.3,.28,8.4,0xb2372e,0,Math.atan2(3.3,8))            // 広場へ上がる 赤いエスカレーター
+ B(cx-4,1.95,cz-13.2,1.5,.5,8.4,0x2f3b44,0,Math.atan2(3.3,8))
+}
+edohaku28()
 
 const spans=[]
 for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
@@ -4022,6 +4115,7 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,300),town=dist
 scene.add(town.root)
 const detailData19=await detailsReady19
 if(detailData19)detailData19[1].push(...city22.details)
+{const R=[];for(let s=-500;s<=520;s+=2){const [x,z]=S.track(s,0);R.push(x,z)}globalThis.__RAIL19=R}
 if(detailData19&&raw14)relief19=detailData19[0].cityRelief(T,scene,detailData19[1],!!renderer.cpu)
 const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
 if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
