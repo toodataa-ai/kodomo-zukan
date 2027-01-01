@@ -1,0 +1,145 @@
+// 総武線 運転（/sobu-drive/）：運転ロジック、第28版の素材、入口と戻り先
+const test=require('node:test'),assert=require('node:assert/strict')
+const fs=require('fs'),path=require('path'),crypto=require('crypto')
+const root=path.join(__dirname,'..'),dir=path.join(root,'sobu-drive')
+const url=f=>require('url').pathToFileURL(path.join(dir,f)).href
+const read=f=>fs.readFileSync(path.join(root,f),'utf8')
+
+// ボット運転：B3で止まる位置を計算してブレーキ
+function bot(D,st,{brake=2.8,maxT=4000}={}){
+ let t=0
+ while(st.phase!=='done'&&t<maxT){
+  const r=D.rem(st)
+  if(st.phase==='ready')st.notch=10
+  else if(st.phase==='run')st.notch=r<D.stopDist(st.v,brake)+2?(st.v>0?3:9):st.v<70?10:6
+  if(st.phase==='over')D.back(st)
+  D.step(st,.05);t+=.05
+ }
+ return t
+}
+
+test('自動運転：両国から水道橋まで4駅に順に止まり、終点で終わる',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,true),seen=[]
+ let t=0,last=-1
+ while(st.phase!=='done'&&t<2000){D.step(st,1/30);t+=1/30;if(st.at!==last){seen.push(D.STOPS[st.at].name);last=st.at}assert(st.d>=-1e-9&&st.d<=D.STOPD[4]+30)}
+ assert.equal(st.phase,'done')
+ assert.deepEqual(seen,['両国','浅草橋','秋葉原','御茶ノ水','水道橋'])
+ assert.deepEqual(st.results.map(r=>r.name),['浅草橋','秋葉原','御茶ノ水','水道橋'])
+ assert.equal(st.stars,0)
+ // 終点からは動かない（自動ワープしない）
+ const d=st.d;for(let i=0;i<200;i++)D.step(st,.05);assert.equal(st.d,d)
+})
+
+test('手動運転：4到着を採点し、発駅では星を足さない',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false)
+ assert.equal(st.results.length,0)
+ bot(D,st)
+ assert.equal(st.phase,'done')
+ assert.equal(st.results.length,4)
+ assert(st.stars>=4&&st.stars<=12,st.stars)
+ assert.equal(st.stars,st.results.reduce((a,r)=>a+r.stars,0))
+})
+
+test('ブレーキをかけないとATSで止まり、もどって停車できる（駅を飛ばせない）',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false);st.notch=11
+ let t=0
+ while(st.phase!=='over'&&t<600){D.step(st,.05);t+=.05}
+ assert.equal(st.phase,'over')
+ assert(st.over>0&&st.over<=30,st.over)
+ // over のあいだは力行しても進まない
+ const d=st.d;for(let i=0;i<40;i++)D.step(st,.05);assert.equal(st.d,d)
+ D.back(st)
+ while(st.phase!=='door'&&t<900){D.step(st,.05);t+=.05}
+ assert.equal(st.at,1)
+ assert.equal(st.results[0].retry,true)
+ assert(Math.abs(st.d-D.STOPD[1])<1e-6)
+})
+
+test('ドアが開いているあいだは力行しても動かない',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false);st.phase='door';st.notch=11
+ for(let i=0;i<60;i++)D.step(st,.05)
+ assert.equal(st.d,0);assert.equal(st.v,0)
+})
+
+test('大きな時間の飛びは0.1秒に切る・一時停止中は進まない',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false);st.notch=11;D.step(st,.05);st.v=60;st.phase='run'
+ const d=st.d;D.step(st,30);assert(st.d-d<2,st.d-d)
+ st.paused=true;const e=st.d;D.step(st,.05);assert.equal(st.d,e)
+})
+
+test('保存と復元：一時停止から始まり、壊れた値は安全な位置に直す',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(1,false);bot(D,st,{maxT:60})
+ const o=JSON.parse(JSON.stringify(D.save(st))),b=D.load(o)
+ assert.equal(b.paused,true);assert.equal(b.lv,1);assert(Math.abs(b.d-st.d)<1e-6||b.phase!=='run')
+ for(const bad of [null,'x',{d:1e9,at:9,phase:'x'},{d:-5,at:-3},{results:[{name:1}],d:NaN}]){
+  const c=D.load(bad)
+  assert(c.d>=0&&c.d<=D.STOPD[4]+60,JSON.stringify(bad));assert(c.at>=0&&c.at<=4);assert.equal(c.paused,true)
+ }
+ assert.equal(D.load({at:4,phase:'run'}).phase,'done')
+})
+
+test('第28版の素材は名前・中身そのまま（index.html と sobu.js だけ手直し）',()=>{
+ const list=read('docs/sobu-drive/v28-SHA256SUMS').trim().split('\n')
+ const changed=new Set(['dist/index.html','dist/sobu.js'])
+ let n=0
+ for(const line of list){
+  const [sum,p]=line.split('  ')
+  const f=path.join(dir,p.replace(/^dist\//,''))
+  assert(fs.existsSync(f),p)
+  if(changed.has(p))continue
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),sum,p);n++
+ }
+ assert.equal(n,list.length-2)
+ assert(fs.existsSync(path.join(dir,'THIRD_PARTY.md')))
+})
+
+test('時刻表（見学用）は第28版のまま',async()=>{
+ const S=await import(url('sobu.js'))
+ for(const p of [-2,17])for(const [i,x] of [S.sui,S.west,0,S.east,S.ryo].entries()){
+  const t=S.start(p,i);assert.equal(S.service(t,p).s,x);assert.equal(S.door(t,p,i),1)
+ }
+})
+
+test('入口と戻り先・出典の表示',()=>{
+ const h=read('sobu-drive/index.html')
+ assert.match(h,/import \* as DR from '\.\/drive\.js/)
+ assert.match(h,/出典・再現状況/);assert.match(h,/Three\.js|three\.js/)
+ assert.match(h,/href="\.\.\/"/);assert.match(h,/href="\.\.\/n-gauge\/"/)
+ assert.match(h,/kodomo-sobu-drive-v1/)
+ assert.match(read('index.html'),/href="sobu-drive\/"/)
+ assert.match(read('n-gauge/index.html'),/href="\.\.\/sobu-drive\/"/)
+ // 図鑑の他ページと保存キーを分ける
+ for(const f of ['n-gauge/index.html','n-gauge/town.js'])assert(!read(f).includes('kodomo-sobu-drive'))
+})
+
+test('区間ごとの制限速度：予告、こえたら星が1つへる、+10でATS',async()=>{
+ const D=await import(url('drive.js'))
+ assert.equal(D.limitAt(0),60);assert.equal(D.limitAt(1000),85);assert.equal(D.limitAt(2400),65)
+ const n=D.nextLimit(2000);assert.deepEqual([n.v,Math.round(n.dist)],[65,250])
+ assert.equal(D.nextLimit(1000),null)
+ // 60の区間を 75で走ると ATS がブレーキ
+ const st=D.fresh(0,false);st.phase='run';st.d=100;st.v=75;st.notch=11
+ for(let i=0;i<20;i++)D.step(st,.05)
+ assert(st.atsv,'ATS'); assert(st.spd>=.9)
+ // 自動運転は制限を守る
+ const a=D.fresh(0,true);let vmax=0;for(let t=0;t<4000&&a.phase!=='done';t+=.05){D.step(a,.05);if(a.phase==='run')vmax=Math.max(vmax,a.v-D.limitAt(a.d))}
+ assert.equal(a.phase,'done');assert(vmax<=1,'auto overspeed '+vmax)
+})
+
+test('1駅区間モードと 5段階の星（位置のずれ＋時間のずれ）',async()=>{
+ const D=await import(url('drive.js'))
+ const st=D.fresh(0,false,2,3);assert.equal(st.d,D.STOPD[2]);assert.equal(D.nextIndex(st),3)
+ bot(D,st);assert.equal(st.phase,'done');assert.equal(st.at,3);assert.equal(st.results.length,1)
+ assert(st.results[0].stars>=1&&st.results[0].stars<=5)
+ assert.equal(typeof st.results[0].late,'number')
+ assert.equal(D.posPts(0,0),2);assert.equal(D.timePts(2),2);assert.equal(D.timePts(-8),1);assert.equal(D.timePts(30),0)
+ // 区間と時間を 保存して もどせる
+ const s2=D.fresh(0,false,1,2);s2.phase='run';s2.d=D.STOPD[1]+100;s2.secT=12
+ const l=D.load(JSON.parse(JSON.stringify(D.save(s2))));assert.deepEqual([l.from,l.end,Math.round(l.secT)],[1,2,12])
+})
