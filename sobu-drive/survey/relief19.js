@@ -25,8 +25,15 @@ const mix=(a,b,k)=>{
  return c
 }
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
+// 線路の点（index.html が globalThis.__RAIL19 に 入れる）。壁の前（法線の向き）70以内に 線路があれば true
+function facesRail19(x,z,nx,nz){
+ const R=globalThis.__RAIL19;if(!R)return false
+ for(let i=0;i<R.length;i+=2){const dx=R[i]-x,dz=R[i+1]-z,d=Math.hypot(dx,dz);if(d<70&&dx*nx+dz*nz>.25*d)return true}
+ return false
+}
 const steel=0x69747a,graphite=0x313c43,slate=0x434d52,tin=0xb4baba,glass=0x435b66,lit=0xfff5c8
 export function fittings(id,walls,roof,emit){
+ if(id===7000)return   // 江戸東京博物館は index.html の edohaku28 で 作る
  let cos,sin,X,Z,offset24=0
  function at(x,z,c,s){X=x;Z=z;cos=c;sin=s}
  function part(u,y,d,w,h,t,col,lamp=0){
@@ -154,6 +161,19 @@ export function fittings(id,walls,roof,emit){
      let n=Math.ceil(b/.58)
      for(let j=1;j<n;j++)part(u+(j/n-.5)*b,y,.021,.016,t,.048,stone)
     }
+   }
+  }
+  // （国技館 7002 は 窓のない壁なので 除く）
+  // 聖地化：写真から 窓を ほとんど 見つけられなかった 壁（窓の面積が 壁の15%未満）でも、線路ぎわで 線路の方を向く 壁には 階の高さ（約3.2m）と 柱の間隔（約2.6m）で 窓を 立体に 組み立てる
+  let paneA=0;for(const q of panes)paneA+=q[2]*q[3]*1e-4
+  if(paneA<.15*W*h&&!(i===0&&manual19.has(id))&&id!==945&&id!==7002&&side>=2&&W>.9&&h>1.3&&facesRail19(X,Z,sin,cos)){
+   const nb=Math.max(1,Math.round((W-.3)/.62)),bw=(W-.3)/nb,ww=bw*.58,wh=.42,glass=mix(rgb,0x22303a,.72)
+   for(let y=base+.92;y+wh+.1<H-.12;y+=.74){
+    part(0,y-.05,.024,W-.05,.028,.05,edge)                       // 階の帯
+    for(let m=0;m<nb;m++){const u=(m+.5)*bw-(W-.3)/2
+     part(u,y+wh/2,.012,ww,wh,.02,glass)                          // ガラス
+     part(u,y+.01,.04,ww+.06,.028,.075,edge)                     // 窓台
+     part(u,y+wh+.02,.03,ww+.04,.024,.06,dark)}                  // まぐさ
    }
   }
   let floors=[]
@@ -369,11 +389,12 @@ export function cityRelief(T,scene,rows,cpu){
    let x=size*(c.i+.5),z=size*(c.j+.5),h=c.top/2
    sphere.center.set(x,h,z);sphere.radius=Math.hypot(c.radius,h+.5)
    const dist=Math.hypot(Math.max(0,Math.hypot(x-p.x,z-p.z)-c.radius),Math.max(0,p.y-2*h))
-   const visible=c===catalog.get(id)?.cell||(dist<(cpu?22:36)&&fr.intersectsSphere(sphere))
+   // 追尾で 左右に ふっても 線路ぎわの建物の 窓わく・ひさし等が 見えるよう 60まで（以前は36）
+   const visible=c===catalog.get(id)?.cell||(dist<(cpu?22:60)&&fr.intersectsSphere(sphere))
    if(visible){
     if(!c.data)build(c)
     current.push(c.data);c.used=frame
-   }else if(c.data&&(dist>54||frame-c.used>115)){
+   }else if(c.data&&(dist>(cpu?54:78)||frame-c.used>115)){
     if(c.meshes)for(let o of c.meshes){scene.remove(o);o.dispose()}
     c.meshes=null;c.data=null
    }

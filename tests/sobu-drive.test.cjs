@@ -84,9 +84,9 @@ test('保存と復元：一時停止から始まり、壊れた値は安全な�
  assert.equal(D.load({at:4,phase:'run'}).phase,'done')
 })
 
-test('第28版の素材は名前・中身そのまま（index.html と sobu.js だけ手直し）',()=>{
+test('第28版の素材は名前・中身そのまま（index.html・sobu.js・survey/relief19.js だけ手直し）',()=>{
  const list=read('docs/sobu-drive/v28-SHA256SUMS').trim().split('\n')
- const changed=new Set(['dist/index.html','dist/sobu.js'])
+ const changed=new Set(['dist/index.html','dist/sobu.js','dist/survey/relief19.js'])
  let n=0
  for(const line of list){
   const [sum,p]=line.split('  ')
@@ -95,7 +95,7 @@ test('第28版の素材は名前・中身そのまま（index.html と sobu.js �
   if(changed.has(p))continue
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),sum,p);n++
  }
- assert.equal(n,list.length-2)
+ assert.equal(n,list.length-3)
  assert(fs.existsSync(path.join(dir,'THIRD_PARTY.md')))
 })
 
