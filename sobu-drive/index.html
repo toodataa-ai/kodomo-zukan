@@ -189,7 +189,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js?v=3').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=6').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -306,6 +306,17 @@ function add14(root){
   group.mat.onBeforeCompile=s=>{
    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
    #include <map_fragment>
+   // 聖地化：上を向いた面（平らな屋上）は 空からの写真が ぼやけて しみのように見えるので、
+   // 写真の色を 2割 残しつつ コンクリートの屋上（目地 約1m・防水の継ぎ目）に 近づける
+   vec3 fn28=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+   if(abs(dot(fn28,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)))>.92){
+    vec3 wp28=(inverse(viewMatrix)*vec4(-vViewPosition,1.)).xyz;
+    vec2 q28=wp28.xz*4.;vec2 g28=abs(fract(q28)-.5);
+    float j28=smoothstep(.47,.5,max(g28.x,g28.y));
+    float l28=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+    vec3 c28=vec3(.70,.70,.67)*(.88+.24*clamp(l28,0.,1.));
+    diffuseColor.rgb=mix(mix(diffuseColor.rgb,c28,.8),c28*.8,j28*.45);
+   }
    }`)
   }
  }
