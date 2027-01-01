@@ -2,9 +2,9 @@ import * as T from './three.js'
 import {soft} from './soft.js'
 import {makeFac} from './fac.js'
 const el=id=>document.getElementById(id), stage=el('stage'), renderer=!/[?&]soft\b/.test(location.search)&&document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
-// タブレット・スマホは 画面のこまかさを下げ、かげの更新を 2コマに1回にする。重い時は 自動で こまかさを下げる
+// タブレット・スマホは かげの更新を 2コマに1回にする。とても重い時だけ こまかさを 少し（1.5まで）下げる
 const MOB=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
-const DPRMAX=Math.min(devicePixelRatio,MOB?1.3:1.7);let dpr=DPRMAX,perfN=0,perfT=0,perfLast=0,shadowF=0
+const DPRMAX=Math.min(devicePixelRatio,1.7),DPRMIN=Math.min(DPRMAX,1.5);let dpr=DPRMAX,perfN=0,perfT=0,perfLast=0,shadowF=0
 renderer.setPixelRatio(dpr)
 renderer.shadowMap.enabled=true;if(MOB)renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFShadowMap
 const sky=new T.HemisphereLight(0xfffaff,0xc5b598,1.65),sun=new T.DirectionalLight(0xffecd0,2.15)
@@ -3280,7 +3280,7 @@ sun.position.set(target.x-33,46,target.z+24);sun.target.position.set(target.x,0,
 sun.castShadow=!overview
 if(MOB)renderer.shadowMap.needsUpdate=(shadowF++&1)===0
 {const now=performance.now(),dt=now-perfLast;perfLast=now;if(dt<200){perfT+=dt;perfN++}
- if(perfN>=90){const avg=perfT/perfN;perfN=perfT=0;const nd=avg>26&&dpr>1?Math.max(1,dpr-.15):avg<15&&dpr<DPRMAX?Math.min(DPRMAX,dpr+.1):dpr;if(nd!==dpr){dpr=nd;renderer.setPixelRatio(dpr);resize()}}}
+ if(perfN>=90){const avg=perfT/perfN;perfN=perfT=0;const nd=avg>40&&dpr>DPRMIN?Math.max(DPRMIN,dpr-.1):avg<15&&dpr<DPRMAX?Math.min(DPRMAX,dpr+.1):dpr;if(nd!==dpr){dpr=nd;renderer.setPixelRatio(dpr);resize()}}}
 updateTrip(mid,dir)
 if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
 const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio()
