@@ -143,3 +143,10 @@ test('1駅区間モードと 5段階の星（位置のずれ＋時間のずれ�
  const s2=D.fresh(0,false,1,2);s2.phase='run';s2.d=D.STOPD[1]+100;s2.secT=12
  const l=D.load(JSON.parse(JSON.stringify(D.save(s2))));assert.deepEqual([l.from,l.end,Math.round(l.secT)],[1,2,12])
 })
+
+// 編集のまちがいで ページの中身が 2重に つながっていないか（同じ関数が 2回あると 画面が まっ白になる）
+test('index.html は 1つ分だけ（</html> と 聖地化の関数が 1回ずつ）',()=>{
+ const s=read('sobu-drive/index.html')
+ assert.equal(s.split('</html>').length-1,1)
+ for(const f of ['function slopeForest(','function yakatabune(','function streetSurfaces('])assert.equal(s.split(f).length-1,1,f)
+})
