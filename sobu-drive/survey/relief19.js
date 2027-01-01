@@ -339,6 +339,7 @@ const zinc19=0xbec1bd
 export function cityRelief(T,scene,rows,cpu){
  const cells=new Map(),catalog=new Map(),size=7
  const geometry=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.66,metalness:.16})
+ globalThis.__see28?.(mat)   // 電車が かくれる所は 半透明（index.html の see28）
  const lightMat=new T.MeshBasicMaterial({color:0xfff5cd})
  for(let [id,walls,roof] of rows){
   const [x,z,X,Z]=walls[0],i=Math.floor((x+X)*.5/size),j=Math.floor((z+Z)*.5/size),key=i*100+j

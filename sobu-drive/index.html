@@ -107,7 +107,9 @@ ruby{ruby-position:over}rt{font-size:.5em;font-weight:600;letter-spacing:0;line-
 #mascon .mcEnd:last-child{margin-bottom:0}
 #dRes{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1622b8;z-index:8}#dRes>div{background:#fffdf3;color:#152634;border-radius:18px;padding:18px 20px;width:min(360px,92vw);text-align:center}
 #dSec{position:fixed;inset:0;display:grid;place-items:center;background:#06132b99;z-index:7}#dSec>div{background:#fffdf4;color:#162239;border-radius:16px;padding:16px;width:min(88vw,360px)}#dSec h2{margin:0 0 10px;font-size:19px}#dSec button{display:block;width:100%;margin-top:8px;font-size:16px;padding:12px;background:#ffd400;color:#162239;border-radius:10px}#dSec button.all{background:#162239;color:#fff}#dSecX{background:#e5e1d3!important}
-#dRes h2{margin:0 0 8px;font-size:20px}#dRes ol{text-align:left;margin:8px 0 12px;padding-left:22px;line-height:1.8;font-size:14px}#dRes button{display:block;width:100%;margin-top:8px;background:#ffd400;color:#162239;font-size:15px}#dRes button+button{background:#e5ecef}
+#dRes h2{margin:0 0 8px;font-size:20px}#dRes ol{text-align:left;margin:8px 0 12px;padding-left:22px;line-height:1.8;font-size:14px}
+#dResSum .big{display:block;font-size:17px;line-height:1.1;margin:4px 0}#dResSum .big b{font-size:54px;color:#d6421e}#dResSum .big small{font-size:15px;color:#3b4d5c}#dResSum .word{display:block;font-size:16px;font-weight:700;margin:6px 0}#dResSum .how{display:block;font-size:12px;color:#5b6b78;margin-top:4px}
+#dRes li .st{color:#f0a400;letter-spacing:1px}#dRes li .st .off{color:#c9cfd3}#dRes li small{display:block;font-size:12px;color:#5b6b78;line-height:1.4}#dRes>div{max-height:92vh;overflow:auto}#dRes button{display:block;width:100%;margin-top:8px;background:#ffd400;color:#162239;font-size:15px}#dRes button+button{background:#e5ecef}
 #dEnter{position:fixed;left:14px;top:max(145px,calc(env(safe-area-inset-top) + 138px));background:#ffd400;color:#162239;box-shadow:0 3px 12px #0005;z-index:4}
 body.map #dEnter,body.ring #dEnter{display:none}
 body.drive details{bottom:max(112px,calc(env(safe-area-inset-bottom) + 100px))}
@@ -179,7 +181,7 @@ import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=31'
-import * as DR from './drive.js?v=3'
+import * as DR from './drive.js?v=4'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -189,7 +191,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js?v=6').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=7').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -205,6 +207,8 @@ const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async nam
 })).catch(e=>{console.error(e);return null})
 let [tiles14,records14,raw14]=await ready14||[[],[],null]
 let [roadData,streetItems]=await roadFiles
+// 聖地化：道路の面から 割り出した 車線の中心線（lanes28.json：[端点a,端点b,道のはばの半分,[x,y,z,…]]）
+const lanes28=await fetch('./lanes28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)
 const city22=await surveyReady
 tiles14.push(...city22.tiles)
 for(let [id,key]of city22.db)records14.push([[id],key])
@@ -269,6 +273,42 @@ function shrine14(B){
  for(let k of [-1,1])g(0,1.978,k*.206,1.64,.064,.494,copper,k*.61)
  g(0,2.143,0,1.72,.085,.107,0x394849)
 }
+// 電車が建物のかげに かくれるとき、その建物の 電車より手前の部分だけを 半透明にする（カメラの向きで変わる）。
+// 電車の車両の中心を 画面の点（x,y=画素, z=奥行き, w=太さ）にして シェーダーへ渡し、その帯の中で 電車より手前の面を 網目に間引く
+const SEE28={n:{value:0},p:{value:Array.from({length:14},()=>new T.Vector4())}}
+function see28(mat){
+ const prev=mat.onBeforeCompile
+ mat.onBeforeCompile=(sh,r)=>{
+  prev?.call(mat,sh,r)
+  sh.uniforms.seeN28=SEE28.n;sh.uniforms.seeP28=SEE28.p
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform int seeN28;uniform vec4 seeP28[14];
+  float see28(){float a=1.;for(int i=0;i<13;i++){if(i>=seeN28-1)break;vec4 A=seeP28[i],B=seeP28[i+1];vec2 ab=B.xy-A.xy;
+   float t=clamp(dot(gl_FragCoord.xy-A.xy,ab)/max(dot(ab,ab),1.),0.,1.);float r=mix(A.w,B.w,t),dz=mix(A.z,B.z,t);
+   if(vViewPosition.z<dz-1.2)a=min(a,mix(.28,1.,smoothstep(r*.8,r*1.35,length(gl_FragCoord.xy-A.xy-ab*t))));}return a;}
+  void main() {`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  if(seeN28>1){float a28=see28();if(a28<1.){ivec2 q=ivec2(gl_FragCoord.xy)&3;const float B28[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+   float th=(B28[q.y*4+q.x]+.5)/16.;if(a28<th)discard;}}`)
+ }
+ mat.customProgramCacheKey=()=>'see28'+(mat.userData.key28||'')
+}
+function seeUpdate28(){
+ SEE28.n.value=0
+ if(!DRV.on||mode!==4)return
+ const tr=town.trains[focus]?.train;if(!tr)return
+ const size=renderer.getDrawingBufferSize(new T.Vector2()),f=size.y/2/Math.tan(camera.fov*Math.PI/360),v=new T.Vector3()
+ const cars=tr.children.length?tr.children:[tr],pts=[]
+ camera.updateMatrixWorld()
+ for(let j=0;j<cars.length;j++){
+  for(const e of j===0?[-2.3,0]:j===cars.length-1?[0,2.3]:[0]){
+   v.set(e,.9,0);cars[j].localToWorld(v)
+   const d=-v.clone().applyMatrix4(camera.matrixWorldInverse).z;if(d<.5)continue
+   v.project(camera);pts.push([(v.x*.5+.5)*size.x,(v.y*.5+.5)*size.y,d,Math.max(22,f*1.6/d)])
+  }
+ }
+ for(let i=0;i<Math.min(14,pts.length);i++)SEE28.p.value[i].set(...pts[i])
+ SEE28.n.value=Math.min(14,pts.length)
+}
+globalThis.__see28=see28
 function add14(root){
  if(!raw14)return
  let off=0
@@ -319,6 +359,8 @@ function add14(root){
    }
    }`)
   }
+  see28(group.mat)
+
  }
  if(off!==raw14.length)throw Error('街区データ不整合')
 }
@@ -3997,8 +4039,98 @@ for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
  mesh.userData.staticTown=parent===root;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
 }
 batches.clear()
+// 聖地化：沿線の 道路に 車（乗用車・バス・トラック）を 走らせ、歩道に 人を 歩かせる。
+// 車線の中心線の つながり（交差点）を たどって 走り、交差点で 行き先を えらぶ。車は 左側通行
+const city28=(()=>{
+ if(!lanes28||renderer.cpu)return null
+ const E=[],adj=new Map()
+ lanes28.forEach(([a,b,hw,p],e)=>{
+  for(const [dir,pts] of [[1,p],[-1,(()=>{const q=[];for(let i=p.length-3;i>=0;i-=3)q.push(p[i],p[i+1],p[i+2]);return q})()]]){
+   const c=[0];for(let i=3;i<pts.length;i+=3)c.push(c[c.length-1]+Math.hypot(pts[i]-pts[i-3],pts[i+2]-pts[i-1]))
+   E[e*2+(dir<0?1:0)]={p:pts,c,L:c[c.length-1],hw,end:dir>0?b:a,e}
+  }
+  for(const [n,d] of [[a,1],[b,-1]]){if(!adj.has(n))adj.set(n,[]);adj.get(n).push(e*2+(d<0?1:0))}
+ })
+ let seed=7;const rnd28=()=>(seed=(seed*16807)%2147483647)/2147483647
+ const geo=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.55,metalness:.1})
+ // 車の形：[前後, 高さ, 長さ, 高さ, はば(割合), 色(-1=車体色)]
+ const KINDS=[
+  {L:1.08,W:.43,v:1.9,n:.78,parts:[[0,.2,1,.24,1,-1],[-.04,.4,.56,.18,.92,0x24323c],[-.04,.5,.5,.03,.88,-1],[0,.07,.82,.1,1.02,0x1c1f22],[.53,.22,.02,.05,.8,0xf3f0dc],[-.53,.22,.02,.05,.8,0xb3261e]],paint:[0xf2f2ef,0x1f2327,0x9aa2a8,0x24406e,0xb8281f,0xdcd8cc,0x50585f,0x2c5a3c]},
+  {L:2.6,W:.6,v:1.6,n:.1,parts:[[0,.42,1,.62,1,-1],[0,.54,.96,.2,1.01,0x22313b],[0,.08,.86,.12,1.02,0x1c1f22],[.5,.45,.01,.5,.9,0x22313b]],paint:[0xe9ece6,0x3f8a4b]},
+  {L:1.7,W:.5,v:1.6,n:.12,parts:[[-.15,.45,.68,.58,1,0xe6e6e0],[.35,.33,.28,.42,1,-1],[.44,.4,.1,.2,.96,0x22313b],[0,.08,.86,.12,1.02,0x1c1f22]],paint:[0x2d5fa8,0xf2f2ef,0x3d7a45]},
+ ]
+ const cars=[],people=[]
+ const PH=typeof PHONE28!=='undefined'&&PHONE28,lowm=typeof LOWMEM28!=='undefined'&&LOWMEM28
+ const carGap=PH?13:lowm?10:7,walkGap=PH?7:lowm?5:3.5
+ for(let e=0;e<lanes28.length;e++){
+  const f=E[e*2],hw=f.hw
+  let n=Math.floor(f.L/(hw>=1?carGap:carGap*2.2))
+  for(let j=0;j<n;j++){
+   const r=rnd28(),kind=r<KINDS[0].n?0:r<KINDS[0].n+KINDS[1].n&&hw>=1.2?1:hw>=1?2:0,K=KINDS[kind]
+   cars.push({k:kind,dir:j%2?-1:1,ed:e*2+(j%2),s:(j+.5)/n*f.L,seg:0,v:K.v*(.92+.16*rnd28()),col:K.paint[Math.floor(rnd28()*K.paint.length)],x:0,y:0,z:0,on:false})
+  }
+  let m=Math.floor(f.L/(hw>=1?walkGap:walkGap*2))
+  for(let j=0;j<m;j++)people.push({ed:e*2+(j%2),s:rnd28()*f.L,seg:0,v:.26+.1*rnd28(),side:rnd28()<.5?-1:1,walk:rnd28()*9,coat:coats21[Math.floor(rnd28()*8)],pants:[0x2a3038,0x3a4450,0x5a5348,0x1f2329][Math.floor(rnd28()*4)],k:.9+.2*rnd28(),x:0,y:0,z:0,on:false,person:true})
+ }
+ const carParts=cars.reduce((t,c)=>t+KINDS[c.k].parts.length,0),PP=6
+ const carMesh=new T.InstancedMesh(geo,mat,carParts),pplMesh=new T.InstancedMesh(geo,mat,people.length*PP)
+ for(const m of [carMesh,pplMesh]){m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;root.add(m)}
+ const col=new T.Color(),zero=new T.Matrix4().makeScale(0,0,0)
+ let t0=0;cars.forEach(c=>{c.i0=t0;KINDS[c.k].parts.forEach((p,j)=>{carMesh.setColorAt(t0,col.setHex(p[5]<0?c.col:p[5]));carMesh.setMatrixAt(t0++,zero)})})
+ people.forEach((q,i)=>{q.i0=i*PP;[q.pants,q.pants,q.coat,0xe2ad88,q.coat,q.coat].forEach((c,j)=>{pplMesh.setColorAt(i*PP+j,col.setHex(c));pplMesh.setMatrixAt(i*PP+j,zero)})})
+ const next=(a,person)=>{
+  const ed=E[a.ed],opt=(adj.get(ed.end)||[]).filter(o=>E[o].e!==ed.e&&(!person||true))
+  a.ed=opt.length?opt[Math.floor(rnd28()*opt.length)]:(a.ed^1);a.seg=0
+ }
+ function place(a,off){ // 位置と向き（進む向きの 左が +）
+  const ed=E[a.ed],p=ed.p,c=ed.c
+  while(a.seg<c.length-2&&c[a.seg+1]<a.s)a.seg++
+  while(a.seg>0&&c[a.seg]>a.s)a.seg--
+  const i=a.seg,l=Math.max(1e-6,c[i+1]-c[i]),u=Math.min(1,Math.max(0,(a.s-c[i])/l))
+  const dx=(p[i*3+3]-p[i*3])/l,dz=(p[i*3+5]-p[i*3+2])/l
+  a.x=p[i*3]+(p[i*3+3]-p[i*3])*u+dz*off;a.y=p[i*3+1]+(p[i*3+4]-p[i*3+1])*u;a.z=p[i*3+2]+(p[i*3+5]-p[i*3+2])*u-dx*off
+  a.yaw=Math.atan2(-dz,dx)
+ }
+ const M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),Sc=new T.Vector3(),Eu=new T.Euler(0,0,0,'YZX'),cam=new T.Vector3()
+ let last=null,tick=0
+ function part(mesh,idx,a,fx,y,w,h,d,swing=0,side=0){
+  const cy=Math.cos(a.yaw),sy=Math.sin(a.yaw)
+  P.set(a.x+cy*fx+sy*side,a.y+y,a.z-sy*fx+cy*side)
+  Eu.set(0,a.yaw,swing);Q.setFromEuler(Eu);Sc.set(w,h,d);M.compose(P,Q,Sc);mesh.setMatrixAt(idx,M)
+ }
+ return {cars:cars.length,people:people.length,move(time){
+  let dt=last===null?0:time-last;last=time;if(!(dt>0)||dt>.25)dt=dt>0?.25:0
+  camera.getWorldPosition(cam);const far=PH?95:130;tick++
+  for(const a of cars){
+   const K=KINDS[a.k];a.s+=a.v*dt
+   while(a.s>E[a.ed].L){a.s-=E[a.ed].L;next(a,false)}
+   const hw=E[a.ed].hw,off=hw>=1?Math.min(hw*.45,.5):0
+   place(a,off)
+   const near=Math.abs(a.x-cam.x)+Math.abs(a.z-cam.z)<far
+   if(!near){if(a.on){for(let j=0;j<K.parts.length;j++)carMesh.setMatrixAt(a.i0+j,zero);a.on=false}continue}
+   a.on=true
+   K.parts.forEach((p,j)=>part(carMesh,a.i0+j,a,p[0]*K.L,p[1],p[2]*K.L,p[3],p[4]*K.W))
+  }
+  for(const a of people){
+   a.s+=a.v*dt;a.walk+=a.v*dt
+   while(a.s>E[a.ed].L){a.s-=E[a.ed].L;next(a,true)}
+   const hw=E[a.ed].hw
+   place(a,a.side*(hw>=1?hw+.3:Math.max(.2,hw-.12)))
+   const near=Math.abs(a.x-cam.x)+Math.abs(a.z-cam.z)<far*.7
+   if(!near){if(a.on){for(let j=0;j<PP;j++)pplMesh.setMatrixAt(a.i0+j,zero);a.on=false}continue}
+   a.on=true
+   const k=a.k,sw=Math.sin(a.walk*2*Math.PI/.34)*.45
+   for(const [j,sgn] of [[0,1],[1,-1]]){const t=sgn*sw;part(pplMesh,a.i0+j,{x:a.x,y:a.y,z:a.z,yaw:a.yaw},Math.sin(t)*.1*k,(.2-Math.cos(t)*.1)*k,.055*k,.2*k,.055*k,t,sgn*.03*k)}
+   part(pplMesh,a.i0+2,a,0,.27*k,.075*k,.16*k,.12*k)
+   part(pplMesh,a.i0+3,a,0,.385*k,.07*k,.075*k,.065*k)
+   for(const [j,sgn] of [[4,1],[5,-1]]){const t=-sgn*sw*.8;part(pplMesh,a.i0+j,a,Math.sin(t)*.07*k,(.29-Math.cos(t)*.07)*k,.035*k,.15*k,.035*k,t,sgn*.078*k)}
+  }
+  carMesh.instanceMatrix.needsUpdate=pplMesh.instanceMatrix.needsUpdate=true
+ }}
+})()
+window.__city28=city28
 function update(time){
- extCells.move(time);traffic(time)
+ extCells.move(time);traffic(time);city28?.move(time)
  syncActors21()
  for(let b of boards){
   let dt=elapsed(time,b.phase),msg=b.num+' '+(Math.abs(dt)<3?'停車中':dt<0&&dt>-8?'まもなく到着':b.dest)
@@ -4802,6 +4934,7 @@ function frame(now){
   const q=S.service(time,routes[focus][4])
   note.textContent='総武線　'+(Math.abs(q.dt)<=3.5?q.stop+'　'+(Math.abs(q.dt)<3?'停車中':'発車準備'):q.next?'次は '+q.next:'区間外へ')+'　'+(focus===0?'千葉方面':'三鷹方面')
  }
+ seeUpdate28()
  camera.userData.focus=mode===7?2.53:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
  camera.userData.lens=miniature&&!(mode===1&&closeUp)&&![3,5,7,8].includes(mode)
  try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
@@ -4916,10 +5049,14 @@ document.addEventListener('keydown',e=>{
 const shown28={}
 function put28(id,v,prop='textContent'){if(shown28[id+prop]!==v){shown28[id+prop]=v;$d(id)[prop]=v}}
 function showResult(){
- const list=st.results.map(r=>'<li>'+r.name+'　'+(r.auto?'自動':r.retry?'もどって停車 ★':'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+'（ずれ '+r.err+'m・'+(Math.abs(r.late||0)<=3?'定時':(r.late>0?r.late+'秒 おくれ':(-r.late)+'秒 はやい'))+(r.spd?'・速度オーバー':'')+'）')+'</li>').join('')
+ // 子どもにも わかるように「○てん まんてん中 ○てん」で 出す。1駅 5てん（とうちゃく 1・とまる位置 2・時間 2）
+ const pos=e=>{const t=DR.LV[st.lv][1];return e<=t*.25?'ぴったり':e<=t*.6?'すこし ずれた':'ずれた'}
+ const tim=l=>Math.abs(l||0)<=3?'じかん どおり':l>0?l+'びょう おそい':(-l)+'びょう はやい'
+ const list=st.results.map(r=>'<li><b>'+r.name+'</b>　'+(r.auto?'じどう':r.retry?'<span class=st>★</span> 1てん（もどって とまった）':'<span class=st>'+'★'.repeat(r.stars)+'<span class=off>'+'★'.repeat(5-r.stars)+'</span></span> <b>'+r.stars+'てん</b><small>とまる いち：'+pos(r.err)+'（'+r.err+'m）・'+tim(r.late)+(r.spd?'・スピード オーバー −1':'')+'</small>')+'</li>').join('')
  $d('dResList').innerHTML=list;$d('dRes').querySelector('h2').textContent='🏁 '+DR.STOPS[st.end].name+'に とうちゃく！';$d('dAgain').textContent='もういちど '+DR.STOPS[st.from].name+'から'
- const man=st.results.filter(r=>!r.auto).length,m=Math.floor(st.elapsed/60),sec=Math.round(st.elapsed%60)
- $d('dResSum').textContent=(man?'★ '+st.stars+' / '+man*5+'　':'自動運転で とうちゃく　')+'かかった時間 '+m+'分'+sec+'秒（'+DR.LV[st.lv][0]+'）'
+ const man=st.results.filter(r=>!r.auto).length,m=Math.floor(st.elapsed/60),sec=Math.round(st.elapsed%60),max=man*5
+ const rate=max?st.stars/max:0,word=rate>=1?'🎉 かんぺき！ ほんものの うんてんしさん みたい！':rate>=.8?'👏 すごい！ とても じょうず！':rate>=.6?'😊 よく できました！':'💪 つぎは もっと うまく できるよ！'
+ $d('dResSum').innerHTML=(man?'<span class=big><small>'+max+'てん まんてん中</small><br><b>'+st.stars+'</b>てん</span><span class=word>'+word+'</span><span class=how>1えき 5てん：とうちゃく 1てん＋とまる いち 2てん＋じかん 2てん</span>':'じどう うんてんで とうちゃく')+'<span class=how>かかった じかん '+m+'ふん'+sec+'びょう（'+DR.LV[st.lv][0]+'）</span>'
  $d('dRes').hidden=false
 }
 // とまる目標：線路の上に光る停止線と停止位置の標識、手前に 50・30・20・10・5m の目印、ずれてよいはばを緑で
@@ -4973,7 +5110,7 @@ function driveUI(){
  const ov=DRV.on&&!st.paused&&st.v>L28+.5
  put28('dKmh',String(Math.round(Math.abs(st.v))));$d('dKmh').classList.toggle('over',ov);document.body.classList.toggle('overspd',ov)
  if(ov&&performance.now()-(beep28||0)>700){beep28=performance.now();try{if(ac28&&ac28.state==='running'){const o=ac28.createOscillator(),g=ac28.createGain();o.type='square';o.frequency.value=1250;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.035,ac28.currentTime);g.gain.setValueAtTime(0,ac28.currentTime+.22);o.start();o.stop(ac28.currentTime+.25)}}catch(_){}}
- put28('dStar','★ '+st.stars)
+ put28('dStar','★ '+st.stars+'てん')
  $d('dTrain').style.left=(4+92*Math.max(0,Math.min(1,st.d/DR.STOPD[4])))+'%'
  $d('dBack').hidden=st.phase!=='over'
  let m='',cls=''
@@ -5038,6 +5175,6 @@ function furi28(root){
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
-window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town,renderer},setNotch,setPause,restart,enterDrive,exitDrive,view:n=>view(n),get mode(){return mode},yaw:v=>{yaw28=v}}
+window.__drive={get st(){return st},DR,slope:slope28,dbg:{scene,camera,T,town,renderer},setNotch,setPause,restart,enterDrive,exitDrive,showResult,view:n=>view(n),get mode(){return mode},yaw:v=>{yaw28=v}}
 requestAnimationFrame(frame)
 </script></html>
