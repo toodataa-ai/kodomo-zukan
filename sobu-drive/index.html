@@ -290,7 +290,7 @@ function see28(mat){
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform int seeN28;uniform vec4 seeP28[14];
   float see28(){float a=1.;for(int i=0;i<13;i++){if(i>=seeN28-1)break;vec4 A=seeP28[i],B=seeP28[i+1];vec2 ab=B.xy-A.xy;
    float t=clamp(dot(gl_FragCoord.xy-A.xy,ab)/max(dot(ab,ab),1.),0.,1.);float r=mix(A.w,B.w,t),dz=mix(A.z,B.z,t);
-   if(vViewPosition.z<dz-1.2)a=min(a,mix(.28,1.,smoothstep(r*.8,r*1.35,length(gl_FragCoord.xy-A.xy-ab*t))));}return a;}
+   if(vViewPosition.z<dz-1.2)a=min(a,mix(.05,1.,smoothstep(r*.95,r*1.6,length(gl_FragCoord.xy-A.xy-ab*t))));}return a;}
   void main() {`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
   if(seeN28>1){float a28=see28();if(a28<1.){ivec2 q=ivec2(gl_FragCoord.xy)&3;const float B28[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
    float th=(B28[q.y*4+q.x]+.5)/16.;if(a28<th)discard;}}`)
@@ -299,7 +299,8 @@ function see28(mat){
 }
 function seeUpdate28(){
  SEE28.n.value=0
- if(!DRV.on||mode!==4)return
+ // 2027-01-02 利用者：電車の左がわから見ると建物で電車が見えない → 運転していない追尾でも効かせ、ほとんど透明に、帯も広く
+ if(mode!==4)return
  const tr=town.trains[focus]?.train;if(!tr)return
  const size=renderer.getDrawingBufferSize(new T.Vector2()),f=size.y/2/Math.tan(camera.fov*Math.PI/360),v=new T.Vector3()
  const cars=tr.children.length?tr.children:[tr],pts=[]
@@ -308,7 +309,7 @@ function seeUpdate28(){
   for(const e of j===0?[-2.3,0]:j===cars.length-1?[0,2.3]:[0]){
    v.set(e,.9,0);cars[j].localToWorld(v)
    const d=-v.clone().applyMatrix4(camera.matrixWorldInverse).z;if(d<.5)continue
-   v.project(camera);pts.push([(v.x*.5+.5)*size.x,(v.y*.5+.5)*size.y,d,Math.max(22,f*1.6/d)])
+   v.project(camera);pts.push([(v.x*.5+.5)*size.x,(v.y*.5+.5)*size.y,d,Math.max(30,f*2.1/d)])
   }
  }
  for(let i=0;i<Math.min(14,pts.length);i++)SEE28.p.value[i].set(...pts[i])
