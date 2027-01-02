@@ -46,6 +46,13 @@ export function collector26(put,cx,roof){
  put(cx-.148,elbow,0,.024,.021,.109,carbon)
  put(cx,top-.032,0,.015,.012,.284,steel)
 }
+// 高架の 幅の半分。ホームの無い所は 複線ぶん（約12.3m）、ホームの所だけ広く、前後8.5で なめらかに つなぐ
+export const DECK29=1.44
+export function deckHalf(s){
+ let w=DECK29
+ for(const [a,e,W] of [[-24.6,24.6,2.6],[215.5,268.5,2.29],[401,475,2.4]])w=Math.max(w,DECK29+(W-DECK29)*clamp(1-Math.max(a-s,s-e)/8.5,0,1))
+ return w
+}
 export function grade(s){return Math.atan((altitude(s+.1)-altitude(s-.1))*5)}
 export function ground(x,z){
  if(x<-283||x>=-117)return 0
@@ -126,8 +133,8 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
  function beam(l,r,t,Y,D,H,c,profile=altitude){
   const n=Math.ceil((r-l)/1.42)
   for(let j=0;j<n;j++){
-   const p=l+(r-l)*j/n,q=l+(r-l)*(j+1)/n,[x,z]=track(p,t),[X,Z]=track(q,t),u=profile(p,t)+Y,v=profile(q,t)+Y
-   B((x+X)/2,(u+v)/2,(z+Z)/2,Math.hypot(X-x,Z-z,v-u)+.009,H,D,c,-Math.atan2(Z-z,X-x),0,Math.atan2(v-u,Math.hypot(X-x,Z-z)),box,cell((p+q)/2))
+   const p=l+(r-l)*j/n,q=l+(r-l)*(j+1)/n,f=typeof t==='function',e=f?t(p):t,g=f?t(q):t,[x,z]=track(p,e),[X,Z]=track(q,g),u=profile(p,e)+Y,v=profile(q,g)+Y
+   B((x+X)/2,(u+v)/2,(z+Z)/2,Math.hypot(X-x,Z-z,v-u)+.009,H,typeof D==='function'?Math.min(D(p),D(q)):D,c,-Math.atan2(Z-z,X-x),0,Math.atan2(v-u,Math.hypot(X-x,Z-z)),box,cell((p+q)/2))
   }
  }
  function sign(s,t,y,w,h,title,color='#153846',side=1,angle=0){
@@ -170,34 +177,36 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
    trackbed(l,r,k*.6)
    // separate rapid route
   }
-  const cuts=westSide?[[l,-341,2.68],[-341,-203,2.4],[-203,-144,3.93],[-144,r,1.48]]:[[l,201,1.93],[201,283,2.29],[283,333,1.95],[388,403,1.97],[403,475,2.4],[475,r,1.9]]
-  for(let [a,e,w]of cuts){
+  const cuts=westSide?[[l,-341,2.68],[-341,-203,2.4],[-203,-144,3.93],[-144,r,1.48]]:[[l,333,0],[388,403,0],[403,475,2.4],[475,r,1.9]]
+  for(let [a,e,w0]of cuts){
+   const w=w0||DECK29,half=w0?()=>w0:deckHalf   // 0 は 高架（ホームの所だけ 広い）
    if(a===-203){
     beam(a,-159.4,0,-.325,w*2,.449,cement)
     beam(-159.4,e,0,-.325,3.6,.449,cement)
     for(const k of [-1,1])beam(-159.4,e,k*2.865,-.325,2.13,.449,cement,outer26)
-   }else beam(a,e,0,a===-144?-.243:-.325,w*2,a===-144?.278:.449,cement)
+   }else beam(a,e,0,a===-144?-.243:-.325,w0?w*2:s=>deckHalf(s)*2,a===-144?.278:.449,cement)
    for(let k of [-1,1]){
-    beam(a,e,k*(w-.077),.055,.121,.31,stone)
-    beam(a,e,k*(w-.078),.314,.039,.047,iron)
-    beam(a,e,k*(w-.05),a===-144?-.332:-.391,.127,.225,iron)
-    for(let s=a;s<e;s+=1.03)b(s,k*(w-.08),.195,.04,.34,.039,iron)
+    if(!w0)beam(a,e,s=>k*(half(s)-.15),-.33,.3,.44,cement)
+    beam(a,e,s=>k*(half(s)-.077),.055,.121,.31,stone)
+    beam(a,e,s=>k*(half(s)-.078),.314,.039,.047,iron)
+    beam(a,e,s=>k*(half(s)-.05),a===-144?-.332:-.391,.127,.225,iron)
+    for(let s=a;s<e;s+=1.03)b(s,k*(half(s)-.08),.195,.04,.34,.039,iron)
    }
    for(let s=a+2;s<e;s+=8){
     for(let k of [-1,1]){
-     b(s,k*(w-.151),.87,.084,1.81,.071,iron)
-     b(s,k*(w-.151),1.503,.071,.059,.874,iron,k*.01)
+     b(s,k*(half(s)-.151),.87,.084,1.81,.071,iron)
+     b(s,k*(half(s)-.151),1.503,.071,.059,.874,iron,k*.01)
     }
-    b(s,0,1.747,.09,.1,w*2,iron)
+    b(s,0,1.747,.09,.1,half(s)*2,iron)
     for(let t of [-.6,.6,...(w>3?[-3.05,3.05]:[])])b(s,t,1.464,.019,.552,.019,iron)
    }
    for(let s=a+1;s<e;s+=4.1){
     if(s> -159&&s< -117||s>-326&&s< -263)continue
     if(!westSide&&[128,146,171,192,210,220,252,266,281,300].some(x=>Math.abs(s-x)<2.05))continue
     let h=altitude(s)-.49
-    b(s,0,-.618,.49,.258,w*1.91,stone)
+    b(s,0,-.618,.49,.258,half(s)*1.91,stone)
     for(let k of [-1,1]){
-     let t=k*(w-.58)
+     let t=k*(half(s)-.58)
      b(s,t,-h/2-.5,.493,h,.495,cement)
      b(s,t,-.81,.67,.331,.764,cement)
      b(s,t,-altitude(s)+.12,.738,.224,.77,stone)

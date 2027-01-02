@@ -189,3 +189,12 @@ test('運転中に 駅の屋根を 透かさない・名所（ドームの屋根
  const h=read('sobu-drive/index.html')
  assert.match(h,/see28\(ROOFM28\)/);assert(!/opacity=on\?\.16/.test(h));assert.match(h,/width>8&&!m\.userData\.noclip28/)
 })
+
+test('高架の幅：ホームの無い所は 複線ぶんに細く、ホームの所は広いまま、変わり目は なめらか',async()=>{
+ const S=await import(url('sobu.js'))
+ for(const s of [-80,42,60,100,150,200,300])assert(S.deckHalf(s)<1.5&&S.deckHalf(s)>1.3,'s'+s)
+ assert.equal(S.deckHalf(0),2.6);assert.equal(S.deckHalf(242.9),2.29)
+ for(let s=-117;s<333;s+=.5)assert(Math.abs(S.deckHalf(s+.5)-S.deckHalf(s))<.08)
+ // ヨドバシの 線路ぎわの角（x 39.61〜41.65、z 1.48〜1.72）
+ for(const [x,z] of [[39.61,1.48],[41.65,1.72]]){let d=9,w;for(let s=30;s<50;s+=.1){const q=S.track(s,0),e=Math.hypot(q[0]-x,q[1]-z);if(e<d){d=e;w=S.deckHalf(s)}}assert(d>w+.05,'角まで '+d.toFixed(2)+' 幅 '+w.toFixed(2))}
+})

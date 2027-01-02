@@ -77,6 +77,9 @@ for(const e of roads){let run=null
 {const seen=new Map();for(let s=-520;s<520;s+=.8)for(const t of [-1.25,-.6,0,.6,1.25]){const [x,z]=S.track(s,t),y=S.altitude(s);for(const b of BG.near(x,z))if(x>b.box[0]&&x<b.box[2]&&z>b.box[1]&&z<b.box[3]&&inPoly(x,z,b.poly)){
  const hit=hitY(b,x,z,y+.1).some(h=>h<y+1.1)||!meshOf(b)&&b.h>y+.1;if(hit){const q=seen.get(b)||{x,z,y,n:0};q.n++;seen.set(b,q)}else fine('railBld',b.h<y+.1?'高架下の建物・店舗':'駅舎・大屋根など電車の上をおおう形',x)}}
  for(const [b,q] of seen)add('railBld',q.x,q.z,q.y,'建物 '+b.id+' の面が電車の通る空間に入る',q.n)}
+// ---- 4b 高架のへりと建物：土台の はしが 建物の中に 入っているか（ホームと駅舎の所は 駅の建物が かかるので 除く）
+{const seen=new Map();for(let s=-117;s<333;s+=.4){if(s>-33&&s<33||s>207&&s<277)continue;const w=S.deckHalf(s),y=S.altitude(s);for(const t of [-w+.03,w-.03]){const [x,z]=S.track(s,t);for(const b of BG.near(x,z))if(b.h>y-.3&&x>b.box[0]&&x<b.box[2]&&z>b.box[1]&&z<b.box[3]&&inPoly(x,z,b.poly)){const q=seen.get(b)||{x,z,y,n:0};q.n++;seen.set(b,q)}}}
+ for(const [b,q] of seen)add('railBld',q.x,q.z,q.y,'高架のへりが 建物 '+b.id+' に約'+(q.n*.4/U).toFixed(1)+'m 食い込む',q.n)}
 // ---- 5 建物同士：Turf の intersect で重なりの面積を出す。15%以上・8m²以上、しかも高さの範囲も重なるものだけ
 {const list=B.filter(b=>inRange((b.box[0]+b.box[2])/2)&&inGround((b.box[0]+b.box[2])/2,(b.box[1]+b.box[3])/2)),done=new Set()
  const poly=b=>b.tf??=(()=>{try{return turf.polygon([ring(b.poly)])}catch{return null}})()

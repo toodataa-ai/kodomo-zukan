@@ -181,7 +181,7 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=32'
+import * as S from './sobu.js?v=33'
 import * as DR from './drive.js?v=4'
 import {createStreets,WALL29} from './streets29.js?v=2'
 const surveyReady=S.survey()
@@ -2299,16 +2299,21 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
   for(let [l,r] of wells){if(l>a)fn((a+l)/2,l-a);a=r}
   if(end>a)fn((a+end)/2,end-a)
  }
+ const half=x=>idx?width/2:S.deckHalf(x)   // 総武線は ホームの所だけ 広い
+ // 高架の へり。幅の変わり目は ななめに つなぐ
+ function edge(k,inset,h,b,d,c){for(let x=-117.5;x<117.49;x+=1){const e=x+1,[X,Z]=line(0,x,k*(half(x)-inset)),[U,V]=line(0,e,k*(half(e)-inset)),y=S.altitude(x),v=S.altitude(e),L=Math.hypot(U-X,V-Z);B((X+U)/2,(y+v)/2+h,(Z+V)/2,Math.hypot(L,v-y)+.01,b,d,c,-Math.atan2(V-Z,U-X),0,Math.atan2(v-y,L))}}
  beam(0,-.32,0,235,.52,2*halfSpan-.78,con)
  for(let k of [-1,1]){
   let W=width/2-halfSpan-.39
-  beam(0,-.32,k*(width/2-W/2),235,.52,W,con)
-  strips(-117.5,117.5,(u,w)=>beam(u,-.32,k*halfSpan,w,.52,.78,con))
+  beam(0,-.32,k*(width/2-W/2),idx?235:49.2,.52,W,con)
+  if(!idx){for(let x=24.6;x<33;x+=1)for(const q of [-1,1]){const h=Math.min(half(x),half(x+1));if(h>1.42)beam(q*(x+.5),-.32,k*(1.4+h)/2,1.02,.52,h-1.4,con)}
+   edge(k,.15,-.322,.515,.3,con)}
+  strips(idx?-117.5:-24.6,idx?117.5:24.6,(u,w)=>beam(u,-.32,k*halfSpan,w,.52,.78,con))
  }
  for(let x=-114;x<116;x+=5){
  if(!idx&&x>20&&x<50||Math.abs(x)<(idx?11:20)||idx&&x>=30&&x<=42||!idx&&x< -88)continue
  for(let s of [-1,1]){
- let t=s*(width/2-.44),[X,Z]=line(idx,x,t)
+ let t=s*(half(x)-.44),[X,Z]=line(idx,x,t)
  if(!roadAt(X,Z)){
    const h0=idx?y:S.altitude(x);beam(x,-h0/2-.25,t,.65,h0-.42,.65,con)
    beam(x,-.67,t,.97,.22,.94,0x878d90)
@@ -2318,12 +2323,13 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  }
  }
  for(let s of [-1,1]){
- beam(0,.12,s*(width/2-.06),235,.4,.1,0x747e83)
- for(let x=-116;x<117;x+=4)beam(x,.29,s*(width/2-.06),.17,.59,.17,white)
+ if(idx)beam(0,.12,s*(width/2-.06),235,.4,.1,0x747e83);else edge(s,.06,.12,.4,.1,0x747e83)
+ for(let x=-116;x<117;x+=4)beam(x,.29,s*(half(x)-.06),.17,.59,.17,white)
  }
  // Maintenance walkway, drain channel, insulators, fasteners and running surfaces.
  for(let s of [-1,1]){
   for(let x=-28;x<28;x+=1.4){
+   if(!idx&&Math.abs(x)>23.9)continue
    beam(x,-.51,s*(width*.5+.014),1.42,.063,.094,0x515654)
    beam(x,-.24,s*(width*.5+.035),.071,.49,.054,0x747974)
    beam(x,.36,s*(width*.5-.095),1.419,.032,.06,0xb8b9ac)
@@ -2373,8 +2379,8 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  }
  for(let x=-116;x<117;x+=8){
  if(Math.abs(x)<4)continue
- for(let s of [-1,1])beam(x,.89,s*(width/2-.04),.07,1.78,.07,steel)
- beam(x,1.73,0,.09,.1,width,steel)
+ for(let s of [-1,1])beam(x,.89,s*(half(x)-.04),.07,1.78,.07,steel)
+ beam(x,1.73,0,.09,.1,2*half(x),steel)
  for(let t of tracks)beam(x,(1.73+contact21)/2,t,.019,1.73-contact21,.019,steel)
  }
  for(let s of [-1,1]){
@@ -3292,8 +3298,8 @@ south(47.58,1.962,0,16.46,.18,4.935,con)
 for(let k of [-1,1]){
  for(let j=0;j<6;j++){
   let u=40.18+j*2.79
-  south(u,2.68,k*2.424,.349,5.351,.323,0x94928c)
-  south(u,5.062,k*2.312,.835,.211,.632,0x808886)
+  south(u,2.68,k*(S.deckHalf(u-12.3)-.34),.349,5.351,.323,0x94928c)
+  south(u,5.062,k*(S.deckHalf(u-12.3)-.34),.835,.211,.632,0x808886)
  }
  south(47.61,.963,k*2.467,16.489,1.92,.1,0xc1bdb5)
  south(46.861,.043,k*1.774,15.31,.021,.163,0xedba32)
