@@ -406,8 +406,9 @@ if(dCore<0||dIsl<0||dCity<0){H=-.03}
 // 杉山：西の山から町の手前まで切れ目なく続く山並み。本線も森林まわりもトンネルでくぐる
 if(x>-96&&x<-22&&z>-30&&z<1){
 let gs=Math.exp(-(((x+57)/9)**2)),zc=-11+1.4*Math.sin((x+40)/9)-10*gs,dz=Math.abs(z-zc),wv=(7.6+1.4*fbm(x/11,3))*(1-.18*gs)
-let along=16*ss(-94,-82,x)*(1-ss(-25.5,-22.6,x))*(.84+.3*fbm(x/13,z/13))
-if(dz<wv*1.5){let S=r=>r<=0?0:r*r*(3-2*r),r1=1-dz/wv,r2=1-dz/(wv*1.5);H=Math.max(H,1.2+along*(.62*S(r1)+.38*S(r2))*(.9+.2*ridged(x/14,z/14)))}}
+// 2027-01-02 利用者：山の上に 信号 → 山並みは 大環状線の 杉山トンネル（x=-35）の 東で おわり、町の 交差点（x=-23）には かからない
+let fade=1-ss(-30.5,-27,x),along=16*ss(-94,-82,x)*fade*(.84+.3*fbm(x/13,z/13))
+if(dz<wv*1.5){let S=r=>r<=0?0:r*r*(3-2*r),r1=1-dz/wv,r2=1-dz/(wv*1.5);H=Math.max(H,1.2*fade+along*(.62*S(r1)+.38*S(r2))*(.9+.2*ridged(x/14,z/14)))}}
 // 線路ぞい：切り通し・築堤（市街地は高架のまま、海の上は橋）
 let fl=tr[3],T=tr[2]-.32,k=.85
 if(fl!==1){
@@ -632,14 +633,16 @@ for(let k of [-.22,.22]){
 let q=r.clone().addScaledVector(n,k)
 B(q.x,q.y-.046,q.z,sep+.021,.074,.045,[RAILM,0xbac0bf],a,gr)}
 if(h>.005||p.z>20)B(r.x,r.y-.46,r.z,sep+.05,.41,1.64,0x91918c,a,gr)
-if(i%25===0&&!tunnel&&!city&&!under)B(off.x,h+2.53,off.z,.06,.07,1.56,0x43494c,a)
+if(i%25===0&&!tunnel&&!city&&!under)B(off.x,h+1.93,off.z,.06,.07,1.56,0x43494c,a)
 let fork=Math.min(...[0,...starts.slice(1)].map(q=>Math.abs(signed(s-q))))<6
 B(p.x,h+.04,p.z,step+.026,.18,1.14,[BALM,pick([0x817d74,0x948e85,0x807b71])],a,gr)
 B(p.x,h+.145,p.z,.115,.09,.89,PCT[Math.floor(hash2(i,3)*3)],a,gr)
 // バラストの肩：線路の両わきを、平らな板のはしではなく、ななめに地面へ下がる砂利の斜面にする
 if(!(h>.005||p.z>20))for(let sd of [-1,1]){let q=p.clone().addScaledVector(n,sd*.68);B(q.x,h-.01,q.z,step+.026,.05,.3,[BALM,pick([0x8a857b,0x958f86])],a,gr,sd*.5)}
 for(let k of [-.22,.22]){let q=p.clone().addScaledVector(n,k);B(q.x,h+.213,q.z,step+.023,.078,.045,[RAILM,0xb6b6ae],a,gr)}
-if(!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
+// 山に 埋もれる 所（トンネルの 中・切り通しの 壁）には 信号・標識を 立てない（山の 上に 頭だけ 出てしまう）
+let buried=Math.max(groundAt(p.x-n.x*1.1,p.z-n.z*1.1),groundAt(p.x,p.z))>h+.5
+if(!buried&&!cross&&!fork&&!city&&!tunnel&&!under&&(i%420===210||i%420===90||i%420===300)&&window.railStops.every(q=>Math.abs(signed(s-q))>12)){let sg=(h>.005||p.z>20)&&Math.abs(p.y-.26-groundAt(p.x,p.z))>.2?.74:1.02
 // 閉そく信号機（フード・灯・背板・番号札）と、速度制限・勾配の標識
 if(i%420===210){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.95,q.z,.05,1.9,.05,0x3a3d3e);B(q.x,h+1.78,q.z,.08,.5,.2,0x1d2124,a);let sg0={x:q.x,z:q.z,lamps:[],s:null};SIG.push(sg0);for(let t=0;t<3;t++){let y=h+1.94-t*.15;{let m=new T.Mesh(disk,SIGM.off);m.position.set(q.x-Math.cos(a)*.045,y,q.z+Math.sin(a)*.045);m.scale.set(.1,.02,.1);m.rotation.set(0,a,pi/2,'YXZ');m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);sg0.lamps.push(m)};B(q.x-Math.cos(a)*.08,y+.06,q.z+Math.sin(a)*.08,.1,.02,.12,0x1d2124,a)}B(q.x,h+1.4,q.z,.02,.14,.12,0xf2f0ea,a)}
 if(i%420===90){let q=p.clone().addScaledVector(n,-sg);B(q.x,h+.35,q.z,.03,.7,.03,0x3a3d3e);B(q.x,h+.72,q.z,.02,.16,.22,0xf2f0ea,a);B(q.x,h+.72,q.z,.015,.18,.24,0x2b2f31,a)}
@@ -656,10 +659,10 @@ if(i%12===0&&!city&&!under&&Math.hypot(p.x+126,p.z+162.7)>18){let b0=block;block
 }
 // 架線柱：ふだんは等間隔。分かれ道などで抜けて 11 より離れたら、そこにも立てる（線が宙に浮かないように）
 if(i===0||tunnel)lastM=s
-if((!fork&&i%25===0||s-lastM>11&&i%3===0)&&!cross&&!under&&!city&&!tunnel){lastM=s;let q=p.clone().addScaledVector(n,-.76);B(q.x,h+1.29,q.z,.076,2.65,.076,0x656860);B(p.x,h+2.53,p.z,.06,.07,1.98,0x464942,a);B(p.x,h+2.41,p.z,.05,.22,.05,0x323b3d)}
+if((!fork&&i%25===0||s-lastM>11&&i%3===0)&&!cross&&!under&&!city&&!tunnel&&!buried){lastM=s;let q=p.clone().addScaledVector(n,-.76);B(q.x,h+.99,q.z,.07,2.05,.07,0x656860);B(p.x,h+1.93,p.z,.055,.065,1.98,0x464942,a);B(p.x,h+1.82,p.z,.045,.2,.045,0x323b3d)}
 // 駅の建物の中や道の橋の下は柱が立てられないので、上の構造から吊る金具で線を支える
-if((city||under)&&!tunnel&&s-lastM>7&&i%3===0){lastM=s;B(p.x,h+2.3,p.z,.05,.05,1.3,0x464942,a);B(p.x,h+2.18,p.z,.04,.22,.04,0x323b3d);for(let k of [-.62,.62]){let q=p.clone().addScaledVector(n,k);B(q.x,h+2.5,q.z,.04,.42,.04,0x464942)}}
-beam(p.clone().add(new V(0,2.06,0)),track(s+step).add(new V(0,2.06,0)),.014,0x373e41)
+if((city||under)&&!tunnel&&s-lastM>7&&i%3===0){lastM=s;B(p.x,h+2.3,p.z,.05,.05,1.3,0x464942,a);B(p.x,h+2.0,p.z,.04,.58,.04,0x323b3d);for(let k of [-.62,.62]){let q=p.clone().addScaledVector(n,k);B(q.x,h+2.5,q.z,.04,.42,.04,0x464942)}}
+beam(p.clone().add(new V(0,1.45,0)),track(s+step).add(new V(0,1.45,0)),.012,0x373e41)  // 2027-01-02 利用者：パンタグラフが 大きすぎる → 架線を 下げて、パンタも 小さく
 }
 }
 layer=0
@@ -884,7 +887,7 @@ for(let d of [-.18,.18])b(X+d,.99,j*.421,.016,.51,.017,0x818b8f)
 if(!K.plain){b(1.22,1.313,j*.415,.43,.103,.017,0x132529)
 for(let l=-3;l<=3;l++)b(1.22+l*.049,1.313,j*.43,.03,.045,.012,0xffb265)}
 }
-if(i>0&&i<11){if(i%3===1){for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}}
+if(i>0&&i<11){if(i%3===1){for(let j of [-.18,.18]){beam(new V(-1.94,1.5,j),new V(-1.5,1.86,j),.016,0x333b40,g);beam(new V(-1.5,1.86,j),new V(-1.86,2.23,j),.015,0x343a3d,g)}b(-1.86,2.23,0,.04,.025,.62,0x30393b);for(let k of [-1,1])b(-1.86,2.21,k*.33,.035,.02,.06,0x30393b,k*.5)}}
 else{let f=i===0?1:-1
 // 新幹線・特急は先頭を長い鼻に（だんだん低く細く）
 if(K.nose){K.ng=K.ng||noseGeo(K.nosePow||1.3,K.lift||.12);B(2.44*f,.47,0,K.nose,.89,.79,K.body,f>0?0:pi,0,0,K.ng,g)
@@ -998,7 +1001,7 @@ for(let e of (lead?[-f]:[-1,1])){let X=e*2.16;b(X-.1,.86,j*zd,.012,.62,.01,0x8d9
 // 乗務員用の小さなドア（運転席のうしろ）
 if(lead){let X=(SH.xs-.12)*f;b(X-.07,.9,j*zd,.01,.5,.01,0x8d9598);b(X+.07,.9,j*zd,.01,.5,.01,0x8d9598)}}
 // パンタグラフ（覆いつき）
-if(!lead&&i%3===1){for(let k of [-1,1])b(-1.62,1.49,k*.27,.95,.1,.02,0xdfe2e0);for(let j of [-.18,.18]){beam(new V(-1.94,1.44,j),new V(-1.3,2.3,j),.026,0x333b40,g);beam(new V(-1.3,2.3,j),new V(-1.86,3.13,j),.025,0x343a3d,g)}b(-1.86,3.13,0,.055,.035,.91,0x30393b);for(let k of [-1,1])b(-1.86,3.1,k*.47,.05,.03,.08,0x30393b,k*.5)}
+if(!lead&&i%3===1){for(let k of [-1,1])b(-1.62,1.49,k*.27,.95,.1,.02,0xdfe2e0);for(let j of [-.18,.18]){beam(new V(-1.94,1.44,j),new V(-1.5,1.84,j),.016,0x333b40,g);beam(new V(-1.5,1.84,j),new V(-1.86,2.23,j),.015,0x343a3d,g)}b(-1.86,2.23,0,.04,.025,.62,0x30393b);for(let k of [-1,1])b(-1.86,2.21,k*.33,.035,.02,.06,0x30393b,k*.5)}
 // 前照灯と尾灯：鼻の横、青い帯の行きつく所
 if(lead){g.userData.lamps={head:[],tail:[]};for(let j of [-1,1]){let o2=shinNose(.86),q2=Math.pow(1-Math.pow(.78,o2.n),1/o2.n);b(o2.x*f,o2.yc+o2.H*q2*.85-.004,j*o2.W*.78,.32,.05,.11,0x4a545c);}
 let o=shinNose(.88),qt=Math.pow(1-Math.pow(.78,o.n),1/o.n),b1=o.yc+o.H*qt*.85;for(let j of [-1,1])for(let k of ['head','tail']){let q=new T.Mesh(box,k==='head'?lit:TLM);q.position.set((o.x+.01+(k==='tail'?.004:0))*f,b1,j*o.W*.78);q.rotation.y=-j*.5*f;q.scale.set(.2,.035,.06);g.add(q);g.userData.lamps[k].push(q)}}
@@ -1239,6 +1242,30 @@ sign('海浜商店街',-17,2.15,2.24,2.3,.4,'#7a3b2e','#fff',scene,pi)
 B(-3.05,1,7.85,3.6,2,1.9,0xe4ddcd);B(-3.05,2.08,7.7,4,.16,2.3,0x185349)
 B(-3.05,.8,6.88,1.9,1.4,.04,0x2b3c40)
 sign('海 浜 駅',-3.05,1.68,6.86,1.9,.42,'#185349','#fff',scene,pi)
+// 2027-01-02 利用者：商店街を 川の 東へ のばす（歩行者の 橋で つなぐ）。東口は 大通りから 入る
+{const X0=16.6,X1=44,np=PLACES.length,nb=BUILDS.length
+B((X0+X1)/2,.035,SZ,X1-X0,.07,1.7,0xcab59b)
+for(let x=X0+.3;x<X1;x+=.6)B(x,.072,SZ,.03,.01,1.6,0xb39f86)
+for(let k of [-1,1])B((X0+X1)/2,.075,SZ+k*.82,X1-X0,.02,.06,0xa8957c)
+// 川を わたる 歩行者の 橋（床・手すり・橋脚）
+B(11.6,.01,SZ,10,.14,1.9,0xcab59b);B(11.6,-.12,SZ,10,.16,1.7,0x8a8a84)
+for(let k of [-1,1]){B(11.6,.36,SZ+k*.92,10,.04,.05,0x7a3b2e);for(let x=6.8;x<=16.4;x+=.6)B(x,.2,SZ+k*.92,.04,.3,.04,0x7a3b2e)}
+for(let x of [9,12,15])B(x,-.5,SZ,.35,.9,1.2,0x9a9589)
+let x=X0;while(x<X1-.4){let w=(2+rand()*.65)*SK;if(x+w>X1)break;if(!(x<31.3&&x+w>28.7))storefront(x+w/2,4.75-1.03*SK,1,w/SK);x+=w+.03}
+x=X0;while(x<X1-.4){let w=(2+rand()*.65)*SK;if(x+w>X1)break;storefront(x+w/2,6.45+1.03*SK,-1,w/SK);x+=w+.03}
+for(let k of [-1,1])B(30+k*1.15,1.05,2.35,.12,2.1,.12,0x7a3b2e)
+B(30,2.15,2.35,2.6,.5,.16,0x7a3b2e)
+sign('海浜商店街 東口',30,2.15,2.24,2.3,.4,'#7a3b2e','#fff',scene,pi)
+for(let x=18;x<X1;x+=3.3)for(let k of [-1,1]){let z=SZ+k*.95;if(k<0&&Math.abs(x-30)<1.4)continue
+B(x,.75,z,.05,1.5,.05,0x3f4a4c);for(let t of [-1,1])B(x+t*.16,1.38,z,.15,.15,.15,glow,0,0,0,ball);B(x,1.48,z,.4,.03,.03,0x3f4a4c)
+B(x+.12,1.12,z,.2,.3,.01,AWN[Math.floor(rand()*AWN.length)])}
+B(X1-.2,.6,SZ,.12,1.2,1.7,0x7a3b2e)
+// 商店街の 店は 歩いて 行く 所：車の 道（路地）を 引かせない（引くと 店の 列を 横切って こわしてしまう）
+PLACES.splice(np);for(let k=nb;k<BUILDS.length;k++)BUILDS[k].pl=null}
+// 大通りの 川の東：道に 面して 店と 住まいを びっしり 並べる（北がわ、南がわは 商店街の 先）
+{B(36.8,.07,-2.1,40.4,.12,.5,WALK_C)
+let x=17;while(x<55){let w=(2+rand()*.65)*SK;if(x+w>55)break;storefront(x+w/2,-2.5-1.03*SK,1,w/SK);x+=w+.03}
+x=44.6;while(x<56.5){let w=(2+rand()*.65)*SK;if(x+w>56.5)break;storefront(x+w/2,2.5+1.03*SK,-1,w/SK);x+=w+.03}}
 // すずらん灯と旗
 for(let x=-21;x<6.4;x+=3.3)for(let k of [-1,1]){let z=SZ+k*.95;if(Math.abs(x+17)<1.4||k<0&&Math.abs(x+3)<2)continue
 B(x,.75,z,.05,1.5,.05,0x3f4a4c);for(let t of [-1,1])B(x+t*.16,1.38,z,.15,.15,.15,glow,0,0,0,ball);B(x,1.48,z,.4,.03,.03,0x3f4a4c)
@@ -1462,7 +1489,7 @@ r.rev=[];let n=P.length,U=(a,b)=>{let dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,
 for(let i=cl?0:1;i<n-1;i++){let a=U(i?P[i-1]:P[n-2],P[i]),b=U(P[i],P[i+1]);if(a[0]*b[0]+a[1]*b[1]<-.9)r.rev.push({s:r.S[i],V:P[i],ux:a[0],uz:a[1]})}
 routes.push(r);return r}
 function routeAt(r,s){s=(s%r.L+r.L)%r.L;let a=0,b=r.S.length-1;while(b-a>1){let c=(a+b)>>1;if(r.S[c]<=s)a=c;else b=c}let t=(s-r.S[a])/Math.max(1e-6,r.S[b]-r.S[a]),p=r.P[a],q=r.P[b];return [p[0]+(q[0]-p[0])*t,p[2]+(q[2]-p[2])*t,p[1]+(q[1]-p[1])*t]}
-const mainRoad=dir=>{let a=[];for(let x=-17;x<=58;x+=1)a.push([x,0,roadY(x)+.12]);return dir>0?a:a.reverse()}
+const mainRoad=dir=>{let a=[];for(let x=-17;x<=58;x+=1)a.push([x,0,roadY(x)-.04]);return dir>0?a:a.reverse()}
 const rampR=dir=>{let a=RAMP.map(([x,z,y])=>[x,z,y+.12]);return dir>0?a:a.reverse()}
 const out=OUTROAD.map(([x,z,y])=>[x,z,y+.12])
 route([[CX,0],[-17,0],[-17,-18.55],[CX,-18.55],[CX,0]],.5,3)
@@ -1521,16 +1548,16 @@ const people=[];{let total=walks.reduce((s,w)=>s+Math.hypot(w[2]-w[0],w[3]-w[1])
 for(let w of walks){let L=Math.hypot(w[2]-w[0],w[3]-w[1]),n=w[5]?Math.round(L/1.15*3):Math.max(1,Math.round(L/total*450*(w[4]===.08?2.2:1)));for(let k=0;k<n;k++)people.push({w,L,u:rand()*L,d:rand()<.5?1:-1,sp:w[5]?.9+rand()*.5:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])})}}
 // 2027-01-02 利用者：商店街の客は 商店街の中に ずっと いるのではなく、駅や 東の町から 来て、店に 寄り、また 駅や 町へ 行く
 const SHOPW={w:[0,0,1,0,.08]}
-function shopTrip(p){const lz=5.2+rand()*.8,Y=.08,S=.13,door=[[-3.05,7.35,Y],[-3.05,lz,Y]],east=[[55,2.1,S],[-17,2.1,S],[-17,3.2,Y],[-17,lz,Y]]
-const browse=(a,b)=>{let o=[[a,lz,Y]];if(rand()<.5)o.push([rand()<.5?5.6:-21.2,lz,Y]);o.push([b,lz,Y]);return o}
+function shopTrip(p){const lz=5.2+rand()*.8,Y=.08,S=.13,door=[[-3.05,7.35,Y],[-3.05,lz,Y]],g=rand()<.6?30:-17,east=[[55,2.1,S],[g,2.1,S],[g,3.2,Y],[g,lz,Y]]
+const browse=(a,b)=>{let o=[[a,lz,Y]];if(rand()<.55)o.push([rand()<.55?43.4:-21.2,lz,Y]);o.push([b,lz,Y]);return o}
 let t=rand(),P
-if(t<.36)P=[...door,...browse(-3.05,-17).slice(1),...[...east].reverse().slice(1)]            // 駅から 来て、店に 寄り、東の町へ
-else if(t<.72)P=[...east,...browse(-17,-3.05).slice(1),...[...door].reverse().slice(1)]       // 東の町から 来て、店に 寄り、駅へ
-else if(t<.88)P=[...east,...browse(-17,-17).slice(1),...[...east].reverse().slice(1)]         // 東の町から 買い物に 来て、また 町へ 帰る
+if(t<.36)P=[...door,...browse(-3.05,g).slice(1),...[...east].reverse().slice(1)]            // 駅から 来て、店に 寄り、東の町へ
+else if(t<.72)P=[...east,...browse(g,-3.05).slice(1),...[...door].reverse().slice(1)]       // 東の町から 来て、店に 寄り、駅へ
+else if(t<.88)P=[...east,...browse(g,g).slice(1),...[...east].reverse().slice(1)]         // 東の町から 買い物に 来て、また 町へ 帰る
 else P=[...door,...browse(-3.05,-3.05).slice(1),...[...door].reverse().slice(1)]            // 電車で 来て、買い物をして、また 電車で
 P=P.filter((q,i)=>!i||Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1])>.05)
 p.P=P;p.k=0;p.u=0;p.gone=0;p.pause=0}
-for(let n=0;n<95;n++){const p={trip:true,w:SHOPW.w,L:1,d:1,sp:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])}
+for(let n=0;n<140;n++){const p={trip:true,w:SHOPW.w,L:1,d:1,sp:.45+rand()*.3,ph:rand()*6,off:(rand()-.5)*.3,pause:0,sc:rand()<.12?.7+rand()*.08:.9+rand()*.2,hair:pick([0x1c1712,0x2a211a,0x3b2c20,0x5a4535,0x8a8580,0x1c1712]),skin:pick([0xe8c3a0,0xd7a982,0xc28f6b,0xf0d0b0]),top:pick([0xd9483b,0x3a6ea5,0xf0e6d2,0x4f8a4f,0xe3b23c,0x8f5aa0,0x2d3a4a,0xe88fa4,0x6b6f72]),leg:pick([0x2e3846,0x4a4038,0x31343a,0x6a5a48])}
 shopTrip(p);p.k=Math.floor(rand()*(p.P.length-1));p.u=rand()*Math.hypot(p.P[p.k+1][0]-p.P[p.k][0],p.P[p.k+1][1]-p.P[p.k][1]);people.push(p)}
 // 歩道が建物や水にかかる所は歩かせない：通れるいちばん長い区間だけを使う（最初の描画のときに決める）
 const RAILFN={}
@@ -1574,9 +1601,15 @@ const xsWarn=new Set(XS.filter(o=>tpw.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5)))
 const xWarn=id=>id==='M'?gate:xsWarn.has(XS[id])
 // 車線の上の位置（中心線から左へ lane ずらす）
 const LP=(c,ds)=>{let r=c.r,a=routeAt(r,c.s+ds-.3),b=routeAt(r,c.s+ds+.3),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2+dz/l*r.lane,(a[2]+b[2])/2-dx/l*r.lane]}
+// 海岸通りと 踏切の 道は 一段 高い 舗装（上の面 .23 前後）。車が その中に 埋まらないよう、その上を 走らせる
+const seaRoadY=(x,z)=>{let y=0;if(Math.abs(x-CX)<1.75&&z>-.2&&z<18.3)y=Math.abs(z-CZ)<1.7?.232:.225
+if(Math.abs(z-17.36)<.95&&x>-29.6&&x<-12.5)y=Math.max(y,.235)
+if(Math.abs(z-17.36)<.95&&x>=-12.5&&x<-11.2)y=Math.max(y,.235-(x+12.5)/1.3*.15)
+if(Math.abs(x-CX)<1.3&&z>=18.3&&z<19.6)y=Math.max(y,.225-(z-18.3)/1.3*.14)
+return y}
 const pos=vehicles.map(c=>{let r=c.r
 for(let q of r.rev){let d=c.s-q.s;d-=Math.round(d/r.L)*r.L;const w=.7,ln=r.lane;if(Math.abs(d)<w){let th=(d+w)/(2*w)*pi,C=Math.cos(th),S=Math.sin(th),ux=q.ux,uz=q.uz,hx=ux*w*C-uz*ln*S,hz=uz*w*C+ux*ln*S,hl=Math.hypot(hx,hz)||1;return [q.V[0]-ux*w*(1-S)+uz*ln*C,q.V[2],q.V[1]-uz*w*(1-S)-ux*ln*C,hx/hl,hz/hl,0]}}
-let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2-dz/l*r.lane*-1,(a[1]+b[1])/2,(a[2]+b[2])/2+dx/l*r.lane*-1,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]})
+let a=routeAt(r,c.s-.6),b=routeAt(r,c.s+.6),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;{let X=(a[0]+b[0])/2-dz/l*r.lane*-1,Z=(a[2]+b[2])/2+dx/l*r.lane*-1;return [X,Math.max((a[1]+b[1])/2,seaRoadY(X,Z)),Z,dx/l,dz/l,Math.atan2(b[1]-a[1],1.2)]}})
 vehicles.forEach((c,i)=>{
 let [x,y,z,hx,hz,pt]=pos[i],block=false,hard=false,by=-1
 // 18秒たっても ほとんど進めない車は、3秒だけまわりの車を気にせずに抜け出す（車どうしが待ち合って動かなくなるのを防ぐ。信号は守る）
@@ -1628,6 +1661,7 @@ let on=blink&&(turn>0?k===1:k===0),io=(k?1:-1)*(c.wid/2+.005)
 put(vInd,i*2+k,on?x-hx*(fx-.06)+lx*io:0,on?ly:-60,on?z-hz*(fx-.06)+lz*io:0,.08,.06,.03,ry)}}})
 for(let m of [vWheel,vHead,vTail,vInd,...Object.values(VM).flatMap(o=>[o.body,o.glass,o.roof]).filter(Boolean)])m.instanceMatrix.needsUpdate=true
 for(let c of CW){c.pn=c.pc||0;c.pc=0}
+if(window.PARKANIM)for(const f of window.PARKANIM)f(now)
 people.forEach((p,i)=>{
 if(p.trip){let hide=()=>{for(let m of [pTop,pHead,pHair])put(m,i,0,-60,0,0,0,0,0);for(let k of [0,1]){put(pLeg,i*2+k,0,-60,0,0,0,0,0);put(pArm,i*2+k,0,-60,0,0,0,0,0)}}
 if(p.gone>0){p.gone-=dt;if(p.gone<=0)shopTrip(p);else{hide();return}}
@@ -1725,24 +1759,31 @@ B(7.32*k,4.93,-26.23,.46,.46,.09,amber,0,pi/4)
 // （昔の平らな道の板はやめた。道は道路網のひと続きの面で描く。板が残ると、少しずれて二重の道に見える）
 building=null
 
-// Lined mountain bore, raised landscape and portals（本線の杉山隧道。線路を消したので作らない）
-if(false){for(let i=0;i<15;i++){
-let z=-18+i,base=track(P+(Q-P)*(i-2)/10).y
-for(let k of [-1,1]){
-B(-35.73+2.16*k,base+1.2,z,.42,3.46,1.05,0x444343)
-B(-35.73+k*1.73,base+2.52,z,.87,.24,1.04,0x635e56,0,-k*.76)
-if(i%3===0)B(-35.73+k*1.89,base+1.1,z,.094,.1,.61,lit)
-}
-B(-35.73,base+2.95,z,5.1,.39,1.1,0x4c4946)
-}
-for(let z of [-18.54,-3.46]){
-let y=track(P+(Q-P)*(z+16)/10).y
-for(let k of [-1,1])B(-35.73+k*2.74,(y+1.95)/2,z,1.62,y+2.13,.49,0x918d81)
-for(let j=0;j<=16;j++){let a=j*pi/16;B(-35.73+Math.cos(a)*2.02,y+1.69+Math.sin(a)*1.31,z,.39,.409,.61,0xb1ab98,0,a)}
-B(-35.73,y+3.39,z,7.21,.76,.57,0x938f84)
-sign('杉山隧道',-35,y+3.38,z+(z<-10?-.3:.3),1.28,.38,'#253f3f','#fff',scene,z<-10?pi:0)
-}
-}
+// Lined mountain bore and portals：大環状線の 杉山トンネル（x=-35）。2027-01-02 利用者：入口が トンネルに 見えない → 石の 坑門と 中の 壁を つける
+{const pa=active;setup(12)
+// 山の 中に 入る 所（地面が 線路より 2.2 以上 高い）を さがし、その 両はしに 坑門を 立てる
+let s0=null,s1=null;for(let u=P-6;u<=Q+6;u+=.1){let q=track(u);if(groundAt(q.x,q.z)>q.y+1.9-.26+.0&&groundAt(q.x+Math.sin(yaw(u))*1.6,q.z+Math.cos(yaw(u))*1.6)>q.y+1.6&&groundAt(q.x-Math.sin(yaw(u))*1.6,q.z-Math.cos(yaw(u))*1.6)>q.y+1.6){if(s0===null)s0=u;s1=u}}
+if(s0!==null){s0-=.5;s1+=.5
+const fr=u=>{let q=track(u),a=yaw(u);return {q,y:q.y-.26,fx:Math.cos(a),fz:-Math.sin(a),nx:Math.sin(a),nz:Math.cos(a),a:a+pi/2}}  // yaw は 進む向きが 箱の x。横（n）を 箱の x に するため +90°
+// 中の 壁と 天井（暗い コンクリート）と あかり
+for(let u=s0+.5;u<s1-.3;u+=1){let {q,y,nx,nz,a}=fr(u)
+for(let k of [-1,1]){B(q.x+nx*1.6*k,y+.8,q.z+nz*1.6*k,.3,1.6,1.08,0x444343,a);B(q.x+nx*1.2*k,y+1.62,q.z+nz*1.2*k,.7,.2,1.08,0x3f3d3b,a,0,-k*.6)}
+B(q.x,y+1.8,q.z,3.5,.2,1.1,0x3a3938,a)}  // 山の 地面より 低く おさめ、外から 見えない
+// 坑門：石の 壁に アーチの 穴、上に 名前の 板。穴の 奥は 暗く
+for(const [u,e] of [[s0,-1],[s1,1]]){let {q,y,fx,fz,nx,nz,a}=fr(u),W=1.4,R=1.2
+for(let k of [-1,1]){let o=W+1.25;B(q.x+nx*o*k,y+1.1,q.z+nz*o*k,2.5,2.3,.5,0x918d81,a)}
+// アーチの 上の 壁
+for(let j=0;j<=18;j++){let t=j/18*pi,ax=Math.cos(t)*W,ay=1.05+Math.sin(t)*R*.75;B(q.x+nx*ax,y+ay+.55,q.z+nz*ax,.5,1.1,.5,0x918d81,a,0,0)}
+B(q.x,y+2.45,q.z,2*W+2.6,.5,.52,0x918d81,a)
+// アーチの ふちの 石（うすい 色）
+for(let j=0;j<=16;j++){let t=j/16*pi,ax=Math.cos(t)*(W+.05),ay=1.05+Math.sin(t)*R*.75;B(q.x+nx*ax+fx*e*.02,y+ay,q.z+nz*ax+fz*e*.02,.24,.26,.56,0xb1ab98,a,0,0,box);}
+for(let k of [-1,1])B(q.x+nx*(W+.05)*k,y+.52,q.z+nz*(W+.05)*k,.24,1.05,.56,0xb1ab98,a)
+B(q.x,y+2.74,q.z,2*W+2.9,.12,.6,0x7f7b70,a)
+for(let k of [-1,1])for(let t=0;t<4;t++){let o=W+2.5+t*.55,hh=2.4-t*.55;B(q.x+nx*o*k+fx*e*t*.25,y+hh/2,q.z+nz*o*k+fz*e*t*.25,.56,hh,.45,0x8a867a,a+k*e*.35)}
+// 奥の 暗がり（アーチの 中に 山の 地面が 見えないように。電車は ここで 暗やみに 消えていく）
+for(let j=0;j<8;j++){let t=j/7,hw=W*Math.sqrt(1-t*t)+.02;B(q.x-fx*e*-.2,y+1.05+t*R*.75,q.z-fz*e*-.2,2*hw,R*.75/7+.02,.04,0x0d0f10,a)}B(q.x-fx*e*-.2,y+.52,q.z-fz*e*-.2,2*W,1.06,.04,0x0d0f10,a)
+sign('杉山トンネル',q.x+fx*e*.3,y+2.4,q.z+fz*e*.3,1.5,.36,'#253f3f','#fff',scene,a+(e>0?0:pi))}}
+setup(pa)}
 for(let i=0;i<680;i++){let X=-94+rand()*71,Z=-21+rand()*21;if(groundAt(X,Z)>2.2&&(Math.abs(X+35.7)>3.4||Math.abs(Z+11)<4)&&(Math.abs(X+57)>3.4||Math.abs(Z+22)<4))tree(X,Z,.75+rand()*.5,rand()<.8?'c':'b')}
 // 森林まわりの杉の森トンネル（同じ山並みを西でくぐる）
 {const hy=[];for(let t=0;t<=hills.N;t+=.2){let p=hills.pos(t);if(Math.abs(p.x+57)<.8&&p.z>-32&&p.z<-8)hy.push([p.z,.26+hills.height(t)])}
@@ -2447,7 +2488,7 @@ for(let X of [-1.22,0,1.22]){part(X,1.08,z*1.02,.72,.36,.02,dark);part(X,1.08,z*
 for(let X of [-2.22,2.22])part(X,1.08,z*1.02,.26,.34,.02,glass)}
 // 屋根：クーラー、パンタグラフ（2両目と5両目）
 for(let x of [-1.2,1.2]){part(x,1.53,0,.9,.13,.52,0xb7bebf);for(let t=-3;t<=3;t++)part(x+t*.11,1.6,0,.04,.02,.44,0x8d9698)}
-if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1])for(let zz of [-.16,.16]){B(.4+a*.19,1.85,zz,.04,.7,.04,0x30363a,0,-a*.55,0,box,car);B(.4+a*.19,2.62,zz,.04,1.02,.04,0x30363a,0,a*.34,0,box,car)}part(.4,3.12,0,.08,.03,.62,0x30363a)}
+if(j===1||j===4){part(.4,1.52,0,.5,.06,.5,0x555c60);for(let a of [-1,1])for(let zz of [-.16,.16]){B(.4+a*.15,1.7,zz,.025,.4,.025,0x30363a,0,-a*.6,0,box,car);B(.4+a*.15,2.03,zz,.025,.4,.025,0x30363a,0,a*.6,0,box,car)}part(.4,2.23,0,.05,.025,.5,0x30363a)}
 // 連結部（ほろ）と運転台
 for(let k of [-1,1]){
 if(k===cab){part(2.43*k,.98,0,.06,.86,.76,body);part(2.47*k,1.12,0,.03,.38,.66,0x15232b);part(2.48*k,1.33,0,.025,.09,.4,0xf29a2e);part(2.47*k,.8,0,.03,.12,.72,band)
@@ -2485,9 +2526,28 @@ for(let i=0;i<6;i++)pine(-11.5+i*3.4+(r()-.5),23.35,.7+r()*.2)
 markB(-60,-33,18.5,23.6)
 // 小さな公園：土の広場・ブランコ・すべり台・砂場・水飲み・ベンチ・木
 B(-3.5,G+.005,21.1,13.4,.03,4.3,0xc2ae8a);for(let [cx,cz,w,d] of [[-3.5,18.93,13.5,.08],[-3.5,23.27,13.5,.08],[-10.24,21.1,.08,4.4],[3.24,21.1,.08,4.4]])B(cx,G+.03,cz,w,.07,d,0xc9c6bc);DETL=true;for(let i=0;i<60;i++)B(-10+r()*13,G+.025,19.1+r()*4,.06+r()*.1,.01,.06+r()*.1,[0xb8a47e,0xd6c39e,0xa99670][Math.floor(r()*3)],r()*3,0,0,disk);DETL=false
-{let x=-7.6,z=20.6;for(let sd of [-.8,.8])for(let k of [-1,1])B(x+sd,G+.38,z+k*.22,.05,.8,.05,0xd04a3a,0,0,k*.28);B(x,G+.76,z,1.75,.06,.06,0xd04a3a);for(let sd of [-.4,.4]){for(let k of [-.08,.08])B(x+sd+k,G+.47,z,.012,.56,.012,0x8e918f);B(x+sd,G+.18,z,.24,.03,.1,0x2f6f9f)}}
-{let x=-3.6,z=20.2;for(let i of [-.2,.2])for(let j of [-.2,.2])B(x+i,G+.3,z+j,.05,.6,.05,0x2f6f9f);B(x,G+.6,z,.5,.04,.5,0xe0b23a);B(x,G+.82,z,.48,.03,.48,0xc8402f);for(let k=0;k<4;k++)B(x-.33,G+.1+k*.14,z,.05,.03,.4,0x2f6f9f)
-B(x+.78,G+.34,z,1.1,.04,.4,0xe0b23a,0,-.5);for(let sd of [-.2,.2])B(x+.78,G+.39,z+sd,1.1,.06,.03,0xe0b23a,0,-.5)}
+// 2027-01-02 利用者：遊具が 変な形・人が 立っているだけ → 作り直して、子どもが ブランコを こぎ、すべり台を すべる
+window.PARKANIM=window.PARKANIM||[]
+const kid=(g,x,y,z,sh,sit)=>{B(x,y+.1,z,.1,.17,.08,sh,0,0,0,box,g);B(x,y+.24,z,.085,.085,.085,0xe0b896,0,0,0,ball,g);B(x,y+.28,z-.005,.09,.04,.09,0x2a2420,0,0,0,box,g)
+if(sit){B(x,y+.02,z+.06,.09,.05,.14,0x34383c,0,0,0,box,g);B(x,y-.06,z+.13,.08,.12,.05,0x34383c,0,0,0,box,g)}else for(let k of [-.025,.025])B(x+k,y-.07,z,.04,.16,.05,0x34383c,0,0,0,box,g)}
+{let x=-7.6,z=20.6;for(let sd of [-.8,.8])for(let k of [-1,1])B(x+sd,G+.38,z+k*.22,.05,.8,.05,0xd04a3a,0,0,k*.28);B(x,G+.76,z,1.75,.06,.06,0xd04a3a)
+;[[-.4,0xe0b23a,1.9,0],[.4,0x6a8fc8,1.6,1.7]].forEach(([sd,sh,w,ph])=>{let g=new T.Group();g.position.set(x+sd,G+.76,z);scene.add(g)
+for(let k of [-.08,.08])B(k,-.29,0,.012,.56,.012,0x8e918f,0,0,0,box,g);B(0,-.58,0,.24,.03,.1,0x2f6f9f,0,0,0,box,g);kid(g,0,-.56,0,sh,1);for(let k of [-.08,.08])B(k,-.42,.015,.02,.02,.02,0xe0b896,0,0,0,ball,g)
+window.PARKANIM.push(now=>{g.rotation.x=.55*Math.sin(now*.001*w+ph)})})}
+// すべり台：台の 高さ .42、屋根は 子どもが 立てる .95 の 三角屋根。手すり、はしご、両がわに かべの ある すべり面
+{let x=-3.6,z=20.2,hp=.42
+for(let i of [-.24,.24])for(let j of [-.24,.24])B(x+i,G+.47,z+j,.045,.94,.045,0x2f6f9f)
+B(x,G+hp,z,.56,.04,.56,0xe0b23a)
+for(let j of [-.27,.27])B(x,G+hp+.14,z+j,.5,.03,.03,0x2f6f9f);for(let j of [-.27,.27])for(let i of [-.12,0,.12])B(x+i,G+hp+.07,z+j,.02,.14,.02,0x2f6f9f)
+for(let k of [-1,1])B(x,G+.98,z+k*.15,.62,.025,.36,0xc8402f,0,0,k*.55)
+for(let k of [-.14,.14])B(x-.42,G+.24,z+k,.04,.56,.04,0x2f6f9f,0,-.35);for(let k=0;k<4;k++)B(x-.47+k*.055,G+.07+k*.11,z,.04,.025,.28,0xd8d8d0)
+const L=1.2,an=Math.atan2(hp-.05,1.08),cx=x+.28+.54,cy=G+(hp+.05)/2+.02
+B(cx,cy,z,L,.03,.32,0xe8e4dc,0,-an);for(let sd of [-.16,.16])B(cx,cy+.05,z+sd,L,.1,.025,0xe0b23a,0,-an);B(x+1.42,G+.05,z,.2,.03,.32,0xe8e4dc)
+// すべる 子ども：はしごを のぼる → 台の 上 → すべる → 走って もどる
+let g=new T.Group();scene.add(g);kid(g,0,0,0,0xd06a2a,0);let g2=new T.Group();g2.position.set(x+.08,G+hp+.09,z-.1);scene.add(g2);kid(g2,0,0,0,0x7ca23c,0)
+window.PARKANIM.push(now=>{let u=(now*.00012)%1,X,Y,ry=0
+if(u<.25){let t=u/.25;X=x-.55+t*.35;Y=G+.1+t*(hp-.02)}else if(u<.35){let t=(u-.35+.1)/.1;X=x-.2+t*.45;Y=G+hp+.09}else if(u<.5){let t=(u-.35)/.15,e=t*t;X=x+.28+e*1.1;Y=G+hp+.06-e*(hp-.02)}else{let t=(u-.5)/.5;X=x+1.38-t*1.9;Y=G+.09+.02*Math.abs(Math.sin(t*40));ry=pi}
+g.position.set(X,Y,z+(u>=.5?.55*Math.sin(Math.min(1,(u-.5)/.5)*pi):0));g.rotation.y=u<.5?-pi/2:pi/2})}
 {let x=.8,z=21.9;for(let [dx,dz,w,d] of [[0,-.7,1.5,.1],[0,.7,1.5,.1],[-.7,0,.1,1.5],[.7,0,.1,1.5]])B(x+dx,G+.06,z+dz,w,.1,d,0x8a6a4a);B(x,G+.03,z,1.3,.04,1.3,0xe6d6a8)}
 // 広場のすみは芝、遊具のまわりはすり減った土、入口からの踏み跡、縁の植え込みと花壇
 for(let [cx,cz,w,d] of [[-9.2,19.6,1.9,1.2],[2.3,22.6,1.8,1.2],[-5.6,22.75,3.2,.9],[-1.2,19.5,2.2,.9]])B(cx,G+.022,cz,w,.012,d,[fMat,0x7fa055]);DETL=true
@@ -2507,11 +2567,12 @@ B(-23.5,G+.03,20.45,2.2,.04,4.7,0x55585a);B(-23.5,G+.03,23.35,7.4,.04,1.3,0x5558
 for(let i of [0,2,3,5]){let cx=-26.2+i*1.08,c=CAR_COLS[Math.floor(r()*CAR_COLS.length)];B(cx,G+.17,23.45,.46,.2,.86,c);B(cx,G+.33,23.5,.42,.16,.48,0x2b3438);B(cx,G+.42,23.5,.4,.02,.46,c);DETL=true;for(let sd of [-.24,.24])for(let k of [-.28,.28])B(cx+sd,G+.08,23.45+k,.05,.14,.14,0x1d2124,0,0,pi/2,disk);DETL=false}
 markB(-27.5,-19.5,21.3,24);markB(-24.6,-22.4,18,21.3)
 // 人：釣り人（竿と糸）、犬の散歩、ベンチの二人、公園の親子、浜を歩く人
-fig(-44,26.55,pi,0x3f6e4c);B(-44,.95,27.5,.02,.02,1.9,0x3a3d40,0,0,-.9);B(-44,-.2,28.4,.006,1.1,.006,0xe8e8e8);B(-43.7,G+.08,26.5,.3,.16,.2,0x2c5d9b)
-fig(-38.6,26.5,pi,0xb8312a);B(-38.6,.95,27.5,.02,.02,1.9,0x3a3d40,0,0,-.85)
+// 2027-01-02 利用者：糸の 先が 砂浜に 落ちていた → 波打ちぎわまで おりて、竿の 先から 海へ 糸を たらす
+for(let [x,z,c] of [[-44,27.55,0x3f6e4c],[-38.6,27.15,0xb8312a]]){let g=groundAt(x,z),L=1.5,rx=-.6,cz=z+.15+Math.cos(-rx)*L/2,cy=g+.42+Math.sin(-rx)*L/2,tz=z+.15+Math.cos(-rx)*L,ty=g+.42+Math.sin(-rx)*L
+fig(x,z,pi,c,0x34383c,g);B(x,cy,cz,.02,.02,L,0x3a3d40,0,0,rx);B(x,(ty+SEA)/2,tz,.006,ty-SEA,.006,0xe8e8e8);B(x,SEA+.02,tz,.05,.05,.05,0xe8402e,0,0,0,ball);B(x+.3,g+.08,z-.05,.3,.16,.2,0x2c5d9b)}
 fig(-17,25.1,pi/2,0xe8e6de,0x3f4a5a);B(-16.3,G+.1,25.1,.3,.14,.12,0xc89a5a,pi/2);B(-16.65,.15,25.1,.4,.01,.01,0xb8312a)
 fig(-28.5,24.6,0,0x2c5d9b,0x34383c,.08);fig(-27.9,24.6,0,0xd06a2a,0x34383c,.08)
-fig(-6.8,21.4,1,0xe0b23a);fig(-7.4,20.6,0,0xd04a8a,0x34383c,G+.12,.6);fig(-3.1,21.2,2,0x7ca23c,0x2c3a40,G,.62);fig(.6,22.3,0,0x6a8fc8,0x34383c,G,.55);fig(1.1,21.5,3,0xe8a8b8,0x34383c,G,.55)
+fig(-6.8,21.4,1,0xe0b23a);fig(-3.1,21.2,2,0x7ca23c,0x2c3a40,G,.62);fig(.6,22.3,0,0x6a8fc8,0x34383c,G,.55);fig(1.1,21.5,3,0xe8a8b8,0x34383c,G,.55)
 fig(-20,27.9,-.4,0xf4f2ea,0x2c5d9b,-.5);fig(-19.6,28.1,-.4,0xe0b23a,0x34383c,-.5,.65)
 }
 // 図鑑版：町のすき間に家を建てこむ（道に面して、線路・川・道路・ほかの建物をよける）
@@ -3014,7 +3075,8 @@ DETL=false;NETSTAT.manholes=nm;NETSTAT.mirrors=nmi}
 // 未舗装の農道（2本のわだちと、まん中の草）と、行き止まりの車止め
 for(let [x0,z0,dx,dz,L] of DIRT){let nx=-dz,nz=dx,P=[];for(let t=0;t<=L+.01;t+=.5)P.push([x0+dx*t,z0+dz*t]);for(let i=0;i+1<P.length;i++){let [x1,z1]=P[i],[x2,z2]=P[i+1],g1=groundAt(x1,z1)+.035,g2=groundAt(x2,z2)+.035,f=i/(P.length-1),w=.62*(1-.2*f)
 stripQuad([x1+nx*w,g1,z1+nz*w],[x1-nx*w,g1,z1-nz*w],[x2+nx*w,g2,z2+nz*w],[x2-nx*w,g2,z2-nz*w],0x9c8a68);stripQuad([x1+nx*.13,g1+.004,z1+nz*.13],[x1-nx*.13,g1+.004,z1-nz*.13],[x2+nx*.13,g2+.004,z2+nz*.13],[x2-nx*.13,g2+.004,z2-nz*.13],0x6f8040)}}
-for(let [x,z,dx,dz,r] of BARS){let g=groundAt(x,z),ry=-Math.atan2(-dx,dz)+pi/2,nx=-dz,nz=dx;for(let k of [-1,1])B(x+nx*r*.85*k,g+.17,z+nz*r*.85*k,.05,.34,.05,0xd9d9d4);for(let i=-2;i<=2;i++)B(x+nx*i*r*.34,g+.29,z+nz*i*r*.34,.05,.06,r*.34,i%2?0xf2f2ee:0xd0402e,ry)}
+for(let [x,z,dx,dz,r] of BARS){if(Math.hypot(x-CX,z-CZ)<7||XS.some(o=>Math.hypot(o.x-x,o.z-z)<o.half+4))continue  // 踏切の 近くは 道の 行き止まりでは ない（宙に 浮いた 車止めを 置かない）
+let g=groundAt(x,z),ry=-Math.atan2(-dx,dz)+pi/2,nx=-dz,nz=dx;for(let k of [-1,1])B(x+nx*r*.85*k,g+.17,z+nz*r*.85*k,.05,.34,.05,0xd9d9d4);for(let i=-2;i<=2;i++)B(x+nx*i*r*.34,g+.29,z+nz*i*r*.34,.05,.06,r*.34,i%2?0xf2f2ee:0xd0402e,ry)}
 // センターライン：交差点の中、道でない所、線路の近くには引かない
 const J0=new Uint8Array(FN2);for(let j=3;j<FH-3;j++)for(let i=3;i<FW-3;i++){let q=j*FW+i;if(O[q]<TH)continue;let tr=0,prev=null,first=null;for(let k=0;k<20;k++){let an=k/20*6.2832,v=bil(O,i+Math.cos(an)*2.8,j+Math.sin(an)*2.8)>TH;if(prev!==null&&v!==prev)tr++;if(first===null)first=v;prev=v}if(prev!==first)tr++;if(tr>=6)J0[q]=1}
 const near=(x,z,r)=>{for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){let q=fIdx(x+di,z+dj);if(q>=0&&J[q])return true}return false}
@@ -3089,7 +3151,15 @@ lab='踏切で電車をとる人';put(-27.2,15.3,(x,z)=>{let ry=face(x,z,-21,12.
 // 赤い鉄橋：川べりで鉄道写真
 lab='鉄橋で電車をとる人';put(17.5,19.5,(x,z)=>{let ry=face(x,z,12,13);tripod(x+Math.sin(ry)*.25,z+Math.cos(ry)*.25,ry);man(x,z,ry,{shirt:0x6b5b8a,cap:0xe8e4d8})},.5)
 // 線路わき：保線作業員と資材
-lab='線路をなおす人たち';put(-54.8,13,(x,z)=>{for(let i=0;i<3;i++)man(x+.05*i,z+.35*i,-pi/2+(i-1)*.4,{vest:1,helmet:0xf2f2ee,pants:0x3d4a5c,crouch:i===1});B(x+.3,gy(x,z)+.05,z+1.1,.12,.1,.9,0x8a8478);B(x+.3,gy(x,z)+.14,z+1.1,.1,.06,.85,0x6f6a60);B(x+.5,gy(x,z)+.15,z-.4,.04,.3,.04,0xe8402e)},.6)
+// 2027-01-02 利用者：線路で ない 所で 直して いたので（対向の 線路は +n 側 1.46 に ある。その 反対の 外がわ）、線路の 砂利（バラスト）の 上で 作業させる。電車に ぶつからない 線路の わきで、レールの 方を 向く
+lab='線路をなおす人たち';{setup(12);let best=null;for(let s0=0;s0<L;s0+=.5){let p=track(s0),d=Math.hypot(p.x+54.8,p.z-13);if(Math.abs(p.y-.26-groundAt(p.x,p.z))<.2&&(!best||d<best[0]))best=[d,s0]}
+if(best){let s0=best[1],p=track(s0),a=yaw(s0),h=p.y-.26,fx=Math.cos(a),fz=-Math.sin(a),nx=Math.sin(a),nz=Math.cos(a),side=-1,at=(u,o)=>[p.x+fx*u+nx*o*side,p.z+fz*u+nz*o*side],ry=Math.atan2(-nx*side,-nz*side)
+for(let [u,o,cr] of [[-.5,.95,1],[.3,1.05,1],[1.1,1.2,0]]){let [x,z]=at(u,o);man(x,z,cr?ry:ry+pi/2,{y:h+.12,vest:1,helmet:0xf2f2ee,pants:0x3d4a5c,crouch:cr})}
+// 見張りの人（旗）と、わきに 置いた 交換用の レールと まくら木
+{let [x,z]=at(3,1.25);man(x,z,ry+pi/2,{y:h+.1,vest:1,helmet:0xf2f2ee,pants:0x3d4a5c});B(x+fx*.15,h+.55,z+fz*.15,.02,.35,.02,0x5a5a5a);B(x+fx*.15,h+.68,z+fz*.15,.02,.12,.16,0xe8402e,-a)}
+for(let k=0;k<2;k++){let [x,z]=at(.2,1.55+k*.12);B(x,h+.06,z,1.8,.05,.04,0x8a8478,a)}
+for(let k=0;k<3;k++){let [x,z]=at(-1.6+k*.35,1.6);B(x,h+.05+k*.0,z,.12,.08,.9,0x6f6a60,a+pi/2)}
+let [x,z]=at(0,1.1);SCENES.push({x,z,y:h+.12,name:lab});markBld(x,z,1.2);n++}}
 // 住宅街：犬の散歩、宅配の車と配達の人、庭の手入れ
 lab='犬のさんぽ';put(-12,-6.5,(x,z)=>{man(x,z,pi/2,{shirt:0xe6a52e});dog(x+.45,z+.05,pi/2);{let g=gy(x,z);beam(new V(x+.06,g+.31,z+.06),new V(x+.6,g+.22,z+.05),.014,0xd23a2a)}},.6,true,4)
 lab='荷物の配達';put(10,-6.5,(x,z)=>{kei(x,z,pi/2,'crop');man(x+.1,z+.45,0,{shirt:0x2c5d9b,cap:0x2c5d9b});B(x+.1,gy(x,z)+.4,z+.62,.2,.16,.16,0xc99a5a)},.5,true,4)
