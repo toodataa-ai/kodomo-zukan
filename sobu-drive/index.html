@@ -140,6 +140,7 @@ body.zen36 #zen36,body.drive.zen36 #zen36{top:auto;right:max(10px,env(safe-area-
 <button id="zen36" aria-pressed="false" hidden>メニューを かくす</button>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第38版　車と人の量</b><br>大通りを走る車の台数・大型車の割合は、国の交通量調査（令和3年度、平日の昼と21時台）に合わせました。歩く人の数は、500m四方の人口・働く人の数と、駅の乗り降りの人数から計算しています。<b>推定</b>：歩く人の数（公開の歩行者調査が沿線に見つからないため）、調査の対象外の道の台数、バスとタクシーの割合。信号1まわりは約50秒と、実物より短くしています。秋葉原の昭和通り・靖国通りは、交差点が混みあい、調査の台数より少なめです。スマホでは見える範囲が狭いぶん、画面に出る数も少なくなります。<br>出典　<a href="https://www.mlit.go.jp/road/census/r3/index.html">国土交通省「令和3年度 全国道路・街路交通情勢調査」</a>、<a href="https://www.e-stat.go.jp/gis">総務省統計局「令和2年国勢調査」「令和3年経済センサス‐活動調査」（e-Stat）</a>、<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html">「国土数値情報（駅別乗降客数データ）」（国土交通省）</a>（CC BY 4.0）。いずれも加工して使っています。</p>
 <p><b>第37版　車の走り方</b><br>沿線の車が、車線のまん中を走り、左折は左はし・右折は右はしの車線から なめらかに曲がるようにしました。交差点では、ぶつかる車がいる時は待ち、右折は対向車を先に通します。<b>推定</b>：沿線の車線の数と位置（道幅から計算）、車の数と行き先、信号の時間。実際の車線データを使う仕組みも作りましたが、総武線の沿線はまだ公開の対象外なので、<a href="./lane-test.html">東京駅の周りの試験場</a>だけで使っています。</p>
 <p><b>第36版　画面の整理</b><br>「さんぽ」に「メニューを かくす」をつけました。右下の「☰ メニュー」で もどります。左上の名前を「秋葉原」から「総武線　水道橋〜錦糸町」に直し、街とつながっていなかった「山手線を一周」の路線図をなくしました。走っている山手線の電車は そのままです。</p>
 <p><b>第35版　大横川親水公園</b><br>両国と錦糸町の間の大横川親水公園を、岩の小川と石だたみの道、藤棚とまるい噴水池、芝生広場、テニスコート、青い噴水広場に作り直しました。小川・池・道・階段・コートの位置は OpenStreetMap（Overture Maps 経由、ODbL 1.0）、藤棚の位置は PLATEAU 2025、場所ごとの使われ方は 墨田区の公開資料（令和7年12月）を参考にしました。<b>推定</b>：岩・木・ベンチ・灯の1つずつの位置、噴水と遊具の形、舗装の色。実際の公園は道路より低い所がありますが、ここでは平らです。「さんぽ」は指をはらうと すべるように進みます。</p>
@@ -185,10 +186,10 @@ import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=35'
 import * as DR from './drive.js?v=5'
-import {createStreets,WALL29} from './streets29.js?v=8'
+import {createStreets,WALL29} from './streets29.js?v=9'
 import * as L31 from './look31.js?v=2'
 import * as L31B from './boat31.js?v=1'
-import {createTowns} from './town29.js?v=6'
+import {createTowns} from './town29.js?v=7'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)

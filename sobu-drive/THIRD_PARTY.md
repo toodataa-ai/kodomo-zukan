@@ -39,3 +39,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 第38版：車と人の量（sobu-drive/flow38.json）
+- 国土交通省「令和3年度 全国道路・街路交通情勢調査 一般交通量調査」を加工 https://www.mlit.go.jp/road/census/r3/index.html
+- 総務省統計局「令和2年国勢調査」「令和3年経済センサス‐活動調査」地域メッシュ統計（政府統計の総合窓口 e-Stat）を加工 https://www.e-stat.go.jp/gis
+- 「国土数値情報（駅別乗降客数データ）」（国土交通省）を加工 CC BY 4.0 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html
+- 補った車の線38本は Overture Maps（© OpenStreetMap contributors、ODbL 1.0）から

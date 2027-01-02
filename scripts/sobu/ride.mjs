@@ -12,6 +12,8 @@ const rows=await p.evaluate(async step=>{
   const t=performance.now();await raf();await raf();const q=window.__streets29,x=D.dbg.town.trains[3].x;let near=null
   while(q&&performance.now()-t<12000){if(q.ready(D.dbg.camera.position.x)){near=Math.round(performance.now()-t);break}await raf()}
   for(let i=0;i<4;i++)await raf()
+  // 時計を止めて調べているので、車と人は 街の時計だけを 3秒ぶん進めてから数える
+  if(q){globalThis.__rideT??=1e6;for(let i=0;i<60;i++)q.move(__rideT+=.05,D.dbg.camera.position.x,-1,false)}
   globalThis.gc?.();const w=(q?.list||[]).filter(c=>c.v>0).length
   out.push({d:Math.round(d),x:Math.round(x),loaded:q?.stat.loaded.join(' '),readyMs:near,drops:q?.stat.drops,cars:q?.cars,moving:w,people:q?.people,geo:D.dbg.renderer.info.memory.geometries,heapMB:Math.round(performance.memory.usedJSHeapSize/1e6)})}
  return out},+arg('step',220))
