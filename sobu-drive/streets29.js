@@ -3,7 +3,18 @@
 // 進む方向の区間を先に読み、遠ざかった区間は 形とメモリを解放する。駅を足すときは line.json に区間を足して作り直すだけでよい。
 // 世界座標：x=東, z=南, y=上。1=約4.26m。進む向き(dx,dz)の左は (dz,-dx)
 // 壁の窓を計算するシェーダー：w=世界の点, n=面の向き, span=(土台,てっぺん), k=建物ごとの番号(0-255), c0=壁の色, lit=夜の窓明かり
-export const WALL29=`float h29(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+import * as L31 from './look31.js?v=1'
+export const WALL29=`
+#ifndef FX31
+#define FX31
+uniform vec4 fx31;
+#endif
+#ifndef WEAR31
+#define WEAR31
+float wear31=1.;
+#endif
+vec3 eye31=vec3(0.,0.,1.);
+float h29(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
    float sd=h29(k.xy+k.z);
    float hh=w.y-span.x,H=span.y-span.x;
@@ -19,17 +30,32 @@ vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
     }
     float avg=side>.22&&gy>0.&&hh<H-.28?.36:0.;win=mix(avg,win,near);
     vec3 glass=mix(vec3(.10,.14,.17),vec3(.30,.38,.43),h29(id+k.xy)*.6+.15);
+    if(fx31.y>.5){ // 窓ごとの違い：カーテン・ブラインド・室内の明るさ・映る空の色と向き
+     float q=h29(id*1.31+k.yz),o=h29(id*2.17+k.xy);vec2 g=f;
+     vec3 room=glass*(.55+.8*o);if(q<.3)room=mix(room,vec3(.62,.59,.52)*(.75+.35*h29(id+3.)),step(1.-g.y,.25+o*.6)*.8);else if(q<.48)room=mix(room,vec3(.60,.57,.52)*(.92+.08*sin(g.x*60.)),step(.22+.2*o,abs(g.x-.5))*.8);
+     vec3 e=-normalize(eye31),m=normalize(n+vec3(o-.5,(q-.5)*.5,h29(id+7.)-.5)*.07),r=reflect(e,m);float fr=.1+.75*pow(1.-clamp(abs(dot(e,m)),0.,1.),3.);
+     vec3 env=mix(vec3(.20,.22,.23),mix(vec3(.62,.74,.82),vec3(.25,.45,.72),clamp(r.y*1.4,0.,1.)),smoothstep(-.02,.16,r.y+.06*sin(r.x*23.+r.z*17.)));
+     glass=mix(room,env*(1.-.9*night),fr);}
     vec3 base=c0*wall;
     if(gy<=0.&&side>.3){float s=fract(u/1.5),shop=step(.1,s)*step(s,.9)*step(hh,.68)*near;base=mix(base,vec3(.13,.15,.16),shop*.85);
      if(hh>.7&&hh<.9)base=mix(base,.32+.4*vec3(h29(floor(vec2(u/1.5,1.))+k.xy),h29(floor(vec2(u/1.5,2.))+k.yz),h29(floor(vec2(u/1.5,3.))+k.zx)),.55*near);}
+    if(fx31.y>.5&&near>.01){ // 立体感：窓の上の影、窓台、さん、窓台の下の雨だれ、ベランダの手すり
+     vec2 a=sd<.34?vec2(.2,.8):sd<.58?vec2(0.,.95):sd<.84?vec2(.06,.94):vec2(0.,.94),v=sd<.34?vec2(.26,.8):sd<.58?vec2(.3,.78):sd<.84?vec2(.42,.92):vec2(0.,.95);float q=h29(id+k.zx),aw=max(aa,.012);
+     glass*=mix(1.,mix(.42,1.,smoothstep(0.,.16,v.y-f.y))*mix(.62,1.,smoothstep(0.,.07,f.x-a.x)),near);
+     float mu=1.-smoothstep(.012,.012+aw,abs(f.x-(a.x+a.y)*.5));if(sd<.58)mu=max(mu,1.-smoothstep(.01,.01+aw,abs(f.x-mix(a.x,a.y,.25))));mu=max(mu,1.-smoothstep(.012,.012+aw,min(abs(f.x-a.x),abs(f.x-a.y))-.006));glass=mix(glass,vec3(.34,.35,.35)*(.8+.3*q),mu*near*.85);
+     float in1=step(a.x-.03,f.x)*step(f.x,a.y+.03)*step(0.,gy)*step(hh,H-.28)*step(.22,side),si=in1*(1.-smoothstep(.02,.02+aw,abs(f.y-v.x+.03)));base=mix(base,base*1.3+.03,si*near);
+     float dr=in1*step(f.y,v.x-.05)*smoothstep(.45,.9,h29(vec2(floor(u*26.),id.y)))*smoothstep(0.,v.x,f.y);base*=1.-.34*dr*near*wear31;
+     base*=1.-.3*in1*(1.-smoothstep(0.,.05,v.x-.055-f.y))*step(f.y,v.x-.05)*near;
+     if(sd>=.58&&sd<.84){float ba=step(f.y,.36)*(1.-smoothstep(.28,.28+aw*6.,abs(fract(f.x*9.)-.5)));base=mix(base,base*.55,in1*ba*near*.6);}
+     base*=1.-.25*(1.-smoothstep(0.,.02+aw,abs(f.y-.985)))*near;}
     c0=mix(base,glass,win);
     c0*=.86+.14*smoothstep(0.,2.2,hh);
     lit29=night*vec3(1.,.76,.44)*win*mix(.13,step(.7,h29(id*1.7+k.zx))*(.35+.35*h29(id+k.yx)),near);
     return c0;}
 `
 const WHITE=0xf1f1ea,WALK=0xa9a79f,KERB=0xc8c6bd,ASPHALT=0x53595b,CONC=0xb4b1a8
-export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats}){
- const base=new URL('./geo29/',import.meta.url),VER='?v=2'
+export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats,water=null}){
+ const base=new URL('./geo29/',import.meta.url),VER='?v=3'
  const index=await fetch(new URL('index.json'+VER,base)).then(r=>{if(!r.ok)throw Error('geo29 '+r.status);return r.json()})
  const world=new T.Group();world.name='streets29';root.add(world)
  const AHEAD=phone?210:300,BEHIND=phone?90:150,DROP=phone?130:260      // 先読み・うしろ・捨てる きょり
@@ -44,15 +70,16 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   paint:noclip(new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.35})),detail:noclip(new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.15})),
   people:noclip(new T.MeshStandardMaterial({roughness:.85})),deck:noclip(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide})),
   town:noclip(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,flatShading:true}))}
- see?.(M.deck)
+ see?.(M.deck);let shade31=null
+ if(water){for(const k of ['flat','solid','low','deck','town'])L31.aged(M[k]);L31.leaf(M.leaf);shade31=L31.leafShadow(T)}   // 経年変化・葉
  // 建物の壁：階（約3m）と窓の割りを その場で計算する（画像を使わない）。建物ごとに 窓の形・はば・色を変える
  M.town.onBeforeCompile=s=>{
   s.uniforms.night29=night
   s.vertexShader='attribute vec2 span,way;varying vec3 vW29;varying vec2 vS29;flat varying vec3 vK29;flat varying vec4 vD29;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW29=(modelMatrix*vec4(position,1.)).xyz;vS29=span;vK29=floor(color*255.+.5);vD29=vec4(way,position.xz);')
-  s.fragmentShader='uniform float night29;varying vec3 vW29;varying vec2 vS29;flat varying vec3 vK29;flat varying vec4 vD29;vec3 lit29;\n'+WALL29+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  {lit29=vec3(0.);vec3 n=normalize(cross(dFdx(vW29),dFdy(vW29)));
+  s.fragmentShader='uniform float night29;varying vec3 vW29;varying vec2 vS29;flat varying vec3 vK29;flat varying vec4 vD29;vec3 lit29;\n'+L31.AGEOF+WALL29+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  {lit29=vec3(0.);wear31=ageof31(vK29.x+vK29.y*3.+vK29.z*7.,vS29.y-vS29.x);vec3 n=normalize(cross(dFdx(vW29),dFdy(vW29)));
    // 壁の向きと始点は 壁ごとに一定の値（flat）で受けとる。画素ごとに逆算すると 窓の絵が ざらつくため
-   if(abs(n.y)<.5)diffuseColor.rgb=wall29(vec3(vW29.x-vD29.z,vW29.y,vW29.z-vD29.w),vec3(vD29.y,0.,-vD29.x),vS29,vK29,diffuseColor.rgb,night29,lit29);
+   if(abs(n.y)<.5)eye31=cameraPosition-vW29,diffuseColor.rgb=wall29(vec3(vW29.x-vD29.z,vW29.y,vW29.z-vD29.w),vec3(vD29.y,0.,-vD29.x),vS29,vK29,diffuseColor.rgb,night29,lit29);
    else{vec2 g=abs(fract(vW29.xz*.55)-.5);float j=smoothstep(.47,.5,max(g.x,g.y))*(1.-smoothstep(.1,.5,fwidth(vW29.x)));diffuseColor.rgb=mix(vec3(.47,.48,.47),diffuseColor.rgb,.25)*(1.-.18*j);}
   }`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit29;')}
  M.town.customProgramCacheKey=()=>'town29'
@@ -91,7 +118,8 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
  function* make(d){
   const g=new T.Group(),tiles=[];g.name='sec-'+d.id
   const put=(m,near)=>{if(m){g.add(m);if(near)tiles.push([m,near])}}
-  const roads=d.roads.map(r=>({a:r[0],b:r[1],c:r[2],hw:r[3],one:r[4],src:r[5],gap:r[6],par:r[7],P:pts3(r[8]),full:r[9]}))
+  // par＝反対車線まで。はなれすぎた一方通行どうし（川の両岸の道など）は 別の道なので 中央分離帯をかけない
+  const roads=d.roads.map(r=>({a:r[0],b:r[1],c:r[2],hw:r[3],one:r[4],src:r[5],gap:r[6],par:r[7]-r[3]<=(r[2]>=5?.6:r[2]===4?1.3:2.6)?r[7]:0,P:pts3(r[8]),full:r[9]}))
   const arm=new Map();for(const e of roads)if(e.c>0&&e.c<7)for(const n of [e.a,e.b]){const q=arm.get(n)||{n:0,hw:0};q.n++;q.hw=Math.max(q.hw,e.hw);arm.set(n,q)}
   const near=new Mesher(),solid=new Mesher()
   // 路面を補う所
@@ -99,7 +127,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   for(const [c,hw,p] of d.patch){const P=pts3(p),R=ruler(P);if(R.L>.1){band(near,P,0,R.L,-hw,hw,.004,ASPHALT)}}
   yield
   for(const [far,p] of d.parks){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);near.poly(P,(x,z)=>groundY(x,z)+(far?-.03:.022),far?0x62784f:0x6d8256)}
-  {const w=new Mesher();for(const p of d.water){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);w.poly(P,-.045,0x528897)}const m=w.mesh(M.low);if(m)put(m)}
+  {const w=new Mesher();for(const p of d.water){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);w.poly(P,-.045,0x528897)}const m=w.mesh(water||M.low);if(m)put(m)}
   for(const [,p] of d.deck){let P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);const cx=P.reduce((s,v)=>s+v[0],0)/P.length,cz=P.reduce((s,v)=>s+v[1],0)/P.length;P=P.map(([x,z])=>[cx+(x-cx)*1.07,cz+(z-cz)*1.07]);solid.poly(P,.045,0x8d8a82)
    P.forEach((a,i)=>{const b=P[(i+1)%P.length];solid.quad([a[0],-.02,a[1]],[b[0],-.02,b[1]],[b[0],.045,b[1]],[a[0],.045,a[1]],0x77746c)})}
   yield
@@ -158,7 +186,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   for(const [x,y,z] of d.tree){const r=Math.abs(Math.sin(x*3.1+z*7.7)),s=.75+.5*r,k=Math.floor(r*997)%5;inst('trunk',cyl,M.item,x,y+.34*s,z,.055*s,.7*s,.055*s,0,0x5c4c3e)
    for(let j=0;j<(lowmem?2:3);j++){const a=r*40+j*2.1,o=(j?.19:0)*s,w=(.66-.08*j)*s;inst('leaf'+(k+j)%crown.length,crown[(k+j)%crown.length],M.leaf,x+o*Math.cos(a),y+(.9+.2*j)*s,z+o*Math.sin(a),w,w*.9,w,a,LEAF[(k+j)%5],0,0,150)}}
   yield
-  const put2=(list,geo,mat,dist,shadow)=>{const N=list.length/10,m=new T.InstancedMesh(geo,mat,N),q=new T.Object3D();q.rotation.order='YXZ';for(let i=0;i<N;i++){const o=i*10;q.position.set(list[o],list[o+1],list[o+2]);q.scale.set(list[o+3],list[o+4],list[o+5]);q.rotation.set(list[o+6],list[o+7],list[o+8]);q.updateMatrix();m.setMatrixAt(i,q.matrix);m.setColorAt(i,col.setHex(list[o+9]))}m.computeBoundingSphere();m.castShadow=shadow;m.receiveShadow=true;m.userData.own=true;put(m,dist);return m}
+  const put2=(list,geo,mat,dist,shadow)=>{const N=list.length/10,m=new T.InstancedMesh(geo,mat,N),q=new T.Object3D();q.rotation.order='YXZ';for(let i=0;i<N;i++){const o=i*10;q.position.set(list[o],list[o+1],list[o+2]);q.scale.set(list[o+3],list[o+4],list[o+5]);q.rotation.set(list[o+6],list[o+7],list[o+8]);q.updateMatrix();m.setMatrixAt(i,q.matrix);m.setColorAt(i,col.setHex(list[o+9]))}if(shade31&&mat===M.leaf)m.customDepthMaterial=shade31;m.computeBoundingSphere();m.castShadow=shadow;m.receiveShadow=true;m.userData.own=true;put(m,dist);return m}
   for(const b of bank.values())put2(b.list,b.geo,b.mat,b.dist,b.mat===M.leaf&&!lowmem)
   yield
   // 信号機：柱とうで、車用の横3つの灯。色は updateSignals で変える
