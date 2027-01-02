@@ -5102,7 +5102,7 @@ let fling35=null,still35=matchMedia('(prefers-reduced-motion:reduce)').matches
 function glide35(dt){if(!fling35)return;if(!walking20()||pts.size){fling35=null;return}
  const k=Math.exp(-dt*1.9);target.x=limit20(target.x+fling35.x*dt);target.z=clamp19(target.z+fling35.z*dt,-176,148);target.y=.6+S.ground(target.x,target.z);fling35.x*=k;fling35.z*=k;if(Math.hypot(fling35.x,fling35.z)<.4)fling35=null}
 let trail35=[]
-canvas.addEventListener('pointerup',()=>{const n=performance.now(),q=trail35.filter(p=>n-p[2]<120);trail35=[];if(still35||!walking20()||q.length<2||pts.size>1)return
+canvas.addEventListener('pointerup',e=>{const n=e.timeStamp,q=trail35.filter(p=>n-p[2]<120);trail35=[];if(still35||!walking20()||q.length<2||pts.size>1)return
  const a=q[0],b=q.at(-1),dt=Math.max(.016,(b[2]-a[2])/1000),x=(b[0]-a[0])/dt,z=(b[1]-a[1])/dt,l=Math.hypot(x,z),m=Math.min(l,r*3.5);if(l>r*.25)fling35={x:x/l*m,z:z/l*m}})
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
 window.addEventListener('blur',()=>pts.clear())
@@ -5128,7 +5128,7 @@ canvas.onpointermove=e=>{
   }else{
    const k=r/Math.max(200,canvas.clientHeight)*1.6,c=Math.cos(ax),s=Math.sin(ax)
    target.x=limit20(target.x-(dx*c+dy*s)*k)
-   target.z=clamp19(target.z-(-dx*s+dy*c)*k,-176,148);target.y=.6+S.ground(target.x,target.z);trail35.push([target.x,target.z,performance.now()]);if(trail35.length>8)trail35.shift()
+   target.z=clamp19(target.z-(-dx*s+dy*c)*k,-176,148);target.y=.6+S.ground(target.x,target.z);trail35.push([target.x,target.z,e.timeStamp]);if(trail35.length>8)trail35.shift()
   }
  }else if(DRV.on&&mode===4&&focus===3){yaw28=Math.atan2(Math.sin(yaw28-dx*.008),Math.cos(yaw28-dx*.008))}
  else{ax-=dx*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+dy*.006))}
