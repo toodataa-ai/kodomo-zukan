@@ -191,7 +191,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js?v=7').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=8').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -324,7 +324,7 @@ function add14(root){
    // Existing open pedestrian bridge has railings, piers and soffit. Do not fill its underside.
    if(k===2)continue
    // 江戸東京博物館（7000）は 柱で持ち上げた 本物の形に 組み直すので、元の箱は 描かない（下の edohaku28）
-   if(k===7000)continue
+   if(k===7000||k===9172||k===4947||k===4870)continue   // 名所は landmarks28 で 作り直す
    const cell=Math.floor((l+u)/25)+','+Math.floor((z+w)/25)
    if(!chunks.has(cell))chunks.set(cell,[])
    chunks.get(cell).push(a)
@@ -2032,6 +2032,106 @@ function edohaku28(){
  B(cx-4,1.95,cz-13.2,1.5,.5,8.4,0x2f3b44,0,Math.atan2(3.3,8))
 }
 edohaku28()
+// 聖地化：駅の まわりの 名所を 本物の 形に（元データの 形が 平らな箱や 白い箱に なっていた所）
+// 位置は 元データ（PLATEAU）の 外わく、外わくの 無い 観覧車・コースターは Wikipedia の 緯度経度を 模型の 座標に 直した（東京ドーム中心を 基準、1 = 約4.2m）
+function landmarks28(){
+ const rows=new Map(city22.db.map(r=>[r[0],r]))
+ const foot=id=>{const p=rows.get(id)?.[4];if(!p)return null;const v=[];for(let i=0;i<p.length;i+=2)v.push([p[i],p[i+1]]);return v}
+ const mid=v=>[v.reduce((s,q)=>s+q[0],0)/v.length,v.reduce((s,q)=>s+q[1],0)/v.length]
+ const gy=(x,z)=>S.ground(x,z)||0
+ // 遠くの 名所も 見えるように もやを 薄く（晴れた日に 駅から ドームや 観覧車が 見えるように）
+ const thin=m=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogF28=smoothstep(fogNear,fogFar,vFogDepth)*.35;gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogF28);\n#endif')};m.customProgramCacheKey=()=>'thin28';return m}
+ const mat=(c,o={})=>{const m=thin(new T.MeshStandardMaterial({color:c,roughness:.75,metalness:.05,...o}));m.userData.noclip28=true;return m}
+ const bank=new Map()
+ const B=(x,y,z,w,h,d,c,ry=0,rx=0,rz=0)=>{if(!bank.has(c))bank.set(c,[]);pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix();bank.get(c).push(pose.matrix.clone())}
+ const add=(g,m,x=0,y=0,z=0,ry=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;root.add(o);return o}
+
+ // 東京ドームの まわりの 広場（模型の 北の はしの 外に 少し 出す）
+ {const g=new T.PlaneGeometry(108,101);g.rotateX(-Math.PI/2);add(g,mat(0xa7aaa5,{roughness:.95}),-432,.01,-175.5)
+  const e=new T.BoxGeometry(108,.6,.6);add(e,mat(0x6f6a60),-432,-.28,-226)}
+ // ── 水道橋：東京ドーム。白い膜の 屋根が ゆるく ふくらむ（高さ 約56m＝13.3）。元の 平らな箱（9172）の かわり
+ const dome=foot(9172)
+ if(dome){
+  const [cx,cz]=mid(dome),wall=6.2,top=13.3,N=14,pos=[],uv=[],idx=[],n=dome.length
+  for(let k=0;k<=N;k++){const s=1-k/N,y=wall+(top-wall)*(1-s*s)
+   for(const [x,z]of dome){const X=cx+(x-cx)*s*1.01,Z=cz+(z-cz)*s*1.01;pos.push(X,y,Z);uv.push((X-cx)/5,(Z-cz)/5)}}
+  for(let k=0;k<N;k++)for(let i=0;i<n;i++){const a=k*n+i,b=k*n+(i+1)%n;idx.push(a,b,a+n,b,b+n,a+n)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#f1f2ee';c.fillRect(0,0,128,128);c.strokeStyle='#c9cdcb';c.lineWidth=3
+  c.beginPath();c.moveTo(0,0);c.lineTo(128,128);c.moveTo(128,0);c.lineTo(0,128);c.stroke()
+  const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace
+  add(g,mat(0xffffff,{map:tx,roughness:.55,side:T.DoubleSide}))
+  // まわりの 壁：白い 壁と 上の 黒い 帯、下の 入口の 帯
+  for(let i=0;i<n;i++){const [x,z]=dome[i],[X,Z]=dome[(i+1)%n],L=Math.hypot(X-x,Z-z),a=-Math.atan2(Z-z,X-x),mx=(x+X)/2,mz=(z+Z)/2
+   B(mx,wall/2,mz,L+.05,wall,.35,0xdadcd8,a);B(mx,wall-.55,mz,L+.06,.5,.38,0x3b4650,a);B(mx,.7,mz,L+.06,1.2,.38,0x4a5863,a)}
+ }
+
+ // ── 水道橋：ビッグ・オー（中心の 無い 観覧車、直径60m＝14.2・高さ80m＝19）と サンダードルフィン（輪の まん中を 通る）
+ {const x=-407,z=-202,R=7.1,cy=19-R
+  B(x,2,z+1,14,4,9,0xe4e1d8);B(x,3.6,z+1,14.2,.4,9.2,0x5b6f7c)                       // 下の 建物（ラクーア）
+  const ring=add(new T.TorusGeometry(R,.32,8,64),mat(0xe9ecee,{metalness:.3}),x,cy,z)
+  add(new T.TorusGeometry(R-.55,.12,6,64),mat(0xc3cacf,{metalness:.3}),x,cy,z)
+  for(const s of [-1,1]){B(x+s*4.6,(cy-4)/2+4,z,.7,cy-4,.7,0xd7dcdf,0,0,s*.35);B(x+s*2.2,5.4,z,.6,3,.6,0xd7dcdf,0,0,-s*.5)} // ささえる 足
+  const gon=[0xe8473c,0xf3c13a,0x3d8fd6,0x47b36a,0xf08ac0]
+  for(let i=0;i<40;i++){const a=i/40*Math.PI*2,X=x+Math.cos(a)*(R+.55),Y=cy+Math.sin(a)*(R+.55);if(Y<4.4)continue;B(X,Y,z,.55,.5,.6,gon[i%5],0,0,a)}
+  // コースター：西から 上って 輪の 中を ぬけ、東へ 下る
+  const pts=[[-440,1.2,-214],[-432,5,-214],[-424,14,-212],[-418,17.5,-208],[-412,15,-204],[-407,cy,-202],[-401,8,-200],[-395,2.5,-205],[-390,4.5,-214],[-400,6,-219],[-420,3,-219],[-440,1.2,-214]]
+  const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)),true)
+  for(const o of [-.22,.22]){const g=new T.TubeGeometry(curve,220,.07,5,true);g.translate(0,0,o);add(g,mat(0xf4f4f0,{metalness:.4}))}
+  add(new T.TubeGeometry(curve,220,.14,5,true),mat(0x2f6fb3,{metalness:.3}),0,-.18,0)
+  for(let i=0;i<40;i++){const p=curve.getPoint(i/40);if(p.y>1.6&&Math.hypot(p.x-x,p.z-z)>2)B(p.x,p.y/2-.2,p.z,.18,p.y-.4,.18,0xcfd4d6)}
+ }
+
+ // ── 御茶ノ水：ニコライ堂。緑の 大きな ドーム（高さ 約35m＝8.2）と 西の 鐘楼（約38m＝9）
+ const nk=foot(4947)
+ if(nk){const [cx,cz]=mid(nk),y=gy(cx,cz),stone=0xd9d1bf,green=0x5f9a82,dark=0x56483c
+  B(cx+.4,y+2,cz,7,4,5.2,stone);B(cx+.4,y+2,cz,3.6,4,7.6,stone)                           // 十字の 形の 本体
+  B(cx+.4,y+4.15,cz,7.1,.3,5.3,green);B(cx+.4,y+4.15,cz,3.7,.3,7.7,green)
+  for(const s of [-1,1])for(let i=-2;i<=2;i++)B(cx+.4+i*1.25,y+2.4,cz+s*2.62,.45,1.7,.06,dark) // 縦長の 窓
+  add(new T.CylinderGeometry(2.1,2.2,2,8),mat(stone),cx+.4,y+5.2,cz)                       // ドームの 下の 太鼓
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;B(cx+.4+Math.cos(a)*2.12,y+5.2,cz+Math.sin(a)*2.12,.35,1.1,.1,dark,-a+Math.PI/2)}
+  add(new T.SphereGeometry(2.35,20,10,0,Math.PI*2,0,Math.PI/2),mat(green,{roughness:.6}),cx+.4,y+6.15,cz)
+  add(new T.CylinderGeometry(.28,.34,.7,8),mat(green),cx+.4,y+8.7,cz);add(new T.SphereGeometry(.34,10,6),mat(green),cx+.4,y+9.1,cz)
+  B(cx+.4,y+9.7,cz,.08,.9,.08,0xd7b449);B(cx+.4,y+9.8,cz,.4,.07,.08,0xd7b449)              // 金の 十字架
+  add(new T.CylinderGeometry(1.5,1.5,3.4,12,1,false,-Math.PI/2,Math.PI),mat(stone),cx+3.9,y+1.7,cz) // 東の 丸い 後ろ側
+  add(new T.SphereGeometry(1.5,12,6,-Math.PI/2,Math.PI,0,Math.PI/2),mat(green),cx+3.9,y+3.4,cz)
+  const bx=cx-4.1                                                                          // 鐘楼
+  B(bx,y+3.4,cz,2.4,6.8,2.4,stone);B(bx,y+6.9,cz,2.5,.25,2.5,green)
+  add(new T.CylinderGeometry(.95,1.05,1.1,8),mat(stone),bx,y+7.5,cz)
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;B(bx+Math.cos(a)*.98,y+7.5,cz+Math.sin(a)*.98,.25,.7,.08,dark,-a+Math.PI/2)}
+  add(new T.ConeGeometry(1.05,1.2,8),mat(green),bx,y+8.65,cz);B(bx,y+9.55,cz,.07,.6,.07,0xd7b449);B(bx,y+9.62,cz,.3,.06,.07,0xd7b449)
+  for(const s of [-1,1])for(const h of [2,4.6])B(bx,y+h,cz+s*1.22,.5,1.4,.06,dark)
+ }
+
+ // ── 御茶ノ水：湯島聖堂。黒い 回廊で 囲んだ 中に 大成殿（黒い 柱と 壁、灰色の 瓦屋根）。まわりは 木
+ const ys=foot(4870)
+ if(ys){const [cx,cz]=mid(ys),u=[.81,.58],v=[-.58,.81],a=-Math.atan2(u[1],u[0])
+  let Lu=0,Lv=0;for(const [x,z]of ys){Lu=Math.max(Lu,Math.abs((x-cx)*u[0]+(z-cz)*u[1]));Lv=Math.max(Lv,Math.abs((x-cx)*v[0]+(z-cz)*v[1]))}
+  const P=(s,t)=>[cx+u[0]*s+v[0]*t,cz+u[1]*s+v[1]*t],y=gy(cx,cz),black=0x2b2725,tile=0x535a60
+  for(const [s,t,w,d]of [[0,-Lv+.5,2*Lu,1],[0,Lv-.5,2*Lu,1],[-Lu+.5,0,1,2*Lv],[Lu-.5,0,1,2*Lv]]){const [x,z]=P(s,t)
+   B(x,y+.65,z,w,1.3,d,black,a);B(x,y+1.45,z,w+.5,.3,d+.6,tile,a);B(x,y+1.7,z,w+.1,.25,Math.max(.3,d-.5),tile,a)}
+  {const [x,z]=P(0,-Lv+3.2);B(x,y+1.2,z,5.4,2.4,3.6,black,a)                             // 大成殿
+   B(x,y+2.6,z,6.6,.4,4.8,tile,a);B(x,y+3,z,5.6,.5,3.8,tile,a);B(x,y+3.45,z,4.2,.45,2.4,tile,a);B(x,y+3.8,z,3.2,.3,.9,tile,a)
+   for(const s of [-1,1]){const [X,Z]=P(s*1.75,-Lv+3.2);B(X,y+4.1,Z,.35,.45,.35,0x3c3f3e,a)} // 屋根の 上の かざり
+   const [fx,fz]=P(0,-Lv+5.1);B(fx,y+.9,fz,5.2,.12,.08,0x7d2e24,a)}
+  {const [x,z]=P(0,Lv-.5);B(x,y+1.1,z,2.2,2.2,1.4,black,a);B(x,y+2.4,z,3,.4,2.2,tile,a);B(x,y+2.75,z,2.2,.3,1.2,tile,a)} // 杏壇門
+  for(let i=0;i<18;i++){const s=(i%6)/5*2-1,side=i<6?-1:i<12?1:0,[x,z]=side?P(s*Lu,side*(Lv+2.2)):P((i%2?1:-1)*(Lu+2.2),((i-12)/5*2-1)*Lv);tree21(x,z,1.5,y+.05)}
+ }
+
+ // ── 両国：旧駅舎（いまの 両国 江戸NOREN）。北の 広場に 向いた 正面に 大きな アーチの 窓と 時計
+ {const x=420,z=51.55,a=-.089,cream=0xe8e0cd
+  B(x,1.9,z-.3,5.4,3.8,.7,cream,a);B(x,3.75,z-.3,5.8,.2,.9,0x8b8478,a)
+  add(new T.CircleGeometry(1.25,24,0,Math.PI),mat(0x2e4656,{metalness:.3,roughness:.3,side:T.DoubleSide}),x,2.2,z-.69,a+Math.PI)
+  B(x,1.35,z-.68,2.5,1.7,.06,0x2e4656,a)
+  for(const s of [-.42,.42])B(x+s,1.6,z-.71,.06,2.5,.04,0xd9d2c0,a)
+  B(x,.6,z-.72,1.2,1,.05,0x5b4a3c,a)                                                         // 入口
+  add(new T.CircleGeometry(.42,20),mat(0xf7f5ee,{side:T.DoubleSide}),x,3.35,z-.7,a+Math.PI)
+  B(x,3.35,z-.73,.04,.3,.02,0x222222,a);B(x+.1,3.38,z-.73,.22,.04,.02,0x222222,a)
+  B(x-3.5,1.4,z-.1,1.6,2.8,.4,cream,a);B(x+3.5,1.4,z+.2,1.6,2.8,.4,cream,a)
+ }
+ for(const [c,list]of bank){const m=new T.InstancedMesh(box,mat(c),list.length);list.forEach((q,n)=>m.setMatrixAt(n,q));m.castShadow=m.receiveShadow=true;m.computeBoundingSphere?.();root.add(m)}
+}
+landmarks28()
 
 const spans=[]
 for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
@@ -4197,7 +4297,12 @@ toggle.onclick=()=>{flat=!flat;display()}
 if(renderer){
 renderer.setPixelRatio(Math.min(LOWMEM28?1.3:1.6,devicePixelRatio));renderer.shadowMap.enabled=true
 // 第28版は x を -245〜317 で切っていて両国・水道橋が描かれなかったため、5駅ぶんに広げる
-renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),530),new T.Plane(new T.Vector3(-1,0,0),560),new T.Plane(new T.Vector3(0,0,1),125),new T.Plane(new T.Vector3(0,0,-1),125)]
+renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),530),new T.Plane(new T.Vector3(-1,0,0),560),new T.Plane(new T.Vector3(0,0,1),226),new T.Plane(new T.Vector3(0,0,-1),125)]
+// 模型の 北の はしは z=-125。水道橋の 北の 東京ドーム・観覧車（landmarks28 の noclip28）だけは その外まで 見せる
+if(renderer?.isWebGLRenderer){renderer.localClippingEnabled=true
+ const cut28=[new T.Plane(new T.Vector3(0,0,1),125)]
+ const clip28=()=>scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(!m.userData.noclip28&&m.clippingPlanes!==cut28){m.clippingPlanes=cut28;m.needsUpdate=true}})
+ setTimeout(()=>{clip28();setInterval(clip28,2500)})}
 renderer.shadowMap.type=T.PCFSoftShadowMap
 }
 // Single-pass depth-based contact shading and miniature lens for WebGL 2.

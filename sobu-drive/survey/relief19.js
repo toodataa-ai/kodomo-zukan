@@ -33,7 +33,7 @@ function facesRail19(x,z,nx,nz){
 }
 const steel=0x69747a,graphite=0x313c43,slate=0x434d52,tin=0xb4baba,glass=0x435b66,lit=0xfff5c8
 export function fittings(id,walls,roof,emit){
- if(id===7000)return   // 江戸東京博物館は index.html の edohaku28 で 作る
+ if(id===7000||id===9172||id===4947||id===4870)return   // 江戸東京博物館は index.html の edohaku28 で 作る
  let cos,sin,X,Z,offset24=0
  function at(x,z,c,s){X=x;Z=z;cos=c;sin=s}
  function part(u,y,d,w,h,t,col,lamp=0){
