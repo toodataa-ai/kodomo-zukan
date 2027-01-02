@@ -190,7 +190,15 @@ leafy31(diffuseColor.rgb,normal,w31,n31,normalize(vViewPosition)*mat3(viewMatrix
 }
 #endif
 `+C.lights_physical_fragment
+ C.color_fragment+=`
+#ifdef RELIEF31
+bool win31=vColor.r>3.;if(win31)diffuseColor.rgb=diffuse*vec3(vColor.r-4.,vColor.gb);   // 立体の窓ガラス（夜に光る）
+#endif
+`
  C.emissivemap_fragment+=`
+#ifdef RELIEF31
+if(win31&&nt31.x>.5)totalEmissiveRadiance+=mix(vec3(1.,.74,.42),vec3(.92,.95,.86),step(.018,vColor.b))*.5;
+#endif
 #ifdef BOAT31
 if(nt31.x>.5){vec3 c=vColor;totalEmissiveRadiance+=c*(step(.68,c.r)*step(c.b,c.r*.5)*step(c.r*.7,c.g)*1.5+step(.5,c.r)*step(c.g,c.r*.12)*1.1);}   // 客室の窓と ちょうちん
 #endif
@@ -238,7 +246,20 @@ vec3 photo31(vec3 c,vec2 uv,vec3 w,vec3 n){vec3 b=texture2D(map,uv,2.2).rgb,a=te
  vec2 p=vec2(dot(w.xz,normalize(vec2(-n.z,n.x)+1e-5)),w.y);float px=max(fwidth(p.x)+fwidth(p.y),1e-5);
  c*=1.-soft*.1*(1.-smoothstep(.004,.004+px,min(abs(fract(p.y/.72)-.5)*.72,abs(fract(p.x/.94)-.5)*.94)))*clamp(1.3-px*9.,0.,1.);   // 外壁パネルの 細い継ぎ目
  {float q=fract(p.y/.052),f=clamp(1.3-px*26.,0.,1.)*lw;c*=1.+f*((q-.5)*.17-.26*(1.-smoothstep(0.,.12,q)));}   // 低い建物：下見板・波板の段
- return c;}`
+ return c;}
+// 夜：写真に写っている 暗い所（窓ガラス）を 部屋ごとに 光らせる。遠くの粗い写真(1)では 計算した窓の位置で 光らせる
+vec3 glow31(vec2 uv,vec3 w,vec3 n,float id){
+ if(abs(n.y)>.5||w.y<.35)return vec3(0.);float lb=log2(float(textureSize(map,0).x)/2048.);if(lb<-2.)return vec3(0.);
+ vec3 K=vec3(.3,.59,.11);float l=dot(texture2D(map,uv,1.).rgb,K),s=dot(texture2D(map,uv,max(0.,2.5+lb)).rgb,K),a=dot(texture2D(map,uv,5.6+lb).rgb,K);
+ float g=smoothstep(.16,.42,1.-min(l,s*1.15)/max(a,.02))*smoothstep(.015,.05,a);
+ vec2 p0=vec2(dot(w.xz,normalize(vec2(-n.z,n.x)+1e-5)),w.y);
+ vec2 ax=dFdx(p0),ay=dFdy(p0),ux=dFdx(uv),uy=dFdy(uv);float D=ax.x*ay.y-ax.y*ay.x;if(g<.02||abs(D)<1e-12)return vec3(0.);
+ // 窓の輪かく：近くに 急な明暗の さかいめが ある所だけ 光らせる（しみは なだらかなので 光らない）
+ vec2 U=(ux*ay.y-uy*ax.y)/D,V=(uy*ax.x-ux*ay.x)/D;float e=0.;
+ for(int k=0;k<2;k++){vec2 d=(k==0?U:V)*.11;float mn=9.,mx=0.,st=0.,o=0.;for(int i=-3;i<=3;i++){float q=dot(textureLod(map,uv+d*float(i),max(0.,1.+lb)).rgb,K);if(i>-3)st=max(st,abs(q-o));o=q;mn=min(mn,q);mx=max(mx,q);}if(mx-mn>.05)e=max(e,st/(mx-mn));}
+ g*=smoothstep(.4,.5,e);
+ vec2 p=p0/vec2(.84,.74);vec2 c=floor(p);float q=h29(c*1.7+id),o=h29(c+id*.37);
+ return mix(vec3(1.,.74,.42),vec3(.92,.95,.86),step(.72,o))*g*step(.6,q)*(.3+.35*o);}`
 export const SHARP=`#include <map_fragment>
  if(fx31.y>.5&&plain29<.5)diffuseColor.rgb=photo31(diffuseColor.rgb,vMapUv,vW29,vN29);`
 // 葉の影：すき間のある影にして、風といっしょに ゆらす（木漏れ日）

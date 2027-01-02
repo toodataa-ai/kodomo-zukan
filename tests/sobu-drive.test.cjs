@@ -228,3 +228,10 @@ test('光と水（look31）：差しこむ先の文字が three.js に全部あ�
   const a=require('node:zlib').gunzipSync(F.readFileSync(P.join(A,'water31.bin')));assert.equal(a.length,1790*440*4)
   const at=(x,z)=>a[((z+235)*1790+x+660)*4];assert.ok(at(290,77)>0&&at(400,4)>200&&at(0,0)===0)
 })
+
+test('しみの壁の表（walls31）：面の向きが正しい長さで、色・高さが範囲内、けた数が足りる', async () => {
+  const d=JSON.parse(read('sobu-drive/walls31.json'));let n=0,fine=0
+  for(const src of ['city','kinshicho'])for(const id in d[src])for(const [x,z,dist,col,top] of d[src][id]){n++
+    assert.ok(Math.abs(Math.hypot(x,z)-1)<2e-4,src+id+' 向き');assert.ok(Number.isFinite(dist));assert.ok(col>=0&&col<=32767);assert.ok(top!==0&&Math.abs(top)<=9900);if(Math.abs(x*100-Math.round(x*100))>1e-6)fine++}
+  assert.ok(n>5000);assert.ok(fine/n>.5,'向きを丸めすぎると 遠い壁に一致しなくなる')
+})

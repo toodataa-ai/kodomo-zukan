@@ -3,8 +3,12 @@
 // 進む方向の区間を先に読み、遠ざかった区間は 形とメモリを解放する。駅を足すときは line.json に区間を足して作り直すだけでよい。
 // 世界座標：x=東, z=南, y=上。1=約4.26m。進む向き(dx,dz)の左は (dz,-dx)
 // 壁の窓を計算するシェーダー：w=世界の点, n=面の向き, span=(土台,てっぺん), k=建物ごとの番号(0-255), c0=壁の色, lit=夜の窓明かり
-import * as L31 from './look31.js?v=1'
+import * as L31 from './look31.js?v=2'
 export const WALL29=`
+vec3 pack31(float v){v=floor(v+.5);return pow(vec3(floor(v/1024.),mod(floor(v/32.),32.),mod(v,32.))/31.,vec3(2.2));}
+// 直す高さ（マイナス=立体の窓が付く壁：窓は描かない）まで 1、その上は 0
+float mend31(float top,float y){return top==0.?0.:1.-smoothstep(abs(top)-.06,abs(top),y);}
+vec3 bare31(vec3 c,vec3 w,vec3 n){vec2 p=vec2(dot(w.xz,normalize(vec2(-n.z,n.x)+1e-5)),w.y);float px=max(fwidth(p.x)+fwidth(p.y),1e-5);return c*(.9+.1*smoothstep(0.,2.2,p.y))*(1.-.16*(1.-smoothstep(.005,.005+px,min(abs(fract(p.y/.72)-.5)*.72,abs(fract(p.x/.94)-.5)*.94)))*clamp(1.3-px*9.,0.,1.));}
 #ifndef FX31
 #define FX31
 uniform vec4 fx31;
