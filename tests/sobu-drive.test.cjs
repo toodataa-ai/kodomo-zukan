@@ -246,3 +246,11 @@ test('大きい交差点（junction33）：ほかの道の車道の中だけを 
   assert.deepEqual([...set].map(v=>R.indexOf(v)),[0,5]);assert.deepEqual(ends,[[8,0,0]])
   assert.deepEqual(spans(0,10,s=>s<4||s>4.9,1).length,2);assert.equal(spans(0,1,()=>false).length,0)
 })
+
+test('さんぽ：運転できる駅は すべて 歩ける範囲に入り、駅へ直接とべる', async () => {
+  const html=read('sobu-drive/index.html'),{STOPS}=await import(url('drive.js')),stops=JSON.parse(html.match(/const stops27=(\[\[.*?\]\])\n/)[1].replace(/'/g,'"'))
+  const east=Math.max(512,...stops.map(p=>p[1]+86))
+  assert.ok(html.includes('const EAST20=Math.max(512,...stops27.map(p=>p[1]+86))'));assert.equal(html.includes('Math.min(512,n)'),false)
+  for(const s of STOPS){const q=stops.find(p=>p[0]===s.name);assert.ok(q,s.name);assert.ok(q[1]>-493&&q[1]<east,s.name)}
+  assert.ok(html.includes("g.label='駅へ 行く'"))
+})
