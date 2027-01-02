@@ -543,7 +543,7 @@ ground.userData.masks=[];ground.userData.ground=true;ground.setMatrixAt(0,new T.
 }
 // 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
 if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
-else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<15.5&&z<17.5&&z>-70?255:x>4&&x<20&&z>=17.5&&z<32&&Math.abs(x-12)<3.8+Math.max(0,z-20)*.28?Math.round(255*Math.max(0,Math.min(1,(32-z)/8))):0}   // 河口では 川の 色から 海の 色へ  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
+else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]>0||x>4&&x<15.5&&z<17.5&&z>-70?255:x>4&&x<20&&z>=17.5&&z<32&&Math.abs(x-12)<3.8+Math.max(0,z-20)*.28?Math.round(255*Math.max(0,Math.min(1,(32-z)/8))):0}   // 河口では 川の 色から 海の 色へ  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
 const dt=new T.DataTexture(dd,GNX,GNZ,T.RGFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
 const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
 sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt};if(FX31)Object.assign(sh.uniforms,SKYU)
@@ -552,16 +552,28 @@ if(FX31)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#includ
 sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+1.),f.x),f.y);}\n'+sh.fragmentShader
 .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
+#ifdef RIV31
+dp=.3;
+#endif
+
 ${FX31?`vec3 c=mix(vec3(.40,.74,.68),vec3(.08,.40,.47),smoothstep(0.,.09,dp));c=mix(c,vec3(.02,.15,.27),smoothstep(.09,.6,dp));
 // 浅瀬：水の底に ゆらめく 光の あみ目
 {vec2 q=vSW.xz*2.6;float ca=pow(1.-abs(sn(q+vec2(uT*.35,uT*.2))-sn(q*1.37-vec2(uT*.28,-uT*.31))),7.);c+=vec3(.55,.75,.62)*ca*.22*(1.-smoothstep(.02,.12,dp));}`:`vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));`}
 // 川：海より緑がかった濃い色。流れにそった筋
-float rv=texture2D(uD,uv).g;vec3 rc=${FX31?'mix(vec3(.3,.31,.22),vec3(.09,.17,.15),smoothstep(0.,.08,dp))*(.85+.3*sn(vSW.xz*.9+uT*.01))':'mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp))'};rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
+float rv=texture2D(uD,uv).g;
+#ifdef RIV31
+rv=1.;
+#endif
+vec3 rc=${FX31?'mix(vec3(.3,.31,.22),vec3(.09,.17,.15),smoothstep(0.,.08,dp))*(.85+.3*sn(vSW.xz*.9+uT*.01))':'mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp))'};rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
 float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
 float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
 c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85*(1.-rv*.7));diffuseColor.rgb=c;}`)
 .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 ${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float rv=texture2D(uD,uv).g,dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
+#ifdef RIV31
+rv=1.;dp=.3;
+#endif
+
  // 2027-01-02 利用者：海の 水の 質感が 足りない → 岸へ 向かう うねり5本（波長 4〜0.4）＋総武線の 小波。画素より 細かい 波は 消す。川は おだやかに
  vec2 P=vSW.xz,g=vec2(0.);float t=uT,px=length(vViewPosition)*.0011/max(.15,abs(v.y)),cr=0.,cw=0.,calm=1.-rv*.75;
  #define WV(dx,dz,L,A,S) {vec2 d=normalize(vec2(dx,dz));float k=6.283/L,ph=dot(d,P)*k-t*S*k,fd=clamp(L/(px*7.)-1.,0.,1.)*calm*(.35+1.1*sn(P*(.6/L)+vec2(dx,dz)*9.+t*.02));g+=d*k*A*cos(ph)*fd;cr+=sin(ph)*fd*A;cw+=fd*A;}
@@ -576,7 +588,14 @@ ${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);vec2 uv=(vSW.xz-vec2($
 #include <opaque_fragment>
 gl_FragColor.a=wc31>.3?1.:.5;   // 仕上げで 水面を 見分ける しるし（白波の 所は 映さない）`:`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
 #include <opaque_fragment>`)}
-const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
+const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)
+// 2027-01-02 利用者：上流の 川の 水の テクスチャーを さぼっている → 海より 高い 所の 川（谷の川・深緑峡）は 地面を 水色に 塗っていた だけ。
+// 川の 形に 合わせた 水面の 板を 作り、海と 同じ 水（小波・空と まわりの 映り込み・日の 照り返し）に する
+if(FX31){const P=[],I=[],id=new Map(),vi=q=>{if(id.has(q))return id.get(q);let n=P.length/3;P.push(GX0+(q%GNX)*GS,GH[q]+.07,GZ0+Math.floor(q/GNX)*GS);id.set(q,n);return n}
+ for(let j=0;j<GNZ-1;j++)for(let i=0;i<GNX-1;i++){let a=j*GNX+i,b=a+1,c=a+GNX,d=c+1;if(!(GW[a]&&GW[b]&&GW[c]&&GW[d]))continue;I.push(vi(a),vi(c),vi(b),vi(b),vi(c),vi(d))}
+ if(I.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(P.map((v,k)=>k%3===1?1:0),3));g.setIndex(I)
+  const rvm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05});rvm.defines={RIV31:''};rvm.onBeforeCompile=sm.onBeforeCompile;rvm.customProgramCacheKey=()=>'riv31'
+  const rw=new T.Mesh(g,rvm);rw.receiveShadow=true;rw.userData.masks=[];scene.add(rw);window.__riverQuads=I.length/6}}}
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
 const cone=new T.CylinderGeometry(0,.5,1,9),blob=new T.IcosahedronGeometry(.5,1)
 const forestSets=new Map()
