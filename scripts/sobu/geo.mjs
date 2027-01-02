@@ -5,7 +5,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 export const HERE=path.dirname(fileURLToPath(import.meta.url)),APP=path.join(HERE,'../../sobu-drive')
-export const LINE=JSON.parse(fs.readFileSync(path.join(HERE,'line.json')))
+export const LINE=JSON.parse(fs.readFileSync(process.env.SOBU_LINE||path.join(HERE,'line.json')))
 const [LON,LAT]=LINE.origin,[MX,MZ]=LINE.metresPerDegree
 export const U=LINE.unitsPerMetre
 export const toWorld=([lon,lat])=>[(lon-LON)*MX*U,(LAT-lat)*MZ*U]

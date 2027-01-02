@@ -1,6 +1,6 @@
 // 新しい町の 地面と 線路ぎわの写真つき建物（第30版）。データは town29/（scripts/sobu/town.py が作る）
 // 近づいたら読みこみ、離れたら解放する。写真の無い面・読みこみ前の建物は 窓を計算で描く（streets29.js の WALL29）
-import {WALL29} from './streets29.js?v=7'
+import {WALL29} from './streets29.js?v=8'
 import {aged,photo,PHOTO,AGEOF} from './look31.js?v=2'
 const HIDE34={n:1181,id:[774,775]}
 export const TOWNS=[{id:'kinshicho',x:[512.5,960]}],V='?v=1'
