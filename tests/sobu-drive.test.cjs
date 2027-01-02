@@ -264,3 +264,14 @@ test('大横川親水公園（park34）：面と置く物がそろい、車道�
   for(const r of d.roads)if(r[2]>0&&r[2]<7)for(let i=0;i<r[8].length;i+=3)for(const t of trees)assert.ok(Math.hypot(r[8][i]-t[0],r[8][i+2]-t[2])>r[3]*.9)
   assert.equal(d.parks.some(q=>q[1].length>300&&Math.min(...q[1].filter((_,i)=>i%2===0))>725&&Math.min(...q[1].filter((_,i)=>i%2===0))<735),false)
 })
+
+test('左上の名前は総武線。なくした「山手線を一周」の部品が残っていない', () => {
+  const h=read('sobu-drive/index.html');assert.match(h,/<strong>総武線<\/strong><small>水道橋〜錦糸町<\/small>/)
+  assert.doesNotMatch(h,/openloop|showLoop|body\.ring|id="ring"|ring\.hidden|山手線を一周 ↗/)
+  assert.match(h,/<option value="1">② 山手線・上野方面/)
+})
+
+test('さんぽの「メニューを かくす」：もどすボタンだけは 必ず残る', () => {
+  const h=read('sobu-drive/index.html');assert.match(h,/body\.zen36>:not\(canvas\):not\(#zen36\)\{display:none!important\}/)
+  assert.match(h,/<button id="zen36"/);assert.match(h,/walking20\(\)&&!flat/)
+})
