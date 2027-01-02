@@ -1,6 +1,7 @@
 import * as T from './three.js'
 import {soft} from './soft.js'
 import {makeFac} from './fac.js'
+import * as L31 from './look.js?v=1'
 const el=id=>document.getElementById(id), stage=el('stage'), renderer=!/[?&]soft\b/.test(location.search)&&document.createElement('canvas').getContext('webgl2')?new T.WebGLRenderer({antialias:true}):soft(T), canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.12,2600)
 // タブレット・スマホは かげの更新を 2コマに1回にする。とても重い時だけ こまかさを 少し（1.5まで）下げる
 const MOB=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)
@@ -10,6 +11,30 @@ renderer.shadowMap.enabled=true;if(MOB)renderer.shadowMap.autoUpdate=false;rende
 const sky=new T.HemisphereLight(0xfffaff,0xc5b598,1.65),sun=new T.DirectionalLight(0xffecd0,2.15)
 sun.position.set(-33,46,24);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.022;sun.shadow.bias=-.00014
+// 2027-01-02 利用者：総武線の 質感・海の 感じを 全体に → 総武線の 光・水・空気・質感（look.js）を 模型の 縮尺で 入れる
+const FX31=renderer.isWebGLRenderer?L31.install(T):null
+// 空の 色と 雲（総武線の sky31 と 同じ 式）。水面に 映す（空そのものは 前からの 空を 使う）
+// 水面の 小波（総武線の wave31 から 川の表を 使う 部分を のぞいたもの）。fl=流れの 向き
+const WAVEF=`vec2 s31=vec2(0.);vec3 refl31=vec3(0.);
+vec3 nd31(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.);float a=hs31(i),b=hs31(i+vec2(1.,0.)),c=hs31(i+vec2(0.,1.)),d=hs31(i+vec2(1.,1.));
+ return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
+vec2 wave31(vec2 p,float t,vec2 fm,float px){
+ vec2 fl=fm*2.-1.004;float gust=smoothstep(.2,.85,nd31(p*.13-fl*t*.02).x)*1.1+.35;
+ float q=fract(t*.12),r=fract(q+.5),k=abs(1.-2.*q);vec2 ad=fl*1.1,s;
+ s=mix(nd31((p-ad*q)*2.3).yz,nd31((p-ad*r)*2.3+17.).yz,k)*.05*clamp(1.6-px*2.6,0.,1.);
+ mat2 A=mat2(.8,.6,-.6,.8),B=mat2(.28,.96,-.96,.28);
+ s+=nd31(A*p*5.3+vec2(t*.33,t*.12)).yz*A*.062*gust*clamp(1.5-px*6.,0.,1.);
+ s+=nd31(B*p*11.9-vec2(t*.5,-t*.27)).yz*B*.058*gust*clamp(1.4-px*13.,0.,1.);
+ s+=nd31(p*25.+vec2(-t*.7,t*.9)).yz*.04*gust*clamp(1.3-px*27.,0.,1.);
+ return s;}
+`
+const SKYU={hz31:{value:new T.Color(0xd5e6e3)},zn31:{value:new T.Color(0x5f9ccc)},sd31:{value:new T.Vector3(-33,46,24).normalize()},nt31s:{value:0}}
+const SKYF=`uniform vec3 hz31,zn31,sd31;uniform float nt31s;
+vec3 skyc31(vec3 d,float t){float y=max(d.y,0.);vec3 c=mix(hz31,zn31,1.-exp(-y*2.1));float sd=max(dot(d,sd31),0.);c+=vec3(1.,.93,.8)*(1.-nt31s)*(.16*pow(sd,9.)+.5*pow(sd,220.));
+ if(y>.015){vec2 p=d.xz/(y+.16)*.9+vec2(t*.0042,t*.0016);float n=vn31(p)*.5+vn31(p*2.1+3.7)*.27+vn31(p*4.6-t*.004)*.14+vn31(p*9.7+1.3)*.09;float m=smoothstep(.5,.78,n)*smoothstep(.015,.14,y);
+  vec3 cl=mix(vec3(.93,.95,.97),vec3(.66,.72,.79),smoothstep(.6,.95,n));cl=mix(cl,hz31*1.5+.008,nt31s);c=mix(c,cl,m*.72);}
+ return c;}
+`
 scene.add(sky,sun);scene.background=new T.Color(0xb5dae6);scene.fog=new T.FogExp2(0xd5e6e3,.016)
 const pi=Math.PI,V=T.Vector3,box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(.5,1),disk=new T.CylinderGeometry(.5,.5,1,12),obj=new T.Object3D(),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.84}),lit=new T.MeshBasicMaterial(),stripe=new T.MeshStandardMaterial({color:0x88c730}),glass=0x254352
 // ジオラマ風：箱の角に細い線を入れて、模型の部品のような仕上がりに（球や円すいには入れない）
@@ -486,7 +511,7 @@ Cl.set([c.r,c.g,c.b],q*3)}
 {let n=0;for(let j=0;j<GNZ-1;j++)for(let i=0;i<GNX-1;i++){let a=j*GNX+i,b=a+1,d=a+GNX,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}}
 geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('color',new T.BufferAttribute(Cl,3));geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals()
 // ジオラマ風：草のパウダー（細かい粒・黄緑や茶の粒・濃い草のかたまり）をまく
-const gMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97})
+const gMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97});if(FX31)L31.aged(gMat)
 gMat.onBeforeCompile=sh=>{sh.uniforms.uEdge=EDGE
 sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;')
 Object.assign(sh.uniforms,{uLU:LUU,uLUB:LUB})
@@ -519,19 +544,25 @@ if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
 else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<15.5&&z<17.5&&z>-70?255:0}  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
 const dt=new T.DataTexture(dd,GNX,GNZ,T.RGFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
 const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
-sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt}
+sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt};if(FX31)Object.assign(sh.uniforms,SKYU)
 sh.vertexShader='varying vec3 vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xyz;')
+if(FX31)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SKYF+WAVEF)
 sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+1.),f.x),f.y);}\n'+sh.fragmentShader
 .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
 vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));
 // 川：海より緑がかった濃い色。流れにそった筋
-float rv=texture2D(uD,uv).g;vec3 rc=mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp));rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
+float rv=texture2D(uD,uv).g;vec3 rc=${FX31?'mix(vec3(.3,.31,.22),vec3(.09,.17,.15),smoothstep(0.,.08,dp))*(.85+.3*sn(vSW.xz*.9+uT*.01))':'mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp))'};rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
 float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
 float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
 c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85*(1.-rv*.7));diffuseColor.rgb=c;}`)
 .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`).replace('#include <opaque_fragment>',`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
+${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);float px=length(vViewPosition)*SC31*.0019/max(.12,abs(v.y))*.32,rv=texture2D(uD,(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)})).g;
+ // 総武線と 同じ 小波4段（川は 流れの 向きに）。海は その上に 大きな うねり
+ vec2 p=vSW.xz*SC31*.32;s31=wave31(p,uT,mix(vec2(.62,.55),vec2(.5,.36),rv),px);s31+=(1.-rv)*vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9))*.035*clamp(1.5-px*.6,0.,1.);
+ vec3 n=normalize(vec3(-s31.x,1.,-s31.y));normal=normalize((viewMatrix*vec4(n,0.)).xyz);roughnessFactor=mix(.14,.32,clamp(px*9.,0.,1.));
+ vec3 h=normalize(vec3(-s31.x*.75,1.,-s31.y*.75));float f=.035+.9*pow(1.-max(dot(v,h),0.),4.2);vec3 r=reflect(-v,h);r.y=abs(r.y);refl31=skyc31(r,uT)*f*mix(.85,.6,rv);}`:`{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`}`).replace('#include <opaque_fragment>',FX31?`outgoingLight=outgoingLight*.66+refl31;
+#include <opaque_fragment>`:`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
 #include <opaque_fragment>`)}
 const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
@@ -3099,7 +3130,7 @@ let u0=a/SC,u1=a1/SC,v0=b/SC,v1=(b+1)/SC;V3(u0,v0,1);V3(u0,v1,1);V3(u1,v0,1);V3(
 let P=[];for(let e=0;e<4;e++){let p=c[e],n=c[(e+1)%4];if(p[2]>=0)P.push([p[0],p[1],p[3]]);if((p[2]>=0)!==(n[2]>=0)){let t=p[2]/(p[2]-n[2]);P.push([p[0]+(n[0]-p[0])*t,p[1]+(n[1]-p[1])*t,0])}}
 for(let e=1;e+1<P.length;e++){for(let w of [P[0],P[e+1],P[e]])V3(w[0]/SC,w[1]/SC,Math.max(0,w[2]));tris++}a++}}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('ed',new T.Float32BufferAttribute(ed,1));const nm=new Float32Array(pos.length);for(let i=1;i<nm.length;i+=3)nm[i]=1;g.setAttribute('normal',new T.BufferAttribute(nm,3))
-const rm=new T.MeshStandardMaterial({color:ROAD_C,roughness:.92,metalness:0})
+const rm=new T.MeshStandardMaterial({color:ROAD_C,roughness:.92,metalness:0});if(FX31)L31.aged(rm)
 rm.onBeforeCompile=sh=>{sh.vertexShader='attribute float ed;varying float vEd;varying vec3 vRW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvEd=ed;vRW=(modelMatrix*vec4(transformed,1.)).xyz;')
 sh.fragmentShader='varying float vEd;varying vec3 vRW;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {float ln=smoothstep(.08,.1,vEd)*(1.-smoothstep(.14,.16,vEd));float curb=1.-smoothstep(0.,.05,vEd);float gr=rh(floor(vRW.xz*9.));
@@ -3258,16 +3289,23 @@ STRIPS.clear()}
 terrain.push(...FOREST)
 for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 // ジオラマ風：模型を写真にとったように、ピント（見ている所）から前後に離れるほど奥行きでぼかす。色は控えめに整え、明るい所はやわらかく
+// 質感：建物・道・屋根・地面に 総武線と 同じ レシピ（コンクリートの ざらつき・雨だれ・舗装の 補修跡と ひび・白線の かすれ・塗装の むら）。木は 風で ゆれる
+if(FX31){L31.edged(mat);L31.aged(matPlain);for(const k in PAT)L31.roof(PAT[k]);L31.sway(fMat)}
 const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:MOB?0:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
-const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()}},depthTest:false,depthWrite:false,
+const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()},uAO:{value:0}},depthTest:false,depthWrite:false,
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR;uniform vec2 uPx;varying vec2 vU;
+fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR,uAO;uniform vec2 uPx;varying vec2 vU;
 float lin(float d){float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
 float FZ;
 float coc(vec2 uv){float z=lin(texture2D(tD,uv).r);return clamp(abs(1.-FZ/z)*.85-.14,0.,1.);}
 void main(){FZ=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?(i==1?-.05:.05):0.,i>2?(i==3?-.05:.05):0.);FZ+=min(lin(texture2D(tD,vec2(.5,.52)+o).r),uFocus*1.6);}FZ/=5.;float c0=coc(vU),R=uR*c0;vec3 acc=texture2D(tC,vU).rgb;float ws=1.;
 for(int i=0;i<14;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/14.)*R;vec2 uv=vU+vec2(cos(a),sin(a))*r*uPx;float cs=coc(uv)*uR;float w=clamp(cs-r*.7+.6,0.,1.);acc+=texture2D(tC,uv).rgb*w;ws+=w;}
-vec3 c=acc/ws;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=clamp(c/(1.+c*.12)*1.1,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
+vec3 c=acc/ws;
+// 接地部分・すき間の 自然な 暗さ（総武線の 仕上げと 同じ：実際の 大きさで 約2mの 範囲で まわりより へこんでいる 所）。模型の 目盛りに 直して 使う
+if(uAO>0.){float d0=lin(texture2D(tD,vU).r),R=clamp(uAO/d0,2.,40.),ph=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.283,o=0.;
+ for(int i=0;i<8;i++){float a=ph+float(i)*2.4,rr=R*sqrt((float(i)+.6)/8.);vec2 q=vec2(cos(a),sin(a))*rr*uPx;float b=2.*d0-lin(texture2D(tD,vU+q).r)-lin(texture2D(tD,vU-q).r);o+=smoothstep(.003,.03,b)*(1.-smoothstep(.1,.3,b));}
+ c*=1.-.42*o/8.*(1.-smoothstep(13.,30.,d0));}
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=clamp(c/(1.+c*.12)*1.1,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
 vec2 d=vU-.5;c*=1.-.22*pow(clamp(length(d*vec2(1.,1.2))*1.25,0.,1.),2.6);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -3402,7 +3440,7 @@ function render(value,dir,zoom,col,night){
 if(desired!==active){changeLine(desired);value=x}
 let n=window.__NCARS||CARS,half=n*SP/2
 let s=value/10,mid=wrap(s-5.1),lead=wrap(mid+dir*(half-.1)),now=performance.now()
-WFT.value=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
+WFT.value=now/1000%1000;if(FX31)FX31.x=now/1000%1000;for(let m of WMIST){let u=m.userData,ph=now/1000*.7+u.p;m.position.y=u.y+Math.sin(ph)*.25;let k=u.s*(1+.15*Math.sin(ph*1.3));m.scale.set(k,k,1);m.material.opacity=.22+.14*Math.sin(ph*.9)}
 // 信号：電車のうしろの端を過ぎた信号は赤、その一つ手前の区間は黄、それより先は緑（区間の長さ 40）
 for(let g of SIG){if(g.s===null)continue;let d=signed(wrap(mid-dir*half)-g.s)*dir,st=d>=-.5&&d<40?0:d>=40&&d<80?1:2;if(g.st!==st){g.st=st;g.lamps.forEach((m,t)=>m.material=t===st?SIGM.on[t]:SIGM.off)}}
 let delta=signed(mid-C),warn=traffic(now,mid)||Math.abs(delta)<half+3||Math.abs(delta)<half+17&&delta*dir<0
@@ -3425,7 +3463,7 @@ let BG=car.userData.bog;if(BG)[[b1,u-1.67*CAR_L],[b2,u+1.67*CAR_L]].forEach(([q,
 {const ord=[...Array(n-1).keys(),11];JOINT.forEach((J,k)=>{if(k>=ord.length-1){J[0].visible=J[1].visible=false;return}let A=cars[ord[k]],Bc=cars[ord[k+1]];A.updateMatrixWorld();Bc.updateMatrixWorld()
 A.localToWorld(jA.set(-2.47,.38,0));Bc.localToWorld(jB.set(2.47,.38,0));joint(J[0],jA,jB,.1,.07)
 A.localToWorld(jC.set(-2.43,.95,0));Bc.localToWorld(jD.set(2.43,.95,0));joint(J[1],jC,jD,.5,.5)})}
-if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
+if(lastNight!==night){lastNight=night;sky.intensity=night?.65:1.65;sun.intensity=night?.28:2.15;scene.background.set(night?0x182941:0xb5dae6);scene.fog.color.set(night?0x253648:0xd5e6e3);SKYU.hz31.value.set(night?0x253648:0xd5e6e3);SKYU.zn31.value.set(night?0x0c1628:0x5f9ccc);SKYU.nt31s.value=night?1:0;lit.color.set(night?0xffeb95:0xffffd8);for(let m of NIGHTM)m.emissiveIntensity=night?m.userData.n:m.userData.d;if(night&&!GLOWM&&!SOFT)buildGlow();}
 if(GLOWM)for(let [M,mk] of GLOWM)M.visible=night&&(mk===1?!(active&4):mk===2?!(active&8):!mk||!!(mk&active))
 let target=track(mid+dir*(zoom?half-5:mode===0&&FOLZ<1?5.8+(1-FOLZ)/.82*Math.max(0,half-6.5):5.8)).add(new V(0,.94*CAR_H,0)),a=bearing(mid)-(dir>0?1.01:1.01-pi)+angle,dist=zoom?21*Math.max(1,1.05/camera.aspect):10+half*1.3,t=tilt
 // 中央ビル駅の近くでは、屋根の開いた南側から低く見る（ビルは消さない）
@@ -3471,7 +3509,7 @@ if(MOB)renderer.shadowMap.needsUpdate=(shadowF++&1)===0
  if(perfN>=90){const avg=perfT/perfN;perfN=perfT=0;const nd=avg>40&&dpr>DPRMIN?Math.max(DPRMIN,dpr-.1):avg<15&&dpr<DPRMAX?Math.min(DPRMAX,dpr+.1):dpr;if(nd!==dpr){dpr=nd;renderer.setPixelRatio(dpr);resize()}}}
 updateTrip(mid,dir)
 if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
-const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio()
+const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio();u.uAO.value=FX31&&L31.FX.finish?.5/4.26*POST.sz.y/2/Math.tan(camera.fov*pi/360):0
 renderer.setRenderTarget(POST.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(POST.ps,POST.oc)}
 else renderer.render(scene,camera)
 }
