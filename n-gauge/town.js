@@ -15,7 +15,7 @@ Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:
 const FX31=renderer.isWebGLRenderer?L31.install(T):null
 // 空の 色と 雲（総武線の sky31 と 同じ 式）。水面に 映す（空そのものは 前からの 空を 使う）
 // 水面の 小波（総武線の wave31 から 川の表を 使う 部分を のぞいたもの）。fl=流れの 向き
-const WAVEF=`vec2 s31=vec2(0.);vec3 refl31=vec3(0.);
+const WAVEF=`vec2 s31=vec2(0.);vec3 refl31=vec3(0.);float wc31=0.;
 vec3 nd31(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.);float a=hs31(i),b=hs31(i+vec2(1.,0.)),c=hs31(i+vec2(0.,1.)),d=hs31(i+vec2(1.,1.));
  return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
 vec2 wave31(vec2 p,float t,vec2 fm,float px){
@@ -550,18 +550,27 @@ if(FX31)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#includ
 sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+1.),f.x),f.y);}\n'+sh.fragmentShader
 .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
-vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));
+${FX31?`vec3 c=mix(vec3(.40,.74,.68),vec3(.08,.40,.47),smoothstep(0.,.09,dp));c=mix(c,vec3(.02,.15,.27),smoothstep(.09,.6,dp));
+// 浅瀬：水の底に ゆらめく 光の あみ目
+{vec2 q=vSW.xz*2.6;float ca=pow(1.-abs(sn(q+vec2(uT*.35,uT*.2))-sn(q*1.37-vec2(uT*.28,-uT*.31))),7.);c+=vec3(.55,.75,.62)*ca*.22*(1.-smoothstep(.02,.12,dp));}`:`vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));`}
 // 川：海より緑がかった濃い色。流れにそった筋
 float rv=texture2D(uD,uv).g;vec3 rc=${FX31?'mix(vec3(.3,.31,.22),vec3(.09,.17,.15),smoothstep(0.,.08,dp))*(.85+.3*sn(vSW.xz*.9+uT*.01))':'mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp))'};rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
 float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
 float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
 c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85*(1.-rv*.7));diffuseColor.rgb=c;}`)
 .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);float px=length(vViewPosition)*SC31*.0019/max(.12,abs(v.y))*.32,rv=texture2D(uD,(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)})).g;
- // 総武線と 同じ 小波4段（川は 流れの 向きに）。海は その上に 大きな うねり
- vec2 p=vSW.xz*SC31*.32;s31=wave31(p,uT,mix(vec2(.62,.55),vec2(.5,.36),rv),px);s31+=(1.-rv)*vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9))*.035*clamp(1.5-px*.6,0.,1.);
- vec3 n=normalize(vec3(-s31.x,1.,-s31.y));normal=normalize((viewMatrix*vec4(n,0.)).xyz);roughnessFactor=mix(.14,.32,clamp(px*9.,0.,1.));
- vec3 h=normalize(vec3(-s31.x*.75,1.,-s31.y*.75));float f=.035+.9*pow(1.-max(dot(v,h),0.),4.2);vec3 r=reflect(-v,h);r.y=abs(r.y);refl31=skyc31(r,uT)*f*mix(.85,.6,rv);}`:`{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`}`).replace('#include <opaque_fragment>',FX31?`outgoingLight=outgoingLight*.66+refl31;
+${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float rv=texture2D(uD,uv).g,dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
+ // 2027-01-02 利用者：海の 水の 質感が 足りない → 岸へ 向かう うねり5本（波長 4〜0.4）＋総武線の 小波。画素より 細かい 波は 消す。川は おだやかに
+ vec2 P=vSW.xz,g=vec2(0.);float t=uT,px=length(vViewPosition)*.0011/max(.15,abs(v.y)),cr=0.,cw=0.,calm=1.-rv*.75;
+ #define WV(dx,dz,L,A,S) {vec2 d=normalize(vec2(dx,dz));float k=6.283/L,ph=dot(d,P)*k-t*S*k,fd=clamp(L/(px*7.)-1.,0.,1.)*calm*(.35+1.1*sn(P*(.6/L)+vec2(dx,dz)*9.+t*.02));g+=d*k*A*cos(ph)*fd;cr+=sin(ph)*fd*A;cw+=fd*A;}
+ WV(.12,-1.,4.1,.05,.55) WV(-.35,-.94,2.3,.026,.42) WV(.55,-.84,1.3,.013,.33) WV(-.6,-.8,.72,.0065,.25) WV(.2,-.98,.41,.0034,.19)
+ vec2 p=P*SC31*.32;g+=wave31(p,t,mix(vec2(.56,.3),vec2(.5,.36),rv),px*SC31*.32/1.1)*.7;s31=g;
+ vec3 n=normalize(vec3(-g.x,1.,-g.y));normal=normalize((viewMatrix*vec4(n,0.)).xyz);roughnessFactor=mix(.05,.24,clamp(px*6.,0.,1.));
+ float f=.02+.98*pow(1.-max(dot(v,n),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);refl31=skyc31(r,t)*f*mix(1.,.7,rv);
+ // 日の 照り返し：太陽の 向きに はね返る 所だけ まぶしく、波の 面ごとに きらきら
+ float sd=max(dot(r,sd31),0.),sp=step(.965,hs31(floor(P*26.)+floor(t*7.)));refl31+=vec3(1.,.95,.84)*(1.-nt31s)*(pow(sd,700.)*9.+pow(sd,70.)*.3+sp*pow(sd,14.)*2.2)*(1.-rv*.5);
+ // 白波：うねりの 山の うち 風の 強い 所だけ、沖に 白い くだけ波
+ wc31=smoothstep(.74,1.,cr/max(cw,1e-4))*smoothstep(.6,.82,sn(P*.32+vec2(t*.05,-t*.03)))*smoothstep(.45,.75,sn(P*1.9-vec2(t*.2,t*.1)))*(1.-rv)*smoothstep(.06,.2,dp)*(1.-smoothstep(.012,.04,px))*.8;}`:`{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`}`).replace('#include <opaque_fragment>',FX31?`outgoingLight=mix(outgoingLight*.5+refl31,vec3(.93,.96,.96)*(1.-nt31s*.7),wc31);
 #include <opaque_fragment>`:`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
 #include <opaque_fragment>`)}
 const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
@@ -640,7 +649,8 @@ hidden=[...next];for(let o of touched)touch(o)}}
 
 // Shoreline and river
 for(let [x,w] of [[-28,72],[42,52]])B(x,-.55,18.6,w,.95,.32,0xb8b4a2)
-for(let i=0;i<390;i++)B(rand()*90-45,SEA+.012,rand()*72-30,.15+rand()*1.2,.012,.03+rand()*.08,pick([0x7fbdc0,0x66b0b4,0x3c8295]))
+// 2027-01-02：水面に 波を 描くように したので、海に 置いていた さざ波の 筆あと（390本）は 水面の 波が ない ときだけ
+for(let i=0;i<390;i++){let x=rand()*90-45,z=rand()*72-30,w=.15+rand()*1.2,d=.03+rand()*.08,c=pick([0x7fbdc0,0x66b0b4,0x3c8295]);if(!FX31)B(x,SEA+.012,z,w,.012,d,c)}   // 乱数の 順番は 変えない（ほかの 置き場所が ずれないように）
 for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,z,.04+rand()*.22,.035,.1,pick([0xaaba72,0x7e9652,0x879c67]),rand()*3)}
 // Decks follow the grade. Leave the road opening free of piers.
 const PIERS=[]
