@@ -3,7 +3,7 @@
 // 置いてよい所＝塗ってある舗装の外、または 描いてある歩道の上。位置は推定
 import fs from 'node:fs'
 import path from 'node:path'
-import {APP,loadCity,raster,inCore,inGround,inPoly} from './geo.mjs'
+import {APP,loadCity,raster,inGround,inPoly} from './geo.mjs'
 import {carriage,plain,spans} from '../../sobu-drive/junction33.js'
 const write=process.argv.includes('--write'),D=path.join(APP,'geo29'),{tris,buildings}=await loadCity(),R=raster(tris)
 const cells=new Map();for(const b of buildings)for(let a=Math.floor(b.box[0]/4);a<=Math.floor(b.box[2]/4);a++)for(let c=Math.floor(b.box[1]/4);c<=Math.floor(b.box[3]/4);c++){const k=a+','+c;(cells.get(k)||cells.set(k,[]).get(k)).push(b.poly)}
@@ -27,7 +27,7 @@ for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.json')&&f!=='index.json'
  const walk=(x,z)=>pave.has(Math.round(x*10)+','+Math.round(z*10)),mid=(x,z)=>inside(x,z,null)&&!car(x,z,null),out={},moved=[]
  let tree=false;const ok=(x,z,m=0)=>{for(const [a,b] of m?[[0,0],[m,0],[-m,0],[0,m],[0,-m]]:[[0,0]]){const X=x+a,Z=z+b;if(car(X,Z,null)||house(X,Z)||R.water(X,Z))return false;if(R.road(X,Z)&&!walk(X,Z)&&!(tree&&mid(X,Z)))return false}return true}
  for(const k of ['signal','lamp','pole','tree','vend','bus','post']){tree=k==='tree';const keep=[];let bad=0,drop=0;for(const v of d[k]){const [x,,z]=v
-   if(!inGround(x,z,1)||inCore(x,z)||ok(x,z)||house(x,z)&&!R.road(x,z)){keep.push(v);continue}
+   if(!inGround(x,z,1)||ok(x,z)||house(x,z)&&!R.road(x,z)){keep.push(v);continue}
    bad++;let q=null;for(let r=.2;r<=6&&!q;r+=.2)for(let i=0;i<24;i++){const a=i*Math.PI/12,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(ok(X,Z,.1)&&R.land(X,Z)){q=[X,Z];break}}
    // 同じ角に 同じ向きの信号が もう有れば、重ねて立てない
    if(!q||k!=='tree'&&keep.some(w=>Math.hypot(w[0]-q[0],w[2]-q[1])<(k==='signal'?1.6:.5)&&(k!=='signal'||Math.cos(w[3]-v[3])>.5))){drop++;continue}

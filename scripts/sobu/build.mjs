@@ -86,9 +86,34 @@ for(const n of [...nodes.values()]){
  if(g.length<12&&g.every(m=>inGround(m.x,m.z)))for(const m of g)for(const e of m.e)e.dead=true}
  const k=edges.length;edges=edges.filter(e=>!e.dead);count.外した孤立路地=k-edges.length;relink()}
 // ---- 幅
-const EG=grid(8);for(const e of edges)for(let i=1;i<e.p.length;i++)EG.add(Math.min(e.p[i-1][0],e.p[i][0]),Math.min(e.p[i-1][1],e.p[i][1]),Math.max(e.p[i-1][0],e.p[i][0]),Math.max(e.p[i-1][1],e.p[i][1]),[e,i])
+let EG;const edgeGrid=()=>{EG=grid(8);for(const e of edges)for(let i=1;i<e.p.length;i++)EG.add(Math.min(e.p[i-1][0],e.p[i][0]),Math.min(e.p[i-1][1],e.p[i][1]),Math.max(e.p[i-1][0],e.p[i][0]),Math.max(e.p[i-1][1],e.p[i][1]),[e,i])};edgeGrid()
 const walks=segs.filter(s=>s.properties.subclass==='sidewalk').map(s=>s.geometry.coordinates.map(toWorld)),WG=grid(8)
 for(const w of walks)for(let i=1;i<w.length;i++)WG.add(Math.min(w[i-1][0],w[i][0]),Math.min(w[i-1][1],w[i][1]),Math.max(w[i-1][0],w[i][0]),Math.max(w[i-1][1],w[i][1]),[w[i-1],w[i]])
+// 秋葉原の中心部（車道だけの面がある所）：地図の中心線を 本物の車道の まん中へ 寄せる。交わる点は つながる道みんなの ずれに いちばん合う所へ動かす
+{const near=(p,e)=>{let par=9;for(const [f,k] of EG.near(...p,5))if(f!==e&&f.one&&f.c===e.c){const a=f.p[k-1],b=f.p[k],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;if(Math.abs((b[0]-a[0])*e.q[0]+(b[1]-a[1])*e.q[1])/L<.35)par=Math.min(par,segDist(...p,a,b)/2)}return par}
+ const dir=(p,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l,(b[0]-a[0])/l]}   // 右がわ
+ const C=[];let n=0,far=0
+ for(const e of edges){if(!(e.c>0&&e.c<7)||!inCore(...e.p[e.p.length>>1]))continue
+  const q=resample(e.p,.5),S=[],V=[];let l=0;for(let i=0;i<q.length;i++){if(i)l+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);S.push(l)}
+  const m0=e.a.e.filter(f=>f.c>0&&f.c<7).length>2?1.8:0,m1=e.b.e.filter(f=>f.c>0&&f.c<7).length>2?1.8:0
+  const mouth=m0&&m1&&l<7                                      // 大きい交差点の中の 短いつなぎ道は 測らない（広場のように 広く見える）
+  if(!mouth)for(let i=0;i<q.length;i++){if(S[i]<m0||S[i]>l-m1||!R.road(...q[i]))continue;const d=e.q=dir(q,i),t=[0,0];for(const k of [0,1]){let u=0;while(u<4.5&&R.road(q[i][0]+d[0]*(k?-u:u),q[i][1]+d[1]*(k?-u:u)))u+=.05;t[k]=u}
+   if(e.one)t[0]=Math.min(t[0],near(q[i],e));V.push([S[i],(t[0]-t[1])/2,t[0]+t[1]])}
+  if(V.length>1){const w=med(V.map(v=>v[2])),g=V.filter(v=>v[2]<w*1.25+.2&&v[2]>w*.6);e.sh=g.length>1&&w<8.5?g.map((v,i)=>[v[0],med(g.slice(Math.max(0,i-5),i+6).map(u=>u[1]))]).map((v,i,G)=>{const L=G.slice(Math.max(0,i-5),i+6);return [v[0],L.reduce((t,u)=>t+u[1],0)/L.length]}):null}
+  C.push([e,q,S,l])}
+ const at=(e,s)=>{const g=e.sh;if(!g)return null;if(s<=g[0][0])return g[0][1];for(let i=1;i<g.length;i++)if(s<=g[i][0])return g[i-1][1]+(g[i][1]-g[i-1][1])*(s-g[i-1][0])/(g[i][0]-g[i-1][0]||1);return g.at(-1)[1]}
+ const M=new Map();for(const [e,q,,l] of C)for(const [n,i,s] of [[e.a,0,0],[e.b,q.length-1,l]]){const v=at(e,s);if(v===null)continue;const d=dir(q,i),w=e.c<5?1:.25,o=M.get(n)||[0.06,0,0.06,0,0];o[0]+=w*d[0]*d[0];o[1]+=w*d[0]*d[1];o[2]+=w*d[1]*d[1];o[3]+=w*v*d[0];o[4]+=w*v*d[1];M.set(n,o)}
+ const D=new Map();for(const [n,[a,b,c,x,z]] of M){const k=a*c-b*b;let X=(x*c-z*b)/k,Z=(a*z-b*x)/k;const l=Math.hypot(X,Z),f=l>1.4?1.4/l:1;if(Math.abs(n.x)<119&&Math.abs(n.z)<119)D.set(n,[X*f,Z*f])}
+ for(const [e,q,S,l] of C){const A=D.get(e.a)||[0,0],B=D.get(e.b)||[0,0],T=Math.min(1.6,l/2);e.p=q.map((p,i)=>{const d=dir(q,i),v=at(e,S[i]),u=l?S[i]/l:0;let x=A[0]*(1-u)+B[0]*u,z=A[1]*(1-u)+B[1]*u;if(v!==null){const c=Math.max(-1.4,Math.min(1.4,v)),f=Math.min(1,Math.min(S[i],l-S[i])/T);const [a,b]=S[i]<l/2?A:B;x=a+(d[0]*c-a)*f;z=b+(d[1]*c-b)*f}n++;far=Math.max(far,Math.hypot(x,z));return [p[0]+x,p[1]+z]});delete e.sh;delete e.q}
+ for(const [n,[x,z]] of D){n.x+=x;n.z+=z}
+ // 1本の道の点を 元の細かさに もどす
+ const slim=(p,t)=>{if(p.length<3)return p;let k=0,d=t;const a=p[0],b=p.at(-1);for(let i=1;i<p.length-1;i++){const v=segDist(...p[i],a,b);if(v>d){d=v;k=i}}return k?[...slim(p.slice(0,k+1),t).slice(0,-1),...slim(p.slice(k),t)]:[a,b]};for(const [e] of C)e.p=slim(e.p,.03)
+ // 寄せた点に つながる ほかの道（高速の出入口・歩行者の道・範囲の外へ出る道）の はしも ついて行く
+ const done=new Set(C.map(v=>v[0]));for(const e of edges){if(done.has(e))continue;const A=D.get(e.a),B=D.get(e.b);if(!A&&!B)continue;const q=resample(e.p,.5),l=len(q);let s=0;e.p=slim(q.map((p,i)=>{if(i)s+=Math.hypot(p[0]-q[i-1][0],p[1]-q[i-1][1]);const u=Math.max(0,1-s/3),v=Math.max(0,1-(l-s)/3);return [p[0]+(A?A[0]*u:0)+(B?B[0]*v:0),p[1]+(A?A[1]*u:0)+(B?B[1]*v:0)]}),.03)}
+ // 寄せた時に できる 小さな折り返しを なくす（両はしの点は 動かさない）
+ const fold=p=>{for(let k=0;k<200;k++){let hit=0;for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]],l=Math.hypot(...u),m=Math.hypot(...v);if(Math.min(l,m)<1.2&&(u[0]*v[0]+u[1]*v[1])<.35*l*m){p.splice(i,1);hit=1;break}}if(!hit)break}return p}
+ for(const e of edges)if(inCore(...e.p[0])||inCore(...e.p.at(-1)))fold(e.p)
+ edgeGrid();count.中心線を寄せた=C.length;count.いちばん大きいずれ=+far.toFixed(2)}
 const srcN=[0,0,0,0]
 for(const e of edges){
  const q=resample(e.p,.8),W=[],SW=[],PAR=[];
@@ -151,7 +176,7 @@ const nearest=(x,z,r,f=e=>e.c>0)=>{let d=r,q=null,k=0;for(const [e,i] of EG2.nea
 const cross=[],stop=[]
 for(const s of segs){if(s.properties.subclass!=='crosswalk')continue
  const c=s.geometry.coordinates.map(toWorld),a=c[0],b=c.at(-1),L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2]
- if(L<.7||L>11||!inGround(...m)||inCore(...m))continue
+ if(L<.7||L>11||!inGround(...m))continue
  // 線のうち 車道の中にある部分だけを しま模様にする
  let on=[];for(let t=0;t<=1;t+=.1/L){const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;let inside=false;for(const [e,i] of EG2.near(x,z,3))if(e.c>0&&segDist(x,z,e.p[i-1],e.p[i])<e.hw-.06){inside=true;break}if(inside&&R.road(x,z))on.push(t)}
  if(on.length<5)continue
@@ -163,12 +188,12 @@ const infra=ov('infrastructure'),pick=k=>infra.filter(f=>f.geometry.type==='Poin
 const sig=[...pick('traffic_signals'),...pick('crossing').filter(c=>JSON.stringify(c[2]).includes('traffic_signals'))]
 for(const n of nodes.values())if(n.e.filter(e=>e.c>0).length>=3&&inGround(n.x,n.z)&&sig.some(([x,z])=>Math.hypot(x-n.x,z-n.z)<5))n.signal=1
 // ---- 街の備品。車道の中なら 外へ出し、建物の中なら 使わない
-const streetItems=JSON.parse(fs.readFileSync(path.join(APP,'street15.json')))
+const streetItems=JSON.parse(fs.readFileSync(path.join(APP,'core39-street.json')))
 const used=grid(2);for(const [x,z] of [...streetItems[2],...streetItems[3]])used.add(x,z,x,z,[x,z])
 const clear=(x,z,r)=>{for(const [a,b] of used.near(x,z,r))if(Math.hypot(a-x,b-z)<r)return false;return true}
 const items={signal:[],lamp:[],pole:[],vend:[],tree:[],bus:[],post:[]},moved={外へ出した:0,使わない:0}
 function place(kind,x,z,gap,extra=[]){
- const chuo=-35.95-.096*(z+34.62);if(Math.abs(x-chuo)<3.2&&z>-56&&z<12)return                 // 中央通りは手作りの木や信号がある
+ const chuo=-35.95-.096*(z+34.62);if(kind==='tree'&&Math.abs(x-chuo)<5&&z>-56&&z<12)return      // 中央通りは 手作りの並木がある
  let q=nearest(x,z,5)
  for(let k=0;k<3&&q&&q.d<q.e.hw+gap;k++){const a=q.e.p[q.i-1],b=q.e.p[q.i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,s=((x-a[0])*nx+(z-a[1])*nz)>=0?1:-1,m=q.e.hw+gap-q.d+.01;x+=nx*s*m;z+=nz*s*m;if(!k)moved.外へ出した++;q=nearest(x,z,5)}
  if(q&&q.d<q.e.hw+gap*.5||inBuilding(x,z,.1)||!clear(x,z,kind==='vend'?.16:.3)||rail.near(x,z).d<(kind==='tree'?2:1.3)||R.water(x,z)){moved.使わない++;return}
@@ -177,7 +202,7 @@ function place(kind,x,z,gap,extra=[]){
  used.add(x,z,x,z,[x,z]);items[kind].push([r2(x),r2(y),r2(z),r2(ry),...extra])
 }
 const LG=pick('street_lamp'),PG=pick('power_pole')
-for(const n of nodes.values())if(n.signal&&!inCore(n.x,n.z))for(const e of n.e.filter(e=>e.c>0)){ // 交差点に入る手前の左側に信号機
+for(const n of nodes.values())if(n.signal)for(const e of n.e.filter(e=>e.c>0)){ // 交差点に入る手前の左側に信号機
  const end=e.b===n;if(!end&&e.one)continue
  const P=end?e.p:[...e.p].reverse(),k=P.length-1;let d=0,i=k;const back=Math.max(...n.e.map(f=>f.c>0?f.hw:0))+.35;while(i>0&&d<back){d+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);i--}
  const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=(d-back)/l,dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;if(d<back)continue

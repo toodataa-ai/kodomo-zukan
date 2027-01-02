@@ -63,6 +63,10 @@ for sid,d in GEO.items():
         if 0<r[2]<7:
             p=[(r[8][j],r[8][j+2]) for j in range(0,len(r[8]),3)];lines.append((LineString(p),r));ends[r[0]]=(p[0],r[8][1],sid);ends[r[1]]=(p[-1],r[8][-2],sid)
 LT=STRtree([l[0] for l in lines]);EN=list(ends);ET=STRtree([Point(ends[n][0]) for n in EN])
+CORE=lambda x,z:abs(x)<120.3 and abs(z)<120.3
+def along(l,M,P,way):   # ならんで 同じ向きに走るか
+    t=l.project(M);a,b=(l.interpolate(max(0,min(l.length,t+d))).coords[0] for d in(-.4,.4));u=(b[0]-a[0],b[1]-a[1]);v=(P[-1][0]-P[0][0],P[-1][1]-P[0][1]);c=(u[0]*v[0]+u[1]*v[1])/((math.hypot(*u)*math.hypot(*v)) or 1)
+    return c*way>.8 if way else abs(c)>.8
 def missing():
     for f in json.load(open(OV+'/ov/segment.geojson'))['features']:
         p=f['properties'];k=p.get('class')
@@ -77,13 +81,14 @@ def missing():
             n=max(2,int((b['at']-a['at'])*q.length/.8)+1);P=[q.interpolate(a['at']+(b['at']-a['at'])*i/(n-1),normalized=True).coords[0] for i in range(n)];M=Point(P[n//2]) if n>2 else Point((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2)
             if abs(M.y+15)>218 or math.dist(P[0],P[-1])<.05:continue
             if any(lines[j][0].distance(M)<.45 and lines[j][1][2]<=3 for j in LT.query(M.buffer(.45))):continue
+            if CORE(M.x,M.y) and any(lines[j][0].distance(M)<1.6 and lines[j][1][2]==CL.index(k) and lines[j][1][4]==(1 if way else 0) and along(lines[j][0],M,P,way) for j in LT.query(M.buffer(1.6))):continue   # 中心部は build.mjs が 線を車道のまん中へ寄せている
             A,B=(a,b) if way>=0 else (b,a);yield A['connector_id'],B['connector_id'],P if way>=0 else P[::-1],CL.index(k),1 if way else 0,(p.get('names') or {}).get('primary') or '',','.join(str(r.get('ref')) for r in p.get('routes') or [])
 def anchor(q):
     j=ET.nearest(Point(q));return (EN[j],math.dist(q,ends[EN[j]][0]))
 new={};G={};todo=list(missing())
 def node(c,q):
     if c not in new:
-        n,d=anchor(q);new[c]=(n,ends[n][0],ends[n][1]) if d<.5 else (900000+len(new),q,ends[n][1])
+        n,d=anchor(q);new[c]=(n,ends[n][0],ends[n][1]) if d<(1.6 if CORE(*q) else .5) else (900000+len(new),q,ends[n][1])
     return new[c]
 for a,b,P,c,one,n,ref in todo:
     A,B=node(a,P[0]),node(b,P[-1])

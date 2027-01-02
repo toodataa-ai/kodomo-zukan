@@ -11,7 +11,7 @@
 <details><summary>この試験場と出典について</summary>総武線の街とは別の、東京駅の周りです。指1本で移動、2本で拡大と回転。<span id="stat"></span><br>加工後のデータと作り方：<a href="kageyu/README.md">配布</a>。国土地理院「地理院タイル（全国最新写真（シームレス）、標高タイル（基盤地図情報数値標高モデル））」、国土交通省 Project PLATEAU（千代田区・中央区・港区、2025年度）、JARTIC「交通規制情報」を加工して作成。今の作り方：Overture Maps Foundation、© OpenStreetMap contributors（ODbL 1.0）。<br>車線の数・つながりには推定が含まれます。信号と車の動きはつくりものです。</details></div>
 <script type="module">
 import * as T from './three.js'
-import {createStreets} from './streets29.js?v=9'
+import {createStreets} from './streets29.js?v=10'
 const Q=new URLSearchParams(location.search),src=Q.get('src')||'kageyu',phone=Q.has('phone')||matchMedia('(pointer:coarse)').matches,cv=document.querySelector('canvas')
 // 見る場所 [名前,x,z,距離,見下ろす角度,向き]
 const V={nihonbashi:['日本橋',14,411.8,17,.95,.45],gofuku:['呉服橋',-44.7,384,21,1,0],otemachi:['大手町',-210.9,339.6,22,1.1,0],edobashi:['江戸橋一丁目',58,433.9,18,1.1,.2],hokusetsu:['日本橋北詰',31.7,355.5,18,1.1,.3],seam:['境目（半分ずつ の時）',-76,457,24,1,.1],all:['全体',-76,410,230,1.15,0]}

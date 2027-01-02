@@ -5,7 +5,7 @@
 // 壁の窓を計算するシェーダー：w=世界の点, n=面の向き, span=(土台,てっぺん), k=建物ごとの番号(0-255), c0=壁の色, lit=夜の窓明かり
 import {carriage,spans,plain} from './junction33.js?v=1'
 import {park34} from './park34.js?v=1'
-import {driver,inferred,kageyu,track,shift,lanesIn} from './drive37.js?v=2'
+import {driver,inferred,kageyu,track,shift,lanesIn} from './drive37.js?v=3'
 import {field,carsOn,U} from './flow38.js?v=1'
 import {lanes37,replace37,decode} from './lanes37.js?v=1'
 import * as L31 from './look31.js?v=2'
@@ -65,7 +65,7 @@ vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
 const WHITE=0xf1f1ea,WALK=0xa9a79f,KERB=0xc8c6bd,ASPHALT=0x53595b,CONC=0xb4b1a8
 export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats,water=null,data='./geo29/',kageyu37=null,flow='./flow38.json'}){
  // kageyu37={区間:データの場所}：対応地域だけ Kageyu の車線を使う（省くと index.json の kageyu を見る）
- const base=new URL(data,import.meta.url),VER='?v=5'
+ const base=new URL(data,import.meta.url),VER='?v=6'
  const index=await fetch(new URL('index.json'+VER,base)).then(r=>{if(!r.ok)throw Error('geo29 '+r.status);return r.json()})
  const world=new T.Group();world.name='streets29';root.add(world)
  const AHEAD=phone?210:300,BEHIND=phone?90:150,DROP=phone?130:260      // 先読み・うしろ・捨てる きょり
@@ -111,8 +111,6 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
    const B=[[c[0]+dz*o0*e,c[1]+lift,c[2]-dx*o0*e],[c[0]+dz*o1*e,c[1]+lift,c[2]-dx*o1*e]];if(A)m.quad(A[0],B[0],B[1],A[1],k);A=B}}
  function wall(m,P,s0,s1,o,y0,y1,k){const R=ruler(P),S=[s0];for(const v of R.c)if(v>s0+.01&&v<s1-.01)S.push(v);S.push(s1);let A=null;for(const s of S){const c=R.at(s),x=c[0]+c[4]*o,z=c[2]-c[3]*o,B=[[x,c[1]+y0,z],[x,c[1]+y1,z]];if(A)m.quad(A[0],B[0],B[1],A[1],k);A=B}}
  const core=(x,z)=>Math.abs(x)<120.3&&Math.abs(z)<120.3
- // 手で作った信号と車がある 中央通り（秋葉原）には 車を足さない
- const chuo=(x,z)=>z>-86&&z<10&&Math.abs(x+35.95+.096*(z+34.62))<3
  // ---- 地面のデータが無い所の地面（全区間で1つ）
  {const m=new Mesher(),hill=x=>x>-300&&x<-100,b=index.bare,y=(x,z)=>groundY(x,z)-.06,G=[0x8b908f,0x868b8b]
   for(let i=0;i<b.length;i+=3){const z=b[i];for(let x=b[i+1];x<b[i+2];){const e=Math.min(b[i+2],hill(x)||hill(x+8)?x+4:x+40);if(!hill(x)||Math.min(river(x,z),river(x,z+4),river(e,z),river(e,z+4),river((x+e)/2,z+2))>.6)m.quad([x,y(x,z),z],[x,y(x,z+4),z+4],[e,y(e,z+4),z+4],[e,y(e,z),z],G[(x>>5)&1]);x=e}}
@@ -145,24 +143,27 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
    P.forEach((a,i)=>{const b=P[(i+1)%P.length];solid.quad([a[0],-.02,a[1]],[b[0],-.02,b[1]],[b[0],.045,b[1]],[a[0],.045,a[1]],0x77746c)})}
   yield
   if(d.lanes37){yield* lanes37({T,d:d.lanes37,M,Mesher,put,band,groundY});yield}
-  // 標示と歩道。秋葉原の中心部は 手作りの標示があるので 描かない
+  // 標示と歩道。秋葉原の中心部は 歩道と縁石が 地面（core39.bin）にあるので 標示だけになる
   let n=0
-  for(const e of roads){if(e.c===0||e.c===7)continue;const P=e.P,R=ruler(P),[mx,,mz]=R.at(R.L/2);if(core(mx,mz)||R.L<.5)continue
+  for(const e of roads){if(e.c===0||e.c===7)continue;const P=e.P,R=ruler(P),[mx,,mz]=R.at(R.L/2);if(R.L<.5)continue
+   const real=core(mx,mz)   // 歩道・縁石・島は 地面の方に 本物の形がある
    const A=arm.get(e.a),B=arm.get(e.b),s0=A.n>=3?A.hw+.2:0,s1=R.L-(B.n>=3?B.hw+.2:0),hw=e.hw
    if(s1-s0>.25){
     const at=(s,o,cross)=>{const c=R.at(s);return inside(c[0]+c[4]*o,c[2]-c[3]*o,e,cross?[c[3],c[4]]:null,.04,c[1])}
     const clear=o=>spans(s0,s1,s=>!at(s,o,true),2)
     const inner=e.bare   // 標示も歩道も 付けない道
     const line=(o,w,k,on=1,per=0)=>{if(inner)return;for(const [a,b] of clear(o)){if(!per){band(near,P,a,b,o-w/2,o+w/2,.014,k);continue}for(let s=s0;s<b;s+=per){const q=Math.min(b,s+per*on),p=Math.max(a,s);if(q-p>.3)band(near,P,p,q,o-w/2,o+w/2,.014,k)}}}
-    if(hw>=.5)for(const s of [-1,1])line(s*(hw-.07),.036,WHITE)
+    if(hw>=.5)for(const s of real&&e.par?[1]:[-1,1])line(s*(hw-.07),.036,WHITE)
     const lanes=lanesIn(e.one?2*hw:hw,e.c)
     if(!e.one&&hw>=.66)lanes>1?line(0,.045,WHITE):line(0,.036,WHITE,.5,2.36)
     if(lanes>1)for(let i=1;i<lanes;i++){if(e.one)line(-hw+2*hw*i/lanes,.036,WHITE,.5,2.36);else for(const s of [-1,1])line(s*hw*i/lanes,.036,WHITE,.5,2.36)}
     // 歩道：車道のはしから 道のはしまで。中央分離帯は 反対車線との間
     const w=Math.min(1.3,(e.full||0)-hw),t0=Math.max(0,s0-.12),t1=Math.min(R.L,s1+.12)
-    if(!inner&&hw>=.66&&w>.28)for(const s of e.par?[1]:[-1,1])for(const [t2,t3] of spans(t0,t1,v=>!at(v,s*(hw+.1))&&!at(v,s*(hw+w*.65)),1.2)){band(near,P,t2,t3,s*(hw+.03),s*(hw+w-.04),.03,WALK);wall(solid,P,t2,t3,s*hw,0,.036,KERB);band(near,P,t2,t3,s*hw,s*(hw+.04),.036,KERB)
+    if(real&&!inner&&hw>=1.05&&e.c<5)for(const s of e.par?[1]:[-1,1])for(const [t2,t3] of spans(t0,t1,v=>!at(v,s*(hw+.1))&&!at(v,s*(hw+.5)),3))for(const h of [.13,.21])wall(solid,P,t2+.42,t3-.42,s*(hw+.13),h-.008,h+.008,0xe9ebe6)
+    if(!real&&!inner&&hw>=.66&&w>.28)for(const s of e.par?[1]:[-1,1])for(const [t2,t3] of spans(t0,t1,v=>!at(v,s*(hw+.1))&&!at(v,s*(hw+w*.65)),1.2)){band(near,P,t2,t3,s*(hw+.03),s*(hw+w-.04),.03,WALK);wall(solid,P,t2,t3,s*hw,0,.036,KERB);band(near,P,t2,t3,s*hw,s*(hw+.04),.036,KERB)
      if(hw>=1.05&&t3-t2>3)for(const h of [.13,.21])wall(solid,P,t2+.42,t3-.42,s*(hw+.09),h-.008,h+.008,0xe9ebe6)}
-    if(!inner&&e.par&&e.par-hw>.05)for(const [a,b] of spans(s0,s1,v=>!at(v,-(hw+e.par)/2,true),2)){band(near,P,a,b,-hw,-(e.par+.02),.04,0x6f7d5c);wall(solid,P,a,b,-hw,0,.042,KERB)}
+    if(real&&e.par)line(-e.par,.045,WHITE)
+    if(!real&&!inner&&e.par&&e.par-hw>.05)for(const [a,b] of spans(s0,s1,v=>!at(v,-(hw+e.par)/2,true),2)){band(near,P,a,b,-hw,-(e.par+.02),.04,0x6f7d5c);wall(solid,P,a,b,-hw,0,.042,KERB)}
    }
    if(++n%60===0)yield
   }
@@ -265,9 +266,8 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
  const walkLine=(k,w)=>({L:k.L,at:k.r.at,v:.31,get den(){return w[dark?1:0]/2},get rate(){return this.den*.31},head:false,put(s){man(k,s);return true},dead:()=>k.dead})
  function link(s){const ids=s.edges=[],old=new Set(),add=[],roads=[...s.out.roads,...(s.out.links||[])];for(const e of roads)for(const n of [e.a,e.b])for(const k of adj.get(n)||[])old.add(k);roads.forEach((e,i)=>{const R=ruler(e.P);if(R.L<.3)return
    const F=e.fl||[null,1/6,1/9]
-   for(const way of e.one&&e.c===0?[1]:[1,-1]){const P=way>0?e.P:[...e.P].reverse(),id=s.id+i+(way>0?'+':'-'),A=way>0?e.a:e.b,B=way>0?e.b:e.a,r=ruler(P),m=r.at(r.L/2),k={id,P,r,L:r.L,hw:e.hw,full:e.full,par:e.par,c:e.c,one:e.one,a:A,b:B,e,way,inn:0,lanes:lanesIn(e.one?2*e.hw:e.hw,e.c),car:e.c<7&&!chuo(m[0],m[2])&&!(e.one&&way<0),q:[]}   // 一方通行でも 人は どちらへも歩く
-    // 手で作った秋葉原の中心部：中心線は 外がわの車線の上にある。中央分離帯までの幅を 全部使う（白線は 1車線 約4m）
-    k.core=core(m[0],m[2]);k.pave=k.core&&e.c<4&&[0,.25,.5,.75,1].every(t=>{const q=r.at(r.L*t);return river(q[0],q[2])>1.2});if(k.core&&e.one&&e.c<4&&e.par>e.hw+.3){k.inn=e.par-.14;k.lanes=Math.max(1,Math.floor((e.hw+k.inn)/.95))}
+   for(const way of e.one&&e.c===0?[1]:[1,-1]){const P=way>0?e.P:[...e.P].reverse(),id=s.id+i+(way>0?'+':'-'),A=way>0?e.a:e.b,B=way>0?e.b:e.a,r=ruler(P),m=r.at(r.L/2),k={id,P,r,L:r.L,hw:e.hw,full:e.full,par:e.par,c:e.c,one:e.one,a:A,b:B,e,way,lanes:lanesIn(e.one?2*e.hw:e.hw,e.c),car:e.c<7&&!(e.one&&way<0),q:[]}   // 一方通行でも 人は どちらへも歩く
+    k.pave=e.c<5&&core(m[0],m[2])   // 中心部の 歩道のある道：人は 縁石のすぐ内がわを歩く
     E.set(id,k);ids.push(id);if(!adj.has(A))adj.set(A,[]);adj.get(A).push(k)
     k.walk=e.c>0&&!e.bare?F[1]:0;k.walkN=k.walk?F[2]:0
     if(k.car){k.day=carsOn(F[0],e.c,e.one,false);k.nig=carsOn(F[0],e.c,e.one,true);k.census=!!F[0]&&!F[0][4].includes('推定')&&F[0][4];add.push(k);if(typeof A==='string')cutK.add(k)}

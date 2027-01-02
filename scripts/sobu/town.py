@@ -50,7 +50,7 @@ def mvt(url):
                     g=transform(w,shape(f['geometry']))
                     if g.intersects(AREA):out[f['properties'].get('tran_function') or k].append(make_valid(g))
     return out
-def ground():
+def surfaces():
     lod1,lod2=[],collections.defaultdict(list);seen=set()
     for c in TOWN['wards']:
         for u in dataset(c,'tran','1'):
@@ -64,9 +64,11 @@ def ground():
     isle=un([g for k,v in lod2.items() if '島' in k or '分離' in k for g in v])
     car=un([g for k,v in lod2.items() if '車道' in k and '自転車' not in k for g in v])
     car=full.union(car).difference(walk).difference(isle)          # 区分の無い細い道は 全部 車道あつかい
-    walk=walk.union(isle).difference(Polygon())
     water=un([transform(lambda a,b,z=None:W(np.asarray(a),np.asarray(b)),shape(f['geometry'])) for f in json.load(open(WORK+'/ov/water.geojson'))['features'] if 'Polygon' in f['geometry']['type'] and f['properties'].get('class') not in('swimming_pool','fountain')])
     water=water.difference(full.buffer(.1))
+    return full,walk,isle,car,water
+def ground():
+    full,walk,isle,car,water=surfaces();walk=walk.union(isle)
     land=AREA.difference(water).difference(car).difference(walk)
     layers=[]
     for name,color,y,g in(('land',0xbfb7a9,-.028,land),('water',0x528897,-.06,water),('walk',0xaaa69b,.005,walk),('road',0x53595b,.022,car)):

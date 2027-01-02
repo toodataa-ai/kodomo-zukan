@@ -25,12 +25,12 @@ const kindOf=t=>t<-.6?2:t>.6?4:1                                    // 1=直進 
 // 車線の数：大通りは 1車線2.8m、それより細い道は 3.15m として 幅から決める（推定）
 export const lanesIn=(w,c)=>Math.max(1,Math.floor(w/(c>0&&c<4?.655:.74)))
 // ---- 今の道路から 車線を作る。k＝1つの向きの道 {P,L,hw,one,lanes,a,b,c,e}
-export const sideOf=(k,i)=>k.one?k.hw-(k.hw+(k.inn||k.hw))*(i+.5)/k.lanes:k.lanes===1?(k.hw<.42?0:Math.min(k.hw*.5,.37)):k.hw*(1-(i+.5)/k.lanes)
+export const sideOf=(k,i)=>k.one?k.hw-2*k.hw*(i+.5)/k.lanes:k.lanes===1?(k.hw<.42?0:Math.min(k.hw*.5,.37)):k.hw*(1-(i+.5)/k.lanes)
 export function inferred(adj,sigN){
  const hub=new Map()
  // 道幅が 短い間（長さ8未満）だけ 前後より広い所は、前後の幅で走る（ふくらみに合わせて 波打たない）
  const wid=k=>{if(k.dw)return k.dw;let hw=k.hw;if(k.L<8&&k.c>0){let m=0;for(const at of [0,1]){const q=k.r.at(at?k.L:0),sg=at?1:-1;let b=0;for(const o of adj.get(at?k.b:k.a)||[]){if(!o.car||o.dead||o.e===k.e||o.one!==k.one)continue;const v=o.r.at(0);if((v[3]*q[3]+v[4]*q[4])*sg>.9)b=Math.max(b,o.hw)}m=Math.max(m,b)}if(m>.3&&m<hw)hw=m}
-  return k.dw={hw,one:k.one,inn:hw===k.hw?k.inn:0,lanes:hw===k.hw?k.lanes:lanesIn(k.one?2*hw:hw,k.c)}}
+  return k.dw={hw,one:k.one,lanes:hw===k.hw?k.lanes:lanesIn(k.one?2*hw:hw,k.c)}}
  const num=k=>wid(k).lanes,side=(k,i)=>sideOf(wid(k),i)
  // 信号のある1つの大きな交差点の 中にある短い道：ここでは 信号を待たない
  const inner=k=>{const a=sigN.get(k.a),b=sigN.get(k.b);return !!a&&!!b&&a.cl!==undefined&&a.cl===b.cl}

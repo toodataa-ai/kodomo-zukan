@@ -325,3 +325,19 @@ test('町を作る手順に 車線・走り方・交通量と人口が入って�
   for (const w of ['車線データ', '車の走り方', '車と人の量', 'flow.py', '流用しない']) assert.ok(plan.includes(w), w);
   for (const w of ['motion.mjs', 'traffic.mjs', 'flow.mjs', 'kageyu/fetch.py', 'judge.py']) assert.ok(all.includes(w), w);
 });
+
+test('秋葉原の中心部の道路（第39版）：国のデータの面を使い、道の線が 車道の上にあり、小さな折り返しが無い', () => {
+  const fs = require('fs'), path = require('path'), zlib = require('zlib'), D = path.join(__dirname, '../sobu-drive');
+  const html = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
+  assert.match(html, /core39\.bin/); assert.doesNotMatch(html, /roads15\.bin/);
+  const b = zlib.gunzipSync(fs.readFileSync(path.join(D, 'core39.bin'))), d = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  assert.equal(d.length % 10, 0);
+  const car = []; for (let i = 0; i < d.length; i += 10) if (d[i] === 0x444b51) car.push(d.subarray(i + 1, i + 10));
+  assert.ok(car.length > 3000);
+  const on = (x, z) => car.some(q => { const f = (a, b) => (q[b] - q[a]) * (z - q[a + 2]) - (q[b + 2] - q[a + 2]) * (x - q[a]), u = f(0, 3), v = f(3, 6), w = f(6, 0); return u >= 0 && v >= 0 && w >= 0 || u <= 0 && v <= 0 && w <= 0; });
+  const g = JSON.parse(fs.readFileSync(path.join(D, 'geo29/akihabara.json'))); let n = 0, ok = 0, fold = 0;
+  for (const r of g.roads) { const P = r[8], k = Math.floor(P.length / 6) * 3; if (r[2] < 1 || r[2] > 4 || Math.abs(P[k]) > 115 || Math.abs(P[k + 2]) > 115) continue; n++; if (on(P[k], P[k + 2])) ok++;
+    for (let i = 3; i < P.length - 3; i += 3) if ((P[i] - P[i - 3]) * (P[i + 3] - P[i]) + (P[i + 2] - P[i - 1]) * (P[i + 5] - P[i + 2]) < -1e-3) fold++; }
+  assert.ok(n > 50 && ok / n > .97, `${ok}/${n}`); assert.equal(fold, 0);
+  assert.ok(g.cross.length > 100 && g.signal.length > 150);
+});

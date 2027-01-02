@@ -13,7 +13,7 @@ export const toLonLat=([x,z])=>[x/U/MX+LON,LAT-z/U/MZ]
 // 既存の地面データがある範囲。ここから外は遠景
 export const GROUND={x0:-495,x1:Math.max(512.5,...(LINE.towns||[]).filter(t=>fs.existsSync(path.join(APP,'town29',t.id+'-ground.json'))).map(t=>t.x[1])),z0:-177,z1:150}
 export const inGround=(x,z,m=0)=>x>GROUND.x0+m&&x<GROUND.x1-m&&z>GROUND.z0+m&&z<GROUND.z1-m
-// 道路・歩道・白線が手作りで入っている秋葉原の中心部（roads15.bin）
+// 秋葉原の中心部：core39.py が作った道路面（車道と歩道が 分かれている。core39.bin）
 export const inCore=(x,z)=>Math.abs(x)<120.3&&Math.abs(z)<120.3
 const ROAD=new Set([0x53595b,0x434a4f,0xe6e2cc]),CORE=new Set([0x444b51,0x777d7a,0x505659,0x41474d,0xf4f2dd,0xd2d2c5,0xe3a14a,0xe1e1d6,0xecebdc])
 export const WATER=0x528897
@@ -31,7 +31,7 @@ export async function loadCity(){
   const z=zlib.gunzipSync(fs.readFileSync(G+'-bldg.bin')),hn=z.readUInt32LE(0),pn=z.readUInt32LE(4),H=JSON.parse(z.subarray(8,8+hn).toString()),P=new Int16Array(z.buffer.slice(z.byteOffset+8+hn,z.byteOffset+8+hn+pn));let o=0
   H.b.forEach(([h,q,runs],i)=>{const n=runs.reduce((a,r)=>a+r[1],0)*3,part=new Float32Array(n*5),poly=[];for(let k=0;k<n;k++,o+=3){part[k*5]=H.x0+P[o]/H.scale;part[k*5+1]=P[o+1]/H.scale;part[k*5+2]=H.z0+P[o+2]/H.scale}
    for(let k=0;k<q.length;k+=2)poly.push([q[k],q[k+1]]);town.push({id:t.id+'-'+i,key:'town29',h,poly,parts:[part],box:[Math.min(...poly.map(v=>v[0])),Math.min(...poly.map(v=>v[1])),Math.max(...poly.map(v=>v[0])),Math.max(...poly.map(v=>v[1]))]})})}
- const tris0=S.openRiver(S.join(floats(un('roads15.bin')),S.refineGround(floats(un('sobu/ground.bin'))))),tris=S.join(tris0,new Float32Array(extra))
+ const tris0=S.openRiver(S.join(floats(un('core39.bin')),S.refineGround(floats(un('sobu/ground.bin'))))),tris=S.join(tris0,new Float32Array(extra))
  const {blocks}=(await mod('city04.js')).default
  // 建物：番号 → 外わく・高さ・外形・三角形
  const B=new Map()

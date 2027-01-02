@@ -140,6 +140,7 @@ body.zen36 #zen36,body.drive.zen36 #zen36{top:auto;right:max(10px,env(safe-area-
 <button id="zen36" aria-pressed="false" hidden>メニューを かくす</button>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第39版　秋葉原の道路</b><br>秋葉原駅のまわり約1km四方の車道・歩道・中央分離帯を、国の都市データ（国土交通省 PLATEAU 道路 LOD2）の形に置き直しました。建物・駅・お店はそのままです。中央通りの車も、交通量調査の台数に合わせています。<b>推定</b>：点字ブロックと街灯の位置。</p>
 <p><b>第38版　車と人の量</b><br>大通りを走る車の台数・大型車の割合は、国の交通量調査（令和3年度、平日の昼と21時台）に合わせました。歩く人の数は、500m四方の人口・働く人の数と、駅の乗り降りの人数から計算しています。<b>推定</b>：歩く人の数（公開の歩行者調査が沿線に見つからないため）、調査の対象外の道の台数、バスとタクシーの割合。信号1まわりは約50秒と、実物より短くしています。秋葉原の昭和通り・靖国通りは、交差点が混みあい、調査の台数より少なめです。スマホでは見える範囲が狭いぶん、画面に出る数も少なくなります。<br>出典　<a href="https://www.mlit.go.jp/road/census/r3/index.html">国土交通省「令和3年度 全国道路・街路交通情勢調査」</a>、<a href="https://www.e-stat.go.jp/gis">総務省統計局「令和2年国勢調査」「令和3年経済センサス‐活動調査」（e-Stat）</a>、<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html">「国土数値情報（駅別乗降客数データ）」（国土交通省）</a>（CC BY 4.0）。いずれも加工して使っています。</p>
 <p><b>第37版　車の走り方</b><br>沿線の車が、車線のまん中を走り、左折は左はし・右折は右はしの車線から なめらかに曲がるようにしました。交差点では、ぶつかる車がいる時は待ち、右折は対向車を先に通します。<b>推定</b>：沿線の車線の数と位置（道幅から計算）、車の数と行き先、信号の時間。実際の車線データを使う仕組みも作りましたが、総武線の沿線はまだ公開の対象外なので、<a href="./lane-test.html">東京駅の周りの試験場</a>だけで使っています。</p>
 <p><b>第36版　画面の整理</b><br>「さんぽ」に「メニューを かくす」をつけました。右下の「☰ メニュー」で もどります。左上の名前を「秋葉原」から「総武線　水道橋〜錦糸町」に直し、街とつながっていなかった「山手線を一周」の路線図をなくしました。走っている山手線の電車は そのままです。</p>
@@ -186,10 +187,10 @@ import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=35'
 import * as DR from './drive.js?v=5'
-import {createStreets,WALL29} from './streets29.js?v=9'
+import {createStreets,WALL29} from './streets29.js?v=10'
 import * as L31 from './look31.js?v=2'
 import * as L31B from './boat31.js?v=1'
-import {createTowns} from './town29.js?v=7'
+import {createTowns} from './town29.js?v=8'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -200,10 +201,10 @@ async function grab14(name){
 }
 const roadsCPU=[]
 const detailsReady19=import('./survey/relief19.js?v=10').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
-const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
+const roadFiles=Promise.all(['core39.bin?v=1','core39-street.json?v=1'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
- if(f.endsWith('json'))return response.json()
+ if(f.includes('.json'))return response.json()
  const bytes=await response.arrayBuffer()
  return new Float32Array(new Uint8Array(bytes)[0]===31?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():bytes)
 })).catch(e=>{console.error(e);return [null,null]})
@@ -215,6 +216,9 @@ const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async nam
 })).catch(e=>{console.error(e);return null})
 let [tiles14,records14,raw14]=await ready14||[[],[],null]
 let [roadData,streetItems]=await roadFiles
+// 秋葉原の中心部の 車道の中か（手で置いた木や花壇が 車道に出ないように）。中央通りの 歩道のはしも これで決める
+const road39=(()=>{const G=new Map();if(roadData)for(let t=0;t<roadData.length;t+=10)if(roadData[t]===0x444b51){const q=roadData.subarray(t+1,t+10),x0=Math.floor(Math.min(q[0],q[3],q[6])/4),x1=Math.floor(Math.max(q[0],q[3],q[6])/4),z0=Math.floor(Math.min(q[2],q[5],q[8])/4),z1=Math.floor(Math.max(q[2],q[5],q[8])/4);for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x*997+z;G.has(k)?G.get(k).push(q):G.set(k,[q])}}
+ return (x,z)=>(G.get(Math.floor(x/4)*997+Math.floor(z/4))||[]).some(q=>{const f=(a,b)=>(q[b]-q[a])*(z-q[a+2])-(q[b+2]-q[a+2])*(x-q[a]),u=f(0,3),v=f(3,6),w=f(6,0);return u>=0&&v>=0&&w>=0||u<=0&&v<=0&&w<=0})})()
 // 聖地化：道路の面から 割り出した 車線の中心線（lanes28.json：[端点a,端点b,道のはばの半分,[x,y,z,…]]）
 // 第29版からは geo29/（Overture Maps の道路のつながり）を使う。?old29 を付けると くらべる用に 前の車線データで動く
 const lanes28=/old29/.test(location.search)?await fetch('./lanes28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null):null
@@ -2208,7 +2212,7 @@ for(let [w,p]of streets)for(let i=2;i<p.length;i+=2){
   if(d>5&&rnd()<.57&&Math.abs(x+35.95+.096*(z+34.62))>3.5){
    let X=x+dz*.21*w/d,Z=z-dx*.21*w/d
    const paint=colors[Math.floor(rnd()*6)]
-   if(!roadData||d>8){
+   if(!roadData){
     B(X,.202,Z,1.055,.235,.45,paint,a)
     B(X,.372,Z,.643,.172,.401,0x324657,a)
     B(X,.471,Z,.63,.036,.411,paint,a)
@@ -2245,75 +2249,37 @@ for(let [id,[l,z,r,k]] of row){
  }
 }
 
-// Chuo-dori traffic. Positive local Z points south. East lane runs south.
+// 中央通りの並木。車・信号・横断歩道・人は ほかの町と同じ streets29.js が動かす（第39版）
 const moving=[],signals=[],walkers=[]
 const roadX=z=>-35.95-.096*(z+34.62)
 const junction=-34.62
+// 中央通りの まん中から s がわへ、車道のはしまでの長さ（見つからない時は null）
+const curb39=(s,z)=>{for(let d=1.2;d<5;d+=.04)if(!road39(roadX(z)+s*d,z))return d;return null}
 function streetPiece(x,y,z,w,h,d,c){B(roadX(z)+x,y,z,w,h,d,c,-.096)}
-for(let s of [-1,1]){
- if(!roadData)for(let k=-6;k<=6;k++)streetPiece(k*.32,.034,junction+s*3.1,.18,.026,.91,white)
- if(!roadData)streetPiece(-s*1.08,.034,junction-s*4.18,1.97,.026,.11,white)
- for(let j=0;j<9;j++){
-  let z=junction-15+j*6
-  if(Math.abs(z-junction)<5||roadData&&[-43.57,-24.71,-21.02,-9.47,-7.19,-3.1].some(v=>Math.abs(v-z)<1.32))continue
-  if(!roadData)streetPiece(s*2.35,.07,z,.34,.17,5.85,0xb8b4ab)
-  streetPiece(s*2.39,.87,z,.075,1.65,.075,steel)
-  streetPiece(s*2.16,1.72,z,.55,.08,.14,white)
-  for(let i=0;i<3;i++)streetPiece(s*2.287,.28,z+i*.55,.044,.54,.044,white)
-  streetPiece(s*2.287,.51,z+.55,.04,.05,1.15,white)
-  if((j%2||j===3||j===4)&&Math.abs(z+1.75-junction)>4.6&&![-49.19,-43.57,-24.71,-21.02,-9.47,-7.19,-3.1].some(v=>Math.abs(v-z-1.75)<1.1)){
-   const t=z+1.75,x=2.398*s
-   streetPiece(x,.052,t,.284,.038,.67,0x3d4545)
-   for(let a of [-1,1]){
-    streetPiece(x+a*.151,.074,t,.03,.058,.706,0x898b82)
-    streetPiece(x,.074,t+a*.345,.331,.058,.026,0x898b82)
-    for(let i=1;i<7;i++)streetPiece(x,.075,t+a*i*.047,.263,.011,.012,0x676d69)
-   }
-   tree21(roadX(t)+x,t,.89)
-  }
- }
- let z=junction+4.17*s,X=roadX(z)
- streetPiece(s*2.38,1,z,.1,2,.1,steel);streetPiece(s*1.6,1.95,z,1.5,.08,.08,steel)
- streetPiece(s*1.1,1.84,z,.82,.35,.22,0x283947)
- for(let j=0;j<3;j++){
-  let lamp=group();lamp.position.set(X+s*(.86+j*.23),1.84,z)
-  B(0,0,0,.185,.185,.31,[0x56f3a2,0xffc038,0xff3333][j],0,0,0,box,lamp)
-  signals.push([lamp,j])
- }
- for(let j=0;j<4;j++){
-  let car=group(),bus=j===1,van=j===2,L=bus?2.32:van?1.48:1.1,paint=[0x273844,0x169e87,0xe8e7dd,0xf49a25][j]
-  motor21(car,L,bus?.588:van?.48:.429,bus,van,paint,j===0)
-  moving.push([car,s,j])
- }
- for(let i=0;i<5;i++){
-  walkers.push([actor21(coats21[(i+(s>0?2:0))%8],.9+.047*i,i%2===0,i),s,i])
- }
+// 街灯と白い柵：前と同じ間隔で 歩道のはしに（横道の口には 立てない）
+for(let s of [-1,1])for(let j=0;j<9;j++){
+ const z=junction-15+j*6;if(Math.abs(z-junction)<5)continue
+ const e=[-.1,.3,.55,.8,1.15].map(v=>curb39(s,z+v));if(e.some(v=>v===null)||Math.max(...e)-Math.min(...e)>.25)continue
+ const c=Math.max(...e)
+ streetPiece(s*(c+.14),.87,z,.075,1.65,.075,steel);streetPiece(s*(c-.09),1.72,z,.55,.08,.14,white)
+ for(let i=0;i<3;i++)streetPiece(s*(c+.1),.28,z+i*.55,.044,.54,.044,white)
+ streetPiece(s*(c+.1),.51,z+.55,.04,.05,1.15,white)
 }
-function traffic(time){
- const phase=(time%24+24)%24
- for(let [g,k]of signals)g.visible=k===(phase<11?0:phase<13?1:2)
- for(let [g,s,j] of moving){
-  // Stop behind the line, accelerate in sequence and clear both crossings.
-  const tau=phase-.64*j,base=-5.14-j*2.62
-  let dist=base
-  if(tau>0&&tau<14.7)dist+=3.95*(tau<1?tau*tau*.5:tau-.5)
-  else if(tau>=14.7){
-   let t=Math.max(0,22.9-phase)
-   dist-=3.95*(t<1?t*t*.5:t-.5)
-  }
-  const z=junction+s*dist
-  g.position.set(roadX(z)+s*.65,.012,z);g.rotation.y=s>0?-.096:pi-.096
-  g.userData.spin(dist);g.visible=z>-85&&z<8
+for(let s of [-1,1])for(let j=0;j<9;j++){
+ const t=junction-15+j*6+1.75
+ if(!(j%2||j===3||j===4)||Math.abs(t-junction)<4.6)continue
+ const a=[-.9,-.45,0,.45,.9].map(v=>curb39(s,t+v));if(a.some(v=>v===null)||Math.max(...a)-Math.min(...a)>.3)continue   // 横道の口には 植えない
+ const x=s*(Math.max(...a)+.34)
+ streetPiece(x,.052,t,.284,.038,.67,0x3d4545)
+ for(let a of [-1,1]){
+  streetPiece(x+a*.151,.074,t,.03,.058,.706,0x898b82)
+  streetPiece(x,.074,t+a*.345,.331,.058,.026,0x898b82)
+  for(let i=1;i<7;i++)streetPiece(x,.075,t+a*i*.047,.263,.011,.012,0x676d69)
  }
- const cycle=Math.floor(time/24)
- for(let [stride,s,i] of walkers){
-  const t=clamp19((phase-13.36-i*.32)/8.52,0,1),dir=cycle%2?-s:s
-  const dx=dir*(t-.5)*5.12,z=junction+s*3.07+(i-2)*.146+dx*.096
-  stride(roadX(z)+dx,.073,z,dir*pi/2-.096,t*5.12,Math.min(1,t*17,(1-t)*17))
- }
- for(let go of strolling21)go(time)
+ tree21(roadX(t)+x,t,.89)
 }
-// Two independent bridge// Two independent bridge decks. No supports inside the lower track envelope.
+function traffic(time){for(let go of strolling21)go(time)}
+// Two independent bridge decks. No supports inside the lower track envelope.
 function platformPerson(idx,off,y){
  let p=rnd()*44-22,t=off+(rnd()-.5)*.58
  if(Math.abs(p)<10.5)t=off+.495*Math.sign(t-off)
@@ -3252,19 +3218,6 @@ promenade21(...north.point(-6.66,6.28),...north.point(3.65,6.28),.054,9)
 promenade21(-16.28,1.846,-9.34,2.57,.043,7)
 promenade21(-10.51,-16.98,-10.51,-23.21,2.056,4)
 promenade21(23.01,-105.82,23.63,-92.12,.058,6)
-for(let side of [-1,1]){
- const x=z=>roadX(z)+side*2.93
- promenade21(x(-41.6),-41.6,x(-37.53),-37.53,.063,4)
- promenade21(x(-31.82),-31.82,x(-28.32),-28.32,.063,4)
- for(let i=0;i<3;i++){
-  const stride=actor21(coats21[i+(side>0?3:0)],1,i===0,i)
-  strolling21.push(t=>{
-   const cycle=Math.floor(t/24),p=clamp19((t-cycle*24-.5-i*.35)/9.36,0,1)
-   const dir=cycle%2?-1:1,z=junction+dir*(p-.5)*5.94
-   stride(x(z)+side*.095+(i-1)*.16,.064,z,dir>0?-.096:pi-.096,p*5.94,Math.min(1,p*16,(1-p)*16))
-  })
- }
-}
 // Replace the long solid outlines leading to UDX with an open elevated walkway.
 const deckPath=[[-10.55,-15.89],[-10.55,-21.4],[-11.15,-26.4],[-11.95,-30],[-14.54,-37.4]]
 function bridgeBay([x,z],[X,Z]){
@@ -3713,7 +3666,7 @@ function north18(){
  // Pedestrian scale details on the approaches. Stay out of cross streets.
  for(let [x,z,sign] of [[26.38,-40,1],[27.01,-47,1],[27.63,-54,1],[28.18,-61,1],[32.36,-64,-1],[31.83,-55,-1],[31.28,-48,-1],[30.57,-40,-1],[-36.07,-56,1],[-35.59,-61,1],[-34.99,-66,1],[-33.88,-77,1],[-33.36,-82,1],[-31.8,-58,-1],[-31.37,-62,-1],[-30.82,-67,-1],[-29.76,-77,-1],[-29.18,-82,-1]]){
   const X=x-sign*.4
-  if(streetItems&&streetItems[2].some(([l,t])=>Math.hypot(X-l,z-t)<.83))continue
+  if(road39(X-.25,z)||road39(X+.25,z)||streetItems&&streetItems[2].some(([l,t])=>Math.hypot(X-l,z-t)<.83))continue
   const f=frontage(X,z,pi/2+(x<0?-.1:.09))
   f(0,.074,0,1.14,.061,.497,0x6b6657)
   for(let k of [-1,1])f(0,.119,k*.224,1.16,.071,.05,0xc3bba9)
