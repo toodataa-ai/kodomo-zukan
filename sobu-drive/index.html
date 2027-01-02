@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#182738;color:white;font:600 14px system-ui,sans-serif}canvas{display:block;touch-action:none;width:100vw;height:100dvh}
 header,nav,aside{position:fixed;display:flex;align-items:center;gap:6px;padding:5px;border-radius:18px;background:#101e30eb;box-shadow:0 4px 24px #06132b38}
-header{left:14px;top:max(14px,env(safe-area-inset-top));padding:10px 16px;gap:12px}strong{font-size:21px;letter-spacing:2px}small{display:block;font-size:10px;color:#bdd0dc;letter-spacing:1px}i{width:26px;height:30px;border-radius:6px;background:linear-gradient(#fafcf8 18%,#233147 18% 53%,white 53% 61%,#8bd143 61% 76%,white 76%);border:3px solid white}
+header{left:14px;top:max(14px,env(safe-area-inset-top));padding:10px 16px;gap:12px}strong{font-size:21px;letter-spacing:2px}small{display:block;font-size:10px;color:#bdd0dc;letter-spacing:1px}i{width:26px;height:30px;border-radius:6px;background:linear-gradient(#fafcf8 18%,#233147 18% 53%,white 53% 61%,#ffd400 61% 76%,white 76%);border:3px solid white}
 aside{right:14px;top:max(14px,env(safe-area-inset-top))}nav{bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
 button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;padding:12px;cursor:pointer}button[aria-pressed=true]{background:#ffe35a;color:#162239}button:hover{box-shadow:inset 0 0 0 1px #fff6}
 @media(max-width:540px){button{padding:12px 8px;font-size:12px}header{padding:7px 10px;left:8px}aside{right:8px}strong{font-size:16px}nav{gap:1px}}
@@ -15,21 +15,21 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 </style>
 <canvas></canvas><svg id="map" viewBox="-512 -185 1480 356" role="img" aria-label="水道橋・御茶ノ水・秋葉原・浅草橋・両国・錦糸町の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
-<header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 28</small></div><button id="toggle">平面図</button></header>
+<header><i></i><div><strong>総武線</strong><small>水道橋〜錦糸町</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button class="q31">画質</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>さんぽ</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
 nav button{font-size:13px;padding:9px 12px}
 footer{bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px))}
-body.map #browse14,body.ring #browse14,body.map #concourseMenu,body.ring #concourseMenu,body.map #stationMenu, body.ring #stationMenu{display:none}
+body.map #browse14,body.map #concourseMenu,body.map #stationMenu{display:none}
 #browse14,#concourseMenu,#stationMenu,#tour,#platforms{position:fixed;top:max(91px,calc(env(safe-area-inset-top) + 84px));right:14px;border:0;border-radius:12px;padding:11px 12px;background:#132536ef;color:white;font:600 13px system-ui;max-width:57vw}
 #note{position:fixed;top:max(145px,calc(env(safe-area-inset-top) + 138px));left:50%;transform:translateX(-50%);background:#122837ee;color:white;border-radius:9px;white-space:nowrap;font-size:12px;padding:7px 12px}
 #note{max-width:96vw;white-space:normal;text-align:center;width:max-content;pointer-events:none}#note:empty{display:none}
-body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #platforms,body.map #note{display:none}
-@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#browse14,#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}#openloop{left:6px}body.map details{bottom:10px}}
-@media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu,#openloop{top:70px}details{bottom:56px}}
+body.map #tour,body.map #platforms,body.map #note{display:none}
+@media(max-width:680px){nav{width:min(96vw,390px)}nav button{padding:10px 2px;font-size:12px}#browse14,#concourseMenu,#stationMenu,#tour,#platforms{top:80px;right:8px;max-width:54vw;padding:11px 6px;font-size:12px}#note{top:129px}details{top:auto;bottom:139px}footer{bottom:105px}header{left:6px}body.map details{bottom:10px}}
+@media(max-height:520px){nav{grid-template-columns:repeat(10,1fr);bottom:5px}nav button{font-size:11px;padding:8px 5px}footer{display:none}#note{top:auto;bottom:58px}#platforms,#stationMenu{top:70px}details{bottom:56px}}
 #views19{position:fixed;top:max(142px,calc(env(safe-area-inset-top) + 132px));right:14px;display:flex;gap:2px;padding:4px;border-radius:13px;background:#102032ec;box-shadow:0 3px 12px #14243332}
-#views19[hidden],body.map #views19,body.ring #views19{display:none}
+#views19[hidden],body.map #views19{display:none}
 #views19 button{font-size:12px;padding:9px 10px;background:transparent;color:#fff}
 #views19 button[aria-pressed=true]{background:#ffda64;color:#182839}
 #views19 button[hidden]{display:none}#views19 button:last-child{color:#98e7c7}
@@ -52,10 +52,10 @@ body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #pl
 <optgroup label="駅と沿線"></optgroup></select>
 <style>
 #sobu22{position:fixed;z-index:4;left:14px;top:max(91px,calc(env(safe-area-inset-top) + 84px));width:min(175px,36vw);background:#ffdf5d;color:#182635;font:700 13px system-ui;border:none;border-radius:12px;padding:10px 7px;box-shadow:0 3px 10px #18263522}
-body.map #sobu22,body.ring #sobu22{display:none}
+body.map #sobu22{display:none}
 @media(max-width:680px){#sobu22{left:8px;top:80px;font-size:12px;padding:11px 3px;width:39vw}}
 @media(max-height:520px){#sobu22{top:70px}}
-body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area-inset-bottom) + 106px));padding:8px 10px;font-size:12px}body.ring #openloop{display:none}@media(max-height:520px){body #openloop{bottom:60px;right:8px}}
+
 </style>
 <div id="note"></div>
 <div id="drv" hidden>
@@ -72,7 +72,7 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 /* 運転の表示に かくれないよう、スマホの選ぶ欄は 下のボタンの すぐ上へ */
 @media(max-width:680px){body.drive #browse14,body.drive #stationMenu,body.drive #concourseMenu,body.drive #tour{top:auto;right:auto;left:max(8px,env(safe-area-inset-left));bottom:max(110px,calc(env(safe-area-inset-bottom) + 96px));width:min(240px,60vw);max-width:none;z-index:6;background:#ffdf5d;color:#182635}body.drive #views19{top:max(212px,calc(env(safe-area-inset-top) + 206px))}}
 body.drive{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#drv{position:fixed;inset:0;pointer-events:none;z-index:5}#drv>*{pointer-events:auto}
-body.drive #platforms,body.drive #sobu22,body.drive #openloop,body.drive footer,body.drive #run,body.drive #note,body.drive #lens{display:none!important}
+body.drive #platforms,body.drive #sobu22,body.drive footer,body.drive #run,body.drive #note,body.drive #lens{display:none!important}
 #dTop{position:fixed;left:50%;transform:translateX(-50%);top:max(80px,calc(env(safe-area-inset-top) + 74px));display:flex;gap:10px;align-items:center;background:#101e30ee;border-radius:14px;padding:6px 12px;white-space:nowrap;box-shadow:0 4px 18px #06132b44}
 #dTop small{display:block;font-size:10px;color:#bdd0dc;letter-spacing:0}#dTop b{font-size:20px}#dCode{margin-left:4px;font-size:11px;background:#ffd400;color:#162239;border-radius:6px;padding:1px 5px}
 #dSpd{text-align:right;min-width:62px}#dSpd b{font-size:26px;color:#ffe35a;font-variant-numeric:tabular-nums}#dDist{font-variant-numeric:tabular-nums}#dStar{color:#ffd23f;font-size:15px}
@@ -113,41 +113,34 @@ ruby{ruby-position:over}rt{font-size:.5em;font-weight:600;letter-spacing:0;line-
 #dResSum .big{display:block;font-size:17px;line-height:1.1;margin:4px 0}#dResSum .big b{font-size:54px;color:#d6421e}#dResSum .big small{font-size:15px;color:#3b4d5c}#dResSum .word{display:block;font-size:16px;font-weight:700;margin:6px 0}#dResSum .how{display:block;font-size:12px;color:#5b6b78;margin-top:4px}
 #dRes li .st{color:#f0a400;letter-spacing:1px}#dRes li .st .off{color:#c9cfd3}#dRes li small{display:block;font-size:12px;color:#5b6b78;line-height:1.4}#dRes>div{max-height:92vh;overflow:auto}#dRes button{display:block;width:100%;margin-top:8px;background:#ffd400;color:#162239;font-size:15px}#dRes button+button{background:#e5ecef}
 #dEnter{position:fixed;left:14px;top:max(145px,calc(env(safe-area-inset-top) + 138px));background:#ffd400;color:#162239;box-shadow:0 3px 12px #0005;z-index:4}
-body.map #dEnter,body.ring #dEnter{display:none}
+body.map #dEnter{display:none}
 body.drive details{bottom:max(112px,calc(env(safe-area-inset-bottom) + 100px))}
 @media(max-width:680px){#dEnter{top:auto;bottom:max(160px,calc(env(safe-area-inset-bottom) + 146px));left:8px;font-size:12px;padding:10px}#dTop{gap:7px;padding:5px 9px}#dTop b{font-size:17px}#dSpd b{font-size:22px}#dSpd{min-width:50px}}
 @media(max-height:520px){#dTop{top:6px}body.drive details{bottom:6px;right:auto;left:8px}#dLine{top:62px}#dMsg{top:86px}#dBtns,#mascon{bottom:52px}#mascon{height:calc(100dvh - 120px);min-height:150px;width:96px}#dBtns{flex-direction:row;flex-wrap:wrap;max-width:46vw;bottom:52px}#dBtns a{display:none}body.drive header{display:none}body.drive aside{top:6px}}
 </style>
 
 <style>
-#ring{position:fixed;inset:0;background:#f3f3e9;color:#122836;z-index:4}
-#ring svg{width:100%;height:calc(100dvh - 158px);margin-top:64px;display:block}
-#ring text{font-size:32px;fill:#193440;font-weight:750}
-#ring g[role]{cursor:pointer;outline-color:#12a478}
-#ring section{position:absolute;top:0;width:100%;display:flex;align-items:center;justify-content:center;gap:16px;padding:10px;background:white}
-#ring button,#openloop{background:#116949;color:white}
-#openloop{position:fixed;left:15px;top:max(94px,calc(env(safe-area-inset-top) + 82px));box-shadow:0 4px 20px #16374438}
-#ring article{text-align:center;position:absolute;bottom:10px;left:0;width:100%}#ring b{font-size:18px}
-#ring output{font-size:22px;display:block;margin-bottom:7px}
 details{position:fixed;right:12px;bottom:8px;background:#14273aee;border-radius:10px;color:white;font-size:11px;max-width:min(340px,95vw);z-index:6}
 summary{cursor:pointer;padding:6px 8px}details p{margin:0 14px 14px;line-height:1.7}details a{color:#aff0dd}
-@media(max-width:680px){details{bottom:112px;top:auto;max-height:52dvh;overflow:auto}#openloop{top:80px}#ring text{font-size:35px}#ring section{gap:6px}#ring b{font-size:16px}body.ring details{display:none}}
+@media(max-width:680px){details{bottom:112px;top:auto;max-height:52dvh;overflow:auto}}
 </style>
 <style>
 #lens{position:fixed;left:15px;top:max(151px,calc(env(safe-area-inset-top) + 139px));background:#162639e8;font-size:12px;border:1px solid #ffffff55;padding:9px 12px;color:white}
-body.ring #lens,body.map #lens{display:none}
+body.map #lens{display:none}
 @media(max-width:680px){#lens{top:128px;left:7px;padding:8px;font-size:11px}#note{top:169px}}
 @media(max-height:520px){#lens{top:117px;left:7px}}
 </style><button id="lens" aria-pressed="true">模型レンズ　入</button>
-<style>#shopfront{position:fixed;right:14px;top:max(145px,calc(env(safe-area-inset-top) + 137px));background:#ffda64;color:#222e38;font-size:13px;padding:10px 14px}body.map #shopfront,body.ring #shopfront{display:none}@media(max-width:680px){#shopfront{right:8px;top:130px}}@media(max-height:520px){#shopfront{top:119px}}</style><button id="shopfront">ビル全景</button>
-<button id="openloop">山手線を一周 ↗</button>
-<div id="ring" hidden>
-<section><button id="back">← 秋葉原</button><b>山手線 一周マップ</b><button id="reverse">内回り ⇄</button></section>
-<svg viewBox="-960 -553 1310 1550" aria-label="山手線の駅を選んで出発"></svg>
-<article><output></output><button id="playloop">Ⅱ 停止</button>　<button id="depart">秋葉原から3Dで発車</button></article>
-</div>
+<style>#shopfront{position:fixed;right:14px;top:max(145px,calc(env(safe-area-inset-top) + 137px));background:#ffda64;color:#222e38;font-size:13px;padding:10px 14px}body.map #shopfront{display:none}@media(max-width:680px){#shopfront{right:8px;top:130px}}@media(max-height:520px){#shopfront{top:119px}}</style><button id="shopfront">ビル全景</button>
+<style>
+#zen36{position:fixed;right:8px;top:max(140px,calc(env(safe-area-inset-top) + 132px));background:#101e30eb;color:#fff;border:1px solid #ffffff55;padding:11px 13px;font-size:13px;z-index:5;min-height:44px}
+@media(max-width:680px){#zen36{top:max(210px,calc(env(safe-area-inset-top) + 196px))}}@media(max-height:520px){body.drive #zen36{right:118px}}
+body.zen36>:not(canvas):not(#zen36){display:none!important}
+body.zen36 #zen36,body.drive.zen36 #zen36{top:auto;right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));background:#101e3099}
+</style>
+<button id="zen36" aria-pressed="false" hidden>メニューを かくす</button>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第36版　画面の整理</b><br>「さんぽ」に「メニューを かくす」をつけました。右下の「☰ メニュー」で もどります。左上の名前を「秋葉原」から「総武線　水道橋〜錦糸町」に直し、街とつながっていなかった「山手線を一周」の路線図をなくしました。走っている山手線の電車は そのままです。</p>
 <p><b>第35版　大横川親水公園</b><br>両国と錦糸町の間の大横川親水公園を、岩の小川と石だたみの道、藤棚とまるい噴水池、芝生広場、テニスコート、青い噴水広場に作り直しました。小川・池・道・階段・コートの位置は OpenStreetMap（Overture Maps 経由、ODbL 1.0）、藤棚の位置は PLATEAU 2025、場所ごとの使われ方は 墨田区の公開資料（令和7年12月）を参考にしました。<b>推定</b>：岩・木・ベンチ・灯の1つずつの位置、噴水と遊具の形、舗装の色。実際の公園は道路より低い所がありますが、ここでは平らです。「さんぽ」は指をはらうと すべるように進みます。</p>
 <p><b>第34版　さんぽで錦糸町へ</b><br>「さんぽ」で錦糸町まで歩けるようにしました。「駅・建物を選ぶ」から、6つの駅へ直接とべます。スマホの運転中に 速さの表示の下へ かくれていた選ぶ欄を、下のボタンの上へ移しました。</p>
 <p><b>第33版　大きい交差点</b><br>広い通りどうしの交差点の中に浮いていた歩道・白線・中央分離帯をなくし、車道の中にあった信号機・街灯・木を道ばたへ寄せました。<b>推定</b>：信号機などの位置。</p>
@@ -470,7 +463,7 @@ function refresh14(now){
  }
  pump14()
 }
-const {blocks,water,streets,loop,axis}=city
+const {blocks,water,streets,axis}=city
 // Follow the LOD2 footprint around the curved corner and delivery entrance.
 blocks[252][1]=[30.57,-23.28,30.05,-21,29.67,-19.21,29.2,-16.75,28.99,-12.99,28.93,-10.78,29.28,-6.93,29.46,-5.68,29.69,-4.59,30.23,-3.85,30.84,-3.17,31.52,-2.83,32.17,-2.55,39.97,-1.65,39.61,1.48,41.65,1.72,41.56,-11.79,41.35,-14.06,41.52,-24.82,34.71,-25.16,34.52,-22.35,31.07,-22.46,31.12,-23.11,31.06,-23.37,30.98,-23.45,30.82,-23.46,30.68,-23.43,30.57,-23.28]
 blocks[216][0]=34.82;blocks[1032][0]=25.04;blocks[252][0]=14.54
@@ -5097,6 +5090,13 @@ function turn20(old,next){
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);fling35=null;trail35=[]
 }
+// さんぽ中に まわりのメニューを ぜんぶかくす（選んだ方を 次の時も おぼえておく）。運転中に さんぽへ来た時は 電車を一時停止してから かくす
+let zen36=false,zenNow36=null;try{zen36=localStorage.getItem('sobu-zen36')==='1'}catch(_){}
+const zenB36=document.querySelector('#zen36')
+function syncZen36(){const can=walking20()&&!flat,now=can?(zen36?2:1):0;if(now===zenNow36)return;zenNow36=now
+ if(now===2&&DRV.on&&!st.paused){setPause(true);running=true} // 自分の電車だけ止め、街の電車は 走らせておく
+ zenB36.hidden=!can;document.body.classList.toggle('zen36',now===2);zenB36.setAttribute('aria-pressed',String(now===2));zenB36.textContent=now===2?'☰ メニュー':'メニューを かくす'}
+zenB36.onclick=()=>{zen36=!zen36;try{localStorage.setItem('sobu-zen36',zen36?'1':'0')}catch(_){}syncZen36()}
 // 指をはらうと しばらく すべるように進む（遠い駅まで 何度もなぞらずに行けるように）
 let fling35=null,still35=matchMedia('(prefers-reduced-motion:reduce)').matches
 function glide35(dt){if(!fling35)return;if(!walking20()||pts.size){fling35=null;return}
@@ -5136,74 +5136,6 @@ canvas.onpointermove=e=>{
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*(walking20()?.0012:.001)))}
 function resize(){if(flat)return;safePose=null;camera.aspect=canvas.clientWidth/canvas.clientHeight;if(mode===0)camera.fov=stationFov();if(mode===7)camera.fov=camera.aspect<.8?89:67;if(mode===1)camera.fov=closeUp?(camera.aspect<.8?82:59):tours[shop][7]+(camera.aspect<.8?14:0);camera.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)}
 window.onresize=resize;display()
-const ring=document.querySelector('#ring'),svg=ring.querySelector('svg'),out=ring.querySelector('output')
-const [stations,paths]=loop
-let step=2,way=1,going=true,progress=0
-let d='M'+paths.flat().map(p=>p.join(' ')).join(' L')
-svg.innerHTML='<path d="'+d+'" fill="none" stroke="#153d35" stroke-width="28"/><path d="'+d+'" fill="none" stroke="#81cd40" stroke-width="19"/><path d="'+d+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 9"/>'+paths.map((p,i)=>'<path fill="none" id="way'+i+'" d="M'+p.join(' L')+'"/>').join('')
-const rails=paths.map((p,i)=>svg.querySelector('#way'+i)),lengths=rails.map(p=>p.getTotalLength())
-function put(tag,attrs,txt){
- let g=document.createElementNS('http://www.w3.org/2000/svg',tag)
- for(let k in attrs)g.setAttribute(k,attrs[k])
- if(txt)g.textContent=txt
- svg.appendChild(g);return g
-}
-const labels=stations.map((name,i)=>{
- let [x,y]=paths[i][0],side=i<10||i>=24?1:-1
- let X=x+side*36,Y=y+10
- if(i===9){side=-1;X=x-8;Y=y-46}
- if(i===11){X=x-54;Y=y+56}
- if(i===10){X=x-52;Y=y-41}
- if(i===23){X=x-43;Y=y+52}
- if(i===24)Y=y+22
- let g=put('g',{role:'button',tabindex:0,'aria-label':name+'駅から出発'})
- g.append(put('circle',{cx:x,cy:y,r:16,fill:'#fff',stroke:'#18453a','stroke-width':6}),put('text',{x:X,y:Y,'text-anchor':side===1?'start':'end'},name))
- g.onclick=()=>{step=i;progress=0;going=true;showLoop()}
- g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}
- return g
-})
-put('rect',{x:-506,y:34,width:359,height:272,rx:32,fill:'#fff'})
-put('rect',{x:-389,y:56,width:125,height:59,rx:14,fill:'#16764f'})
-function centerText(y,size,fill){
- let label=put('text',{x:-327,y,'text-anchor':'middle',style:'font-size:'+size+'px;fill:'+fill})
- return label
-}
-const code=centerText(99,36,'white'),current=centerText(189,49,'#102f30'),nextStop=centerText(258,33,'#16764f')
-const dot=put('circle',{'pointer-events':'none',r:21,fill:'#ffbd39',stroke:'#132f3e','stroke-width':7})
-const play=document.querySelector('#playloop'),reverse=document.querySelector('#reverse')
-function showLoop(){
- let next=(step+way+30)%30,i=way===1?step:next
- let pct=Math.max(0,(progress-.27)/.73)
- let pt=rails[i].getPointAtLength(lengths[i]*(way===1?pct:1-pct))
- dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y)
- code.textContent='JY '+String(step+1).padStart(2,'0')
- current.textContent=stations[step]
- current.style.fontSize=stations[step].length>5?'36px':'48px'
- nextStop.textContent='つぎは '+stations[next]
- nextStop.style.fontSize=stations[next].length>5?'27px':'33px'
- labels.forEach((g,i)=>{
-  g.firstChild.setAttribute('fill',i===step?'#ffbd39':i===next?'#81cd40':'#fff')
- })
- out.textContent=stations[step]+' → '+stations[next]
- play.textContent=going?'Ⅱ 停止':'▶ 再生'
- reverse.textContent=(way===1?'内回り':'外回り')+' ⇄'
-}
-play.onclick=()=>{going=!going;showLoop()}
-reverse.onclick=()=>{
- if(progress>.27){step=(step+way+30)%30;progress=1.27-progress}
- way*=-1;showLoop()
-}
-document.querySelector('#depart').onclick=()=>{
- document.querySelector('#back').click()
- if(flat){flat=false;display()}
- focus=way===1?1:4;select.value=String(focus)
- view(4);time=-routes[focus][4]+.5
- running=true;document.querySelector('#run').textContent='Ⅱ 停止'
- step=2;progress=0
-}
-document.querySelector('#openloop').onclick=()=>{document.querySelector('details').open=false;ring.hidden=false;document.body.classList.add('ring');showLoop()}
-document.querySelector('#back').onclick=()=>{ring.hidden=true;document.body.classList.remove('ring')}
-
 let last=performance.now()
 function updateCamera(){
  if(window.__camHook){window.__camHook(camera,town,T,line,S);return}
@@ -5259,13 +5191,9 @@ function updateCamera(){
 
 function frame(now){
  if(document.hidden){last=now;requestAnimationFrame(frame);return}
- if(!ring.hidden){
- if(going){progress+=Math.min(.3,(now-last)/1000)/2.8;if(progress>=1){step=(step+way+30)%30;progress-=1}showLoop()}
- last=now;requestAnimationFrame(frame);return
- }
  // 低フレームレートでも時間が飛ばないよう、最大0.25秒を0.05秒ずつ刻む
  if(DRV.on){let left=Math.min(.25,Math.max(0,(now-last)/1000));while(left>1e-6){const h=Math.min(.05,left);driveTick(h);left-=h}}
- glide35(Math.min(.1,Math.max(0,(now-last)/1000)))
+ syncZen36();glide35(Math.min(.1,Math.max(0,(now-last)/1000)))
  if(running)time+=Math.min(.25,(now-last)/1000)
  if((mode===4||mode===5)&&routes[focus][0]===0&&!DRV.on){
   const phase=routes[focus][4],q=S.service(time,phase)
