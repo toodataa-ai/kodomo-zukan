@@ -4154,10 +4154,67 @@ const city28=(()=>{
  let seed=7;const rnd28=()=>(seed=(seed*16807)%2147483647)/2147483647
  const geo=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.55,metalness:.1})
  // 車の形：[前後, 高さ, 長さ, 高さ, はば(割合), 色(-1=車体色)]
+ // 車の 形：横から 見た 形を 押し出して 丸みを つけ、窓ガラス・タイヤ・ライト・バンパー・ミラー・ナンバーを つける
+ // 色を ぬる 部分（paint）と 色の 決まった 部分（detail）の 2つの 形に 分ける。x＝前、y＝上、z＝横（1＝約4.2m）
+ const carGeo28=(()=>{
+  const C=new T.Color()
+  function merge(list){let n=0;const geos=list.map(([g,m,c])=>{let q=g.index?g.toNonIndexed():g.clone();if(m)q.applyMatrix4(m);q.computeVertexNormals();n+=q.attributes.position.count;return [q,c]})
+   const P=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3);let o=0
+   for(const [q,c] of geos){const k=q.attributes.position.count;P.set(q.attributes.position.array,o*3);N.set(q.attributes.normal.array,o*3);C.setHex(c??0xffffff);for(let i=0;i<k;i++)K.set([C.r,C.g,C.b],(o+i)*3);o+=k}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(K,3));g.computeBoundingSphere();return g}
+  const mx=(x,y,z,sx=1,sy=1,sz=1,ry=0,rx=0,rz=0)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz))
+  const side=(pts,w,bev=.018)=>{const s=new T.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath()
+   const g=new T.ExtrudeGeometry(s,{depth:w-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.8,bevelSegments:2,curveSegments:4});g.translate(0,0,-(w-2*bev)/2);return g}
+  const box=new T.BoxGeometry(),wheel=new T.CylinderGeometry(1,1,1,14),hub=new T.CylinderGeometry(1,1,1,10)
+  const GLASS=0x1f2b33,TIRE=0x18191b,HUB=0xb9bec1,BUMP=0x2a2d30,HEAD=0xf4f1de,TAIL=0xc0261e,PLATE=0xeeeee2,BLACK=0x151719
+  function wheels(list,xs,W,r){for(const x of xs)for(const s of [-1,1]){list.push([wheel,mx(x,r,s*(W/2-.03),r,.07,r,0,Math.PI/2),TIRE]);list.push([hub,mx(x,r,s*(W/2-.004),r*.55,.02,r*.55,0,Math.PI/2),HUB])}}
+  function lights(list,L,W,y,h,front=HEAD,back=TAIL){for(const s of [-1,1]){list.push([box,mx(L/2+.004,y,s*W*.36,.02,h,W*.18),front]);list.push([box,mx(-L/2-.004,y,s*W*.38,.02,h,W*.14),back])}
+   list.push([box,mx(L/2+.01,.1,0,.03,.05,W*.96),BUMP]);list.push([box,mx(-L/2-.01,.1,0,.03,.05,W*.96),BUMP])
+   list.push([box,mx(L/2+.026,.115,0,.004,.032,.075),PLATE]);list.push([box,mx(-L/2-.026,.14,0,.004,.032,.075),PLATE])}
+  // 0 セダン
+  function sedan(taxi){const L=1.08,W=.43,paint=[],det=[]
+   paint.push([side([[-.54,.075],[.54,.075],[.545,.15],[.515,.205],[.22,.232],[-.3,.236],[-.5,.225],[-.548,.16]],W)])
+   det.push([side([[.2,.232],[.06,.335],[-.2,.335],[-.36,.236]],W*.84,.01),null,GLASS])
+   paint.push([side([[.06,.332],[-.2,.332],[-.205,.35],[.055,.35]],W*.86,.008)])
+   for(const x of [-.07])for(const s of [-1,1])paint.push([box,mx(x,.285,s*W*.42,.03,.1,.02)])      // ピラー
+   for(const s of [-1,1])det.push([box,mx(.17,.245,s*(W/2+.02),.05,.03,.04),BLACK])                  // ミラー
+   det.push([box,mx(.5,.16,0,.01,.04,W*.45),BLACK])                                                  // グリル
+   if(taxi){det.push([box,mx(-.05,.37,0,.09,.04,.05),0xf7f3e3]);det.push([box,mx(-.05,.37,0,.092,.012,.052),0xe3702b])}
+   wheels(det,[.33,-.33],W,.08);lights(det,L,W,.18,.035);return {paint:merge(paint),detail:merge(det),L,W}}
+  // 1 軽・ワゴン（背が高い 四角い 形）
+  function wagon(){const L=.82,W=.36,paint=[],det=[]
+   paint.push([side([[-.41,.07],[.41,.07],[.415,.16],[.36,.22],[.24,.25],[-.405,.25],[-.415,.16]],W)])
+   det.push([side([[.24,.25],[.13,.43],[-.38,.43],[-.4,.25]],W*.86,.01),null,GLASS])
+   paint.push([side([[.13,.425],[-.385,.425],[-.39,.45],[.12,.45]],W*.88,.008)])
+   for(const x of [-.05,-.25])for(const s of [-1,1])paint.push([box,mx(x,.34,s*W*.43,.03,.17,.02)])
+   for(const s of [-1,1])det.push([box,mx(.2,.27,s*(W/2+.02),.04,.03,.035),BLACK])
+   wheels(det,[.27,-.27],W,.07);lights(det,L,W,.19,.04);return {paint:merge(paint),detail:merge(det),L,W}}
+  // 2 バス
+  function bus(){const L=2.6,W=.6,paint=[],det=[]
+   paint.push([side([[-1.3,.08],[1.3,.08],[1.3,.7],[1.27,.74],[-1.27,.74],[-1.3,.7]],W,.03)])
+   for(const s of [-1,1])det.push([box,mx(-.05,.5,s*(W/2+.002),2.2,.2,.01),GLASS])                  // 横の 窓
+   det.push([box,mx(1.302,.45,0,.01,.3,W*.88),GLASS]);det.push([box,mx(1.303,.66,0,.01,.06,W*.6),0xf2b233]) // 前の 窓・行き先
+   det.push([box,mx(-1.302,.55,0,.01,.14,W*.7),GLASS])
+   det.push([box,mx(.98,.3,W/2+.003,.32,.38,.01),GLASS])                                              // ドア
+   det.push([box,mx(0,.76,0,.9,.05,W*.7),0xc9ccc9])                                                   // 屋根の 上の 機械
+   for(const s of [-1,1])det.push([box,mx(1.3,.58,s*(W/2+.03),.02,.12,.02),BLACK])
+   wheels(det,[.82,-.75],W,.1);lights(det,L,W,.2,.05);return {paint:merge(paint),detail:merge(det),L,W}}
+  // 3 トラック（運転席は ぬる、荷台の 箱は 白）
+  function truck(){const L=1.7,W=.5,paint=[],det=[]
+   paint.push([side([[.42,.08],[.85,.08],[.85,.44],[.78,.52],[.42,.52]],W,.02)])
+   det.push([box,mx(.845,.37,0,.02,.13,W*.84),GLASS]);for(const s of [-1,1])det.push([box,mx(.66,.38,s*(W/2+.002),.22,.12,.01),GLASS])
+   det.push([side([[-.85,.12],[.38,.12],[.38,.7],[-.85,.7]],W*1.02,.01),null,0xecebe4])              // 荷台の 箱
+   det.push([box,mx(-.24,.1,0,1.25,.04,W*.8),BUMP])
+   for(const s of [-1,1])det.push([box,mx(.86,.44,s*(W/2+.03),.02,.1,.02),BLACK])
+   wheels(det,[.62,-.35,-.6],W,.085);lights(det,L,W,.17,.04);return {paint:merge(paint),detail:merge(det),L,W}}
+  return [sedan(false),wagon(),bus(),truck(),sedan(true)]
+ })()
  const KINDS=[
-  {L:1.08,W:.43,v:1.9,n:.78,parts:[[0,.2,1,.24,1,-1],[-.04,.4,.56,.18,.92,0x24323c],[-.04,.5,.5,.03,.88,-1],[0,.07,.82,.1,1.02,0x1c1f22],[.53,.22,.02,.05,.8,0xf3f0dc],[-.53,.22,.02,.05,.8,0xb3261e]],paint:[0xf2f2ef,0x1f2327,0x9aa2a8,0x24406e,0xb8281f,0xdcd8cc,0x50585f,0x2c5a3c]},
-  {L:2.6,W:.6,v:1.6,n:.1,parts:[[0,.42,1,.62,1,-1],[0,.54,.96,.2,1.01,0x22313b],[0,.08,.86,.12,1.02,0x1c1f22],[.5,.45,.01,.5,.9,0x22313b]],paint:[0xe9ece6,0x3f8a4b]},
-  {L:1.7,W:.5,v:1.6,n:.12,parts:[[-.15,.45,.68,.58,1,0xe6e6e0],[.35,.33,.28,.42,1,-1],[.44,.4,.1,.2,.96,0x22313b],[0,.08,.86,.12,1.02,0x1c1f22]],paint:[0x2d5fa8,0xf2f2ef,0x3d7a45]},
+  {g:0,L:1.08,v:1.9,n:.46,paint:[0xf2f2ef,0x1f2327,0x9aa2a8,0x24406e,0xb8281f,0xdcd8cc,0x5b6066,0xf4f4f0]},
+  {g:1,L:.82,v:1.8,n:.26,paint:[0xf4f4f0,0xc9cdd0,0x9fc1d8,0xe8dcc0,0xf0c9c9,0x2b2e33,0x7fa37d]},
+  {g:2,L:2.6,v:1.6,n:.08,paint:[0xe9ece6,0x3f8a4b,0xf2f2ee,0x2c6fb2]},
+  {g:3,L:1.7,v:1.6,n:.12,paint:[0x2d5fa8,0xf2f2ef,0x3d7a45,0xd9d9d2]},
+  {g:4,L:1.08,v:1.9,n:.08,paint:[0x1b1d20,0xf2c230,0x2e7d4f,0xf3f1e8,0x2b4f8c]}
  ]
  const cars=[],people=[]
  const PH=typeof PHONE28!=='undefined'&&PHONE28,lowm=typeof LOWMEM28!=='undefined'&&LOWMEM28
@@ -4166,17 +4223,23 @@ const city28=(()=>{
   const f=E[e*2],hw=f.hw
   let n=Math.floor(f.L/(hw>=1?carGap:carGap*2.2))
   for(let j=0;j<n;j++){
-   const r=rnd28(),kind=r<KINDS[0].n?0:r<KINDS[0].n+KINDS[1].n&&hw>=1.2?1:hw>=1?2:0,K=KINDS[kind]
+   let r=rnd28(),kind=0;for(let q=0;q<KINDS.length;q++){if(r<KINDS[q].n){kind=q;break}r-=KINDS[q].n}
+   if(kind===2&&hw<1.2||kind===3&&hw<1)kind=0
+   const K=KINDS[kind]
    cars.push({k:kind,dir:j%2?-1:1,ed:e*2+(j%2),s:(j+.5)/n*f.L,seg:0,v:K.v*(.92+.16*rnd28()),col:K.paint[Math.floor(rnd28()*K.paint.length)],x:0,y:0,z:0,on:false})
   }
   let m=Math.floor(f.L/(hw>=1?walkGap:walkGap*2))
   for(let j=0;j<m;j++)people.push({ed:e*2+(j%2),s:rnd28()*f.L,seg:0,v:.26+.1*rnd28(),side:rnd28()<.5?-1:1,walk:rnd28()*9,coat:coats21[Math.floor(rnd28()*8)],pants:[0x2a3038,0x3a4450,0x5a5348,0x1f2329][Math.floor(rnd28()*4)],k:.9+.2*rnd28(),x:0,y:0,z:0,on:false,person:true})
  }
- const carParts=cars.reduce((t,c)=>t+KINDS[c.k].parts.length,0),PP=6
- const carMesh=new T.InstancedMesh(geo,mat,carParts),pplMesh=new T.InstancedMesh(geo,mat,people.length*PP)
- for(const m of [carMesh,pplMesh]){m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;root.add(m)}
+ const PP=6,pplMesh=new T.InstancedMesh(geo,mat,people.length*PP)
  const col=new T.Color(),zero=new T.Matrix4().makeScale(0,0,0)
- let t0=0;cars.forEach(c=>{c.i0=t0;KINDS[c.k].parts.forEach((p,j)=>{carMesh.setColorAt(t0,col.setHex(p[5]<0?c.col:p[5]));carMesh.setMatrixAt(t0++,zero)})})
+ const paintMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.35}),detMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.15})
+ const banks=KINDS.map((K,q)=>{const list=cars.filter(c=>c.k===q),G=carGeo28[K.g];if(!list.length)return null
+  const p=new T.InstancedMesh(G.paint,paintMat,list.length),d=new T.InstancedMesh(G.detail,detMat,list.length)
+  list.forEach((c,i)=>{c.j=i;p.setColorAt(i,col.setHex(c.col));p.setMatrixAt(i,zero);d.setMatrixAt(i,zero)})
+  for(const m of [p,d]){m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.castShadow=true;root.add(m)}
+  return {p,d}})
+ pplMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);pplMesh.frustumCulled=false;root.add(pplMesh)
  people.forEach((q,i)=>{q.i0=i*PP;[q.pants,q.pants,q.coat,0xe2ad88,q.coat,q.coat].forEach((c,j)=>{pplMesh.setColorAt(i*PP+j,col.setHex(c));pplMesh.setMatrixAt(i*PP+j,zero)})})
  const next=(a,person)=>{
   const ed=E[a.ed],opt=(adj.get(ed.end)||[]).filter(o=>E[o].e!==ed.e&&(!person||true))
@@ -4198,7 +4261,7 @@ const city28=(()=>{
   P.set(a.x+cy*fx+sy*side,a.y+y,a.z-sy*fx+cy*side)
   Eu.set(0,a.yaw,swing);Q.setFromEuler(Eu);Sc.set(w,h,d);M.compose(P,Q,Sc);mesh.setMatrixAt(idx,M)
  }
- return {cars:cars.length,people:people.length,move(time){
+ return {cars:cars.length,people:people.length,list:cars,move(time){
   let dt=last===null?0:time-last;last=time;if(!(dt>0)||dt>.25)dt=dt>0?.25:0
   camera.getWorldPosition(cam);const far=PH?95:130;tick++
   for(const a of cars){
@@ -4207,9 +4270,10 @@ const city28=(()=>{
    const hw=E[a.ed].hw,off=hw>=1?Math.min(hw*.45,.5):0
    place(a,off)
    const near=Math.abs(a.x-cam.x)+Math.abs(a.z-cam.z)<far
-   if(!near){if(a.on){for(let j=0;j<K.parts.length;j++)carMesh.setMatrixAt(a.i0+j,zero);a.on=false}continue}
+   const bk=banks[a.k]
+   if(!near){if(a.on){bk.p.setMatrixAt(a.j,zero);bk.d.setMatrixAt(a.j,zero);a.on=false}continue}
    a.on=true
-   K.parts.forEach((p,j)=>part(carMesh,a.i0+j,a,p[0]*K.L,p[1],p[2]*K.L,p[3],p[4]*K.W))
+   P.set(a.x,a.y,a.z);Eu.set(0,a.yaw,0);Q.setFromEuler(Eu);Sc.set(1,1,1);M.compose(P,Q,Sc);bk.p.setMatrixAt(a.j,M);bk.d.setMatrixAt(a.j,M)
   }
   for(const a of people){
    a.s+=a.v*dt;a.walk+=a.v*dt
@@ -4225,10 +4289,57 @@ const city28=(()=>{
    part(pplMesh,a.i0+3,a,0,.385*k,.07*k,.075*k,.065*k)
    for(const [j,sgn] of [[4,1],[5,-1]]){const t=-sgn*sw*.8;part(pplMesh,a.i0+j,a,Math.sin(t)*.07*k,(.29-Math.cos(t)*.07)*k,.035*k,.15*k,.035*k,t,sgn*.078*k)}
   }
-  carMesh.instanceMatrix.needsUpdate=pplMesh.instanceMatrix.needsUpdate=true
+  pplMesh.instanceMatrix.needsUpdate=true;for(const bk of banks)if(bk)bk.p.instanceMatrix.needsUpdate=bk.d.instanceMatrix.needsUpdate=true
  }}
 })()
 window.__city28=city28
+// 聖地化：秋葉原の外（x<-150, x>150）の 道路に、日本の 道路の 白線・横断歩道・停止線・縁石・ガードパイプを つける（lanes28 の 中心線と はばから）
+// 1 = 約4.2m。外側線 15cm、車線の 破線 5m おき、横断歩道の しま 45cm・長さ 4m、停止線 45cm
+const roads28=(()=>{
+ if(!lanes28||renderer.cpu)return null
+ const deg=new Map(),nodeR=new Map()
+ for(const [a,b,hw]of lanes28)for(const n of [a,b]){deg.set(n,(deg.get(n)||0)+1);nodeR.set(n,Math.max(nodeR.get(n)||0,hw))}
+ const lists=new Map(),pose=new T.Object3D()
+ const put=(c,x,y,z,w,h,d,ry)=>{if(!lists.has(c))lists.set(c,[]);pose.position.set(x,y,z);pose.rotation.set(0,ry,0);pose.scale.set(w,h,d);pose.updateMatrix();lists.get(c).push(pose.matrix.clone())}
+ const WHITE=0xf1f1ea,CURB=0xc4c2b8,PIPE=0xe9ebe6
+ const core=x=>x>-150&&x<150
+ for(const [a,b,hw,p]of lanes28){
+  const n=p.length/3;if(n<2)continue
+  const c=[0];for(let i=1;i<n;i++)c.push(c[i-1]+Math.hypot(p[i*3]-p[i*3-3],p[i*3+2]-p[i*3-1]))
+  const L=c[n-1];if(L<.4)continue
+  const at=s=>{let i=0;while(i<n-2&&c[i+1]<s)i++;const l=Math.max(1e-6,c[i+1]-c[i]),u=Math.min(1,Math.max(0,(s-c[i])/l)),dx=(p[i*3+3]-p[i*3])/l,dz=(p[i*3+5]-p[i*3+2])/l
+   return [p[i*3]+(p[i*3+3]-p[i*3])*u,p[i*3+1]+(p[i*3+4]-p[i*3+1])*u,p[i*3+2]+(p[i*3+5]-p[i*3+2])*u,dx,dz]}
+  const [mx]=at(L/2);if(core(mx))continue
+  const ja=deg.get(a)>=3?(nodeR.get(a)+.25):0,jb=deg.get(b)>=3?(nodeR.get(b)+.25):0  // 交差点の 中は 線を 引かない
+  const s0=ja,s1=L-jb;if(s1-s0<.3)continue
+  // 線を s0〜s1 の 間に、横に off ずらして、長さ step ごとに 区切って 置く（dash<1 なら 破線）
+  const line=(off,wid,col,dash,period,h=.004,lift=.012)=>{
+   for(let s=s0;s<s1;s+=period){const e=Math.min(s1,s+period*dash);if(e-s<.05)continue
+    const [x,y,z,dx,dz]=at((s+e)/2);put(col,x+dz*off,y+lift+h/2,z-dx*off,e-s,h,wid,Math.atan2(-dz,dx))}}
+  if(hw>=.5)for(const sd of [-1,1])line(sd*(hw-.09),.036,WHITE,1,.8)                  // 車道外側線
+  if(hw>=1.6)for(const sd of [-1,1])line(sd*hw*.5,.036,WHITE,.5,2.36)                  // 車線の 破線
+  if(hw>=.85)for(const sd of [-1,1])line(sd*(hw+.025),.05,CURB,1,.9,.045,0)             // 縁石
+  if(hw>=1.3)for(const sd of [-1,1]){                                                  // ガードパイプ
+   line(sd*(hw+.12),.012,PIPE,.92,1.1,.012,.2);line(sd*(hw+.12),.012,PIPE,.92,1.1,.012,.12)
+   for(let s=s0+.3;s<s1-.3;s+=.55){const [x,y,z,dx,dz]=at(s);put(PIPE,x+dz*sd*(hw+.12),y+.1,z-dx*sd*(hw+.12),.012,.2,.012,0)}}
+  // 交差点の 手前：横断歩道と 停止線
+  for(const [end,j] of [[a,ja],[b,jb]]){
+   if(!j||hw<.6||L<j*2+1.6)continue
+   const s=end===a?j+.55:L-j-.55,[x,y,z,dx,dz]=at(s),ry=Math.atan2(-dz,dx)
+   for(let t=-hw+.15;t<=hw-.15;t+=.21)put(WHITE,x+dz*t,y+.014,z-dx*t,.95,.004,.105,ry)
+   const s2=end===a?s+.95:s-.95,[X,Y,Z,ex,ez]=at(s2),side=end===a?-1:1               // 交差点へ 向かう 車線（左側）に 停止線
+   put(WHITE,X+ez*side*hw*.5,Y+.014,Z-ex*side*hw*.5,.1,.004,hw-.1,Math.atan2(-ez,ex))
+  }
+ }
+ const g=new T.BoxGeometry();let count=0
+ for(const [c,list]of lists){
+  const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:c,roughness:c===WHITE?.6:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),list.length)
+  list.forEach((q,i)=>m.setMatrixAt(i,q));m.receiveShadow=true;m.computeBoundingSphere();root.add(m);count+=list.length
+ }
+ return {count}
+})()
+window.__roads28=roads28
+
 function update(time){
  extCells.move(time);traffic(time);city28?.move(time)
  syncActors21()
