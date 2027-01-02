@@ -22,14 +22,18 @@ export function bend(a,b,n=10,cap=99){
 const turnOf=(ax,az,bx,bz)=>Math.atan2(ax*bz-az*bx,ax*bx+az*bz)   // +＝右へ（z が南向きなので）
 const kindOf=t=>t<-.6?2:t>.6?4:1                                    // 1=直進 2=左 4=右
 
+// 車線の数：大通りは 1車線2.8m、それより細い道は 3.15m として 幅から決める（推定）
+export const lanesIn=(w,c)=>Math.max(1,Math.floor(w/(c>0&&c<4?.655:.74)))
 // ---- 今の道路から 車線を作る。k＝1つの向きの道 {P,L,hw,one,lanes,a,b,c,e}
-export const sideOf=(k,i)=>k.one?k.hw-2*k.hw*(i+.5)/k.lanes:k.lanes===1?(k.hw<.42?0:Math.min(k.hw*.5,.37)):k.hw*(1-(i+.5)/k.lanes)
+export const sideOf=(k,i)=>k.one?k.hw-(k.hw+(k.inn||k.hw))*(i+.5)/k.lanes:k.lanes===1?(k.hw<.42?0:Math.min(k.hw*.5,.37)):k.hw*(1-(i+.5)/k.lanes)
 export function inferred(adj,sigN){
  const hub=new Map()
  // 道幅が 短い間（長さ8未満）だけ 前後より広い所は、前後の幅で走る（ふくらみに合わせて 波打たない）
  const wid=k=>{if(k.dw)return k.dw;let hw=k.hw;if(k.L<8&&k.c>0){let m=0;for(const at of [0,1]){const q=k.r.at(at?k.L:0),sg=at?1:-1;let b=0;for(const o of adj.get(at?k.b:k.a)||[]){if(!o.car||o.dead||o.e===k.e||o.one!==k.one)continue;const v=o.r.at(0);if((v[3]*q[3]+v[4]*q[4])*sg>.9)b=Math.max(b,o.hw)}m=Math.max(m,b)}if(m>.3&&m<hw)hw=m}
-  return k.dw={hw,one:k.one,lanes:hw===k.hw?k.lanes:Math.max(1,Math.floor((k.one?2*hw:hw)/.74))}}
+  return k.dw={hw,one:k.one,inn:hw===k.hw?k.inn:0,lanes:hw===k.hw?k.lanes:lanesIn(k.one?2*hw:hw,k.c)}}
  const num=k=>wid(k).lanes,side=(k,i)=>sideOf(wid(k),i)
+ // 信号のある1つの大きな交差点の 中にある短い道：ここでは 信号を待たない
+ const inner=k=>{const a=sigN.get(k.a),b=sigN.get(k.b);return !!a&&!!b&&a.cl!==undefined&&a.cl===b.cl}
  const live=n=>(adj.get(n)||[]).filter(k=>k.car&&!k.dead)
  // 交差点で どれだけ手前から 曲がり始めるか：交わる道の半分の幅まで
  // 角を 半径4.5mより急に 曲がらないだけの 余裕をとる。車線の位置が横へずれる所は その4倍の長さで 寄せる
@@ -38,20 +42,34 @@ export function inferred(adj,sigN){
   return Math.min(k.L*.45,Math.max(g,cnt>2?Math.max(.45,r+.25):0))}
  const lane=(k,i)=>{k.lp??=[];if(k.lp[i])return k.lp[i];const t0=trim(k.a,k,false),t1=trim(k.b,k,true),Q=[k.r.at(t0).slice(0,3)];for(let j=0;j<k.r.c.length;j++)if(k.r.c[j]>t0+.05&&k.r.c[j]<k.L-t1-.05)Q.push(k.P[j]);Q.push(k.r.at(k.L-t1).slice(0,3))
   const p=track(round(shift(Q,side(k,i))));Object.assign(p,{k,i,t0,node:group(k.b),q:[],cx:new Map(),turn:0,prio:k.c,low:k.c>=5,bare:k.e.bare})
-  if(sigN.has(k.b)&&k.c>0)p.stop=Math.min(p.L,k.L-t0-1.75);else p.stop=p.L
+  if(k.c>0&&sig(k))p.stop=Math.min(p.L,k.L-t0-1.75);else p.stop=p.L
   Object.defineProperty(p,'left',{get:()=>i>0?lane(k,i-1):null});Object.defineProperty(p,'right',{get:()=>i<num(k)-1?lane(k,i+1):null});return k.lp[i]=p}
  // 広い通りどうしの交差点は 地図では 短いつなぎ道（車道の端が無い 長さ6.5未満、または 車が収まらない長さ2.6未満）に分かれている。中の道は 通り道にせず、まとめて1つの交差点とみなす
- const mid=k=>k.c>0&&(k.L<2.6||k.L<6.5&&k.e.bare)&&live(k.b).some(n=>n.e!==k.e)&&live(k.a).some(n=>n.e!==k.e)
- const group=n=>{if(!hub.size){const root=m=>{while(hub.has(m)&&hub.get(m)!==m)m=hub.get(m);return m};for(const [m,L] of adj)for(const k of L)if(k.car&&!k.dead&&mid(k)){const a=root(m),b=root(k.b);if(a!==b){hub.set(a,b)}hub.has(b)||hub.set(b,b)}for(const m of [...hub.keys()])hub.set(m,root(m));hub.set('ok','ok')}return hub.get(n)??n}
+ const mid0=k=>k.c>0&&(k.L<2.6||k.L<6.5&&k.e.bare||k.L<9&&inner(k))&&live(k.b).some(n=>n.e!==k.e)&&live(k.a).some(n=>n.e!==k.e)
+ // ガード下などで 短い道が長く続く所を 丸ごと1つの交差点にすると 向こうへ抜けられない。短い道から順にまとめ、さしわたし 約55m をこえる分は ふつうの道にする
+ const wideE=new Set()
+ const build=()=>{wideE.clear();const M=[],box=new Map(),root=m=>{while(hub.has(m)&&hub.get(m)!==m)m=hub.get(m);return m};hub.set('ok','ok')
+  for(const L of adj.values())for(const k of L)if(k.car&&!k.dead&&mid0(k))M.push(k);M.sort((a,b)=>a.L-b.L)
+  const bx=(m,q)=>box.get(m)||[q[0],q[2],q[0],q[2]]
+  for(const k of M){const a=root(k.a),b=root(k.b);if(a===b){hub.has(b)||hub.set(b,b);continue}const A=bx(a,k.r.at(0)),B=bx(b,k.r.at(k.L)),C=[Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[2],B[2]),Math.max(A[3],B[3])]
+   if(Math.hypot(C[2]-C[0],C[3]-C[1])>(k.L<1.5?17:13)){wideE.add(k.e);continue}
+   hub.set(a,b);hub.has(b)||hub.set(b,b);box.set(b,C)}
+  for(const m of [...hub.keys()])hub.set(m,root(m))}
+ const mid=k=>{if(!hub.size)build();return mid0(k)&&!wideE.has(k.e)}
+ const group=n=>{if(!hub.size)build();return hub.get(n)??n}
  // この車線から行ける先：左折は左はし、右折は右はしの車線から。Uターンはしない
  const next=p=>{const k=p.k,e=p.at(p.L),all=[],seen=new Set([k.a,k.b])
-  const dig=(n,d)=>{for(const o of live(n)){if(o.e===k.e||k.c!==0&&o.c===0&&k.c>=5)continue;if(mid(o)){if(d<4&&!seen.has(o.b)){seen.add(o.b);dig(o.b,d+1)}}else if(!all.includes(o))all.push(o)}};dig(k.b,0)
+  const dig=(n,d)=>{for(const o of live(n)){if(o.e===k.e||k.c!==0&&o.c===0&&k.c>=5)continue;if(mid(o)){if(d<9&&!seen.has(o.b)){seen.add(o.b);dig(o.b,d+1)}}else if(!all.includes(o))all.push(o)}};dig(k.b,0)
   const C=[];for(const n of all){const v=n.r.at(Math.min(.3,n.L/2)),q=lane(n,0).at(0),t=turnOf(e[3],e[4],v[3],v[4]),f=(q[0]-e[0])*e[3]+(q[2]-e[2])*e[4];if(Math.abs(t)>2.5||f<-.4)continue
-   C.push([n,t,kindOf(t),n.hw*(Math.abs(t)<.5?3:1)*(live(n.b).some(o=>o.e!==n.e)||typeof n.b==='string'?1:.05)])}
+   C.push([n,t,kindOf(t),(n.day?(n.c===0&&k.c>0?150:n.day[0])/300:n.hw)*(Math.abs(t)<.5?4:t>0?.3:1)*(live(n.b).some(o=>o.e!==n.e)||typeof n.b==='string'?1:.05)])}
   const pick=free=>C.filter(([,,d])=>free||num(k)===1||!(d===2&&p.i>0||d===4&&p.i<num(k)-1)).map(([n,,d,w])=>{const j=d===2?0:d===4?num(n)-1:num(k)===1?0:Math.min(num(n)-1,Math.round(p.i*(num(n)-1)/Math.max(1,num(k)-1)));return [link(p,lane(n,j),d),w]})
   const O=pick(false);return O.length?O:pick(true)}
- const link=(p,to,d)=>{let c=p.cx.get(to);if(c&&!c.to.k?.dead)return c;c=track(bend(p.at(p.L),to.at(0),10,d===4?2.4:3.5));Object.assign(c,{to,from:p,node:p.node,q:[],turn:d,prio:p.prio,isCx:true,low:p.low});p.cx.set(to,c);return c}
- return {lane,next,link,mid,num,reset(){hub.clear()}}}
+ const link=(p,to,d)=>{let c=p.cx.get(to);if(c&&!c.to.k?.dead)return c;c=track(bend(p.at(p.L),to.at(0),10,d===4?2.4:3.5));Object.assign(c,{to,from:p,easy:d===1?easy(p.k,to.k):0,node:p.node,q:[],turn:d,prio:p.prio,isCx:true,low:p.low});p.cx.set(to,c);return c}
+ // この道の終わりで見る信号。交差点の中の 信号の付いていない点に着く道も 同じ交差点の信号を見る
+ const sig=k=>{const q=sigN.get(k.b);if(q)return q;const g=group(k.b);if(g===k.b&&!hub.has(g))return null;if(!hub.sig){hub.sig=new Map();for(const [n,q] of sigN)if(hub.has(n))hub.sig.set(hub.get(n),q)}return hub.sig.get(g)||null}
+ // 止まって確かめる必要のない所：2＝道のつなぎ目だけ、1＝信号の無い所で 細い道だけが交わる 広い道の直進
+ const easy=(k,t)=>{if(!k||!t||sig(k)||k.b!==t.a||group(k.b)!==k.b||k.c===0)return 0;let o=9;const S=new Set();for(const e of adj.get(k.b)||[])if(e.e!==k.e&&e.e!==t.e&&e.c<7&&!S.has(e.e)){S.add(e.e);o=Math.min(o,e.c)}return !S.size?2:k.c<4&&o>=5||k.c<3&&o>=4?1:0}
+ return {lane,next,link,mid,num,sig,reset(){hub.clear();hub.sig=null}}}
 
 // ---- Kageyu の車線：データの番号どおりに つなぐ
 export function kageyu(d,groundY){
@@ -73,9 +91,15 @@ export function kageyu(d,groundY){
 
 // ---- 走らせる。opt：light(path)→0青1黄2赤, next(path)→[[つなぎ線または次の車線,重み],…], rnd
 export function driver({light,next,rnd,onEnd}){
+ const shut=(t,a)=>t.stop<a.K.L+.15&&(light(t)>0||light(t,3.5)>0)   // 出た先の すぐ目の前が 赤（着くころに赤）で、止まる場所がない
  const act=new Map(),hit=new Map()                                // 交差点ごとの「いま中にいる車」、線どうしが ぶつかるか
- const clash=(a,b)=>{if(a===b||a.from&&a.from===b.from||a.K&&a.K===b.K&&a.from0===b.from0)return false;let m=hit.get(a);if(!m)hit.set(a,m=new Map());let r=m.get(b);if(r!==undefined)return r;r=false
-  const cut=p=>{const n=Math.max(2,Math.ceil(p.L/.3)),o=[];for(let i=0;i<=n;i++)o.push(p.at(p.L*i/n));return o},U=cut(a),V=cut(b);for(const u of U){for(const v of V)if(Math.hypot(u[0]-v[0],u[2]-v[2])<.62){r=true;break}if(r)break}m.set(b,r);return r}
+ const clash=(a,b)=>{if(a===b||a.from&&a.from===b.from||a.K&&a.K===b.K&&a.from0===b.from0||a.to!==b.to&&a.from?.k&&a.from.k===b.from?.k&&a.to?.k===b.to?.k)return false;   // 同じ道から同じ道へ 並んで進む車どうしは ぶつからない
+  let m=hit.get(a);if(!m)hit.set(a,m=new Map());let r=m.get(b);if(r!==undefined)return r;r=false
+  const cut=p=>{const n=Math.max(2,Math.ceil(p.L/.3)),o=[];for(let i=0;i<=n;i++)o.push(p.at(p.L*i/n));return o},U=cut(a),V=cut(b);for(let j=V.length-1;j>=0&&r===false;j--)for(const u of U)if(Math.hypot(u[0]-V[j][0],u[2]-V[j][2])<.62){r=b.L*Math.min(1,(j+1)/(V.length-1))+.01;break}m.set(b,r);return r}   // ぶつかる時は 相手の線の上で 最後にぶつかる所までの長さ
+ // 中にいる相手が もう ぶつかる所を通りすぎたか
+ const past=(c,b)=>{const u=b.end!==null?b.cx.L+b.a.od-b.end+b.a.K.L*.5+.1:b.a.p===b.cx?b.a.s:-9;return u-b.a.K.L/2>clash(c,b.cx)}
+ // 交差点の中で 止まっている車の 横を、ふれずに通れるか
+ const touch=(c,b)=>{const u=Math.cos(b.yaw)*b.K.L*.5,w=-Math.sin(b.yaw)*b.K.L*.5,n=Math.ceil(c.L/.3)+4;for(let i=0;i<=n;i++){const q=c.at(c.L*i/(n-4)-.3);for(const k of [-1,-.5,0,.5,1])if(Math.hypot(q[0]-b.x-u*k,q[2]-b.z-w*k)<.58)return true}return false}
  const weigh=L=>{let t=0;for(const v of L)t+=v[1];let r=rnd()*t;for(const v of L)if((r-=v[1])<=0)return v[0];return L[0]?.[0]||null}
  // 車の位置：前輪と後輪を 通り道の上に置いて、その間の向きを 車の向きにする（すべらない）
  const spot=(a,u)=>{let s=a.s+u,p=a.p,x;if(s>p.L&&a.nx){const c=a.nx;x=s-p.L<=c.L||!c.to?c.at(s-p.L):c.to.at(s-p.L-c.L)}else if(s<0&&a.pv){let q=a.pv[0];s+=q.L;if(s<0&&a.pv[1]){q=a.pv[1];s+=q.L}x=q.at(s)}else x=p.at(s)
@@ -89,27 +113,33 @@ export function driver({light,next,rnd,onEnd}){
  function move(cars,dt){
   for(const a of cars)a.p.q.push(a)
   for(const a of cars){const q=a.p.q;if(q.length>1&&!q.sorted){q.sort((m,n)=>m.s-n.s);q.sorted=true}}
+  const AT=new Map(),NONE=[];for(const a of cars)if(!a.p.isCx&&a.p.node!=null){const L=AT.get(a.p.node);L?L.push(a):AT.set(a.p.node,[a])}   // 交差点ごとに 近づいている車
+  // 合流：同じ車線へ入る車どうしは 近い方が先。分かれ道：同じ車線から出た車が まだ離れていない間は 前の車とみなす
+  const TO=new Map(),FR=new Map(),put=(M,k,v)=>{const L=M.get(k);L?L.push(v):M.set(k,[v])};cars.forEach((a,i)=>{a.no=i;if(a.p.isCx){a.to=a.p.to;a.rest=a.p.L-a.s;if(a.p.from)put(FR,a.p.from,a)}else if(a.nx?.isCx&&a.ok){a.to=a.nx.to;a.rest=a.p.L-a.s+a.nx.L}else a.to=null;if(a.to&&a.rest<9)put(TO,a.to,a)})
   for(const a of cars){const p=a.p,h=a.K.L/2;let room=99;const q=p.q,i=q.indexOf(a)
    for(let j=i+1;j<q.length;j++)if(q[j]!==a){room=q[j].s-a.s-h-q[j].K.L/2-.25;break}
    const left=p.L-a.s
    if(!a.ask&&left<6)choose(a)
    // 先の通り道にいる車
    if(room>left-h&&a.nx){let d=left,c=a.nx;for(let n=0;n<3&&c&&d<9;n++){let m=null;for(const b of c.q)if(b!==a&&(!m||b.s<m.s))m=b;if(m){room=Math.min(room,d+m.s-h-m.K.L/2-.25);break}d+=c.L;c=c.to}}
+   if(a.to&&a.rest<9)for(const b of TO.get(a.to))if(b!==a&&b.p!==p&&(b.rest<a.rest||b.rest===a.rest&&b.no<a.no))room=Math.min(room,a.rest-b.rest-h-b.K.L/2-.25)
+   {const f=p.isCx?p.from:p,at=p.isCx?a.s:-left;if(f&&at>-6)for(const b of FR.get(f)||NONE)if(b!==a&&b.p!==p&&b.s>at&&b.s-b.K.L/2<1.5)room=Math.min(room,b.s-at-h-b.K.L/2-.2)}
    if(!p.isCx){
     const go=a.nx,g0=p.stop-a.s-h,g=g0>-.25?g0:left-h*.6                   // 止まる所まで
     if(!go&&a.ask&&left<4){room=Math.min(room,Math.max(0,left-h));if(a.v<.08&&(a.w=(a.w||0)+dt)>2){onEnd(a);continue}}   // 行き止まり：止まってから 見えない所へ移る
     // 進むと決めたあと、前の車を待つ間に 赤になったら 取り消して 止まる
     if(a.ok&&go?.isCx&&g0>0&&light(p)>0&&g0>a.v*a.v/6+.02){a.ok=false;if(a.res)a.res=a.res.filter(e=>e.cx!==go||(act.get(e.n)?.delete(e),false))}
     if(go&&!a.ok&&left<7){const c=go.isCx?go:null
-     if(!c)a.ok=true
+     if(!c||c.easy===2&&!(c.to&&shut(c.to,a)))a.ok=true
      else{const red=light(p),sig=red>=0;let wait=red===2&&g0>-.05||red===1&&g>a.v*a.v/6+.02   // 赤で もう停止線を越えている車は 通りぬける
       if(!wait&&g<Math.max(1.2,a.v*a.v/3+.9)){                           // 交差点へ入ってよいか
-       const S=act.get(p.node);let fly=0;a.why=0;if(S)for(const b of S)if(b.a!==a){if(b.cx!==c&&clash(c,b.cx)&&!((a.w||0)>30&&b.a.v<.05)){wait=true;a.why=1;break}if(b.end===null&&(b.cx.to||b.cx.out?.[0])===(c.to||c.out?.[0]))fly+=b.a.K.L+.3}
-       const t=c.to||c.out?.[0];if(!wait&&t){let m=null;for(const b of t.q)if(!m||b.s<m.s)m=b;if(m&&m.s-m.K.L/2-fly<a.K.L+.35&&m.v<.35+(fly?.6:0))wait=true}   // 出口がつまっている
+       const S=act.get(p.node);let fly=0;a.why=0;if(S)for(const b of S)if(b.a!==a){if(b.cx!==c&&clash(c,b.cx)&&!past(c,b)&&!(b.cx.from===undefined?0:b.cx.from!==p&&b.cx.from?.k&&b.cx.from.k===p.k&&b.cx.to?.k===c.to?.k&&(b.end!==null||b.a.p===b.cx&&b.a.s>(b.a.K.L+a.K.L)/2+.4))&&!((a.w||0)>1.5&&b.a.v<.05&&!touch(c,b.a))&&!((a.w||0)>30&&b.a.v<.05)){wait=true;a.why=1;break}if(b.end===null&&(b.cx.to||b.cx.out?.[0])===(c.to||c.out?.[0]))fly+=b.a.K.L+.3}
+       const t=c.to||c.out?.[0];if(!wait&&t&&!c.easy){let m=null;for(const b of t.q)if(!m||b.s<m.s)m=b;if(m&&m.s-m.K.L/2-fly<a.K.L+.35&&m.v<.35+(fly?.6:0))wait=true}   // 出口がつまっている
+       if(!wait&&!sig&&t&&shut(t,a))wait=true
        // 先にゆずる：対向の直進・左折、広い道の車
-       if(!wait&&(a.w||0)<9)for(const b of cars){if(b===a||b.p.isCx||b.p.node!==p.node||p.node==null||!b.nx?.isCx||b.ok||b.p===p)continue;const d=b.p.L-b.s;if(d>b.v*1.5+1.2||b.v<.25||sig&&light(b.p)===2)continue;if(prioOf(b.nx)<prioOf(c)&&clash(c,b.nx)){wait=true;break}}
+       if(!wait&&!c.easy&&(a.w||0)<(c.turn===4?22:9))for(const b of AT.get(p.node)||NONE){if(b===a||b.p.isCx||b.p.node!==p.node||p.node==null||!b.nx?.isCx||b.ok||b.p===p)continue;const d=b.p.L-b.s;if(d>b.v*1.5+1.2||b.v<.25||sig&&light(b.p)===2)continue;if(prioOf(b.nx)<prioOf(c)&&clash(c,b.nx)){wait=true;break}}
        // ずっと待っている車がいたら 先に通す
-       if(!wait&&c.turn!==0)for(const b of cars)if(b.why===1&&b.w>10&&b.w>(a.w||0)+5&&b.p.node===p.node&&b.p!==p&&b.nx?.isCx&&p.node!=null&&!(sig&&light(b.p)===2)&&clash(c,b.nx)){wait=true;break}
+       if(!wait&&c.turn!==0)for(const b of AT.get(p.node)||NONE)if(b.why===1&&b.w>10&&b.w>(a.w||0)+5&&b.p.node===p.node&&b.p!==p&&b.nx?.isCx&&p.node!=null&&!(sig&&light(b.p)===2)&&clash(c,b.nx)){wait=true;break}
        if(!wait){a.ok=true;a.why=0;hold(a,c)}
       }else if(!wait)wait=g<Math.max(1.5,a.v*a.v/2.4+1)
       if(wait&&!a.ok)room=Math.min(room,Math.max(0,g-.06))

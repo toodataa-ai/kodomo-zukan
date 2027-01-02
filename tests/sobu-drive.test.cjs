@@ -304,3 +304,24 @@ test('車線データ（Kageyu）：出典・形式・二重に描かない・�
   const n=kageyu(k,()=>0);for(const p of n.lanes)for(const c of p.out)assert(Math.hypot(c.P[0][0]-p.P.at(-1)[0],c.P[0][2]-p.P.at(-1)[2])<.3)
   assert(n.lanes.filter(p=>p.line).length>50);assert(decode({a:k.line[0][5],o:k.o,k:k.k}).flat().every(Number.isFinite))}
 })
+
+test('車と人の量（第38版）：今の地図と合っていて、大通りは国の調査の台数を使う', () => {
+  const F = JSON.parse(fs.readFileSync(path.join(root, 'sobu-drive/flow38.json'), 'utf8'));
+  const idx = JSON.parse(fs.readFileSync(path.join(root, 'sobu-drive/geo29/index.json'), 'utf8'));
+  for (const { id } of idx.sections) {
+    const d = JSON.parse(fs.readFileSync(path.join(root, `sobu-drive/geo29/${id}.json`), 'utf8')), f = F.sections[id];
+    assert.ok(f, `${id} の交通量が無い → scripts/sobu/flow.py`);
+    assert.equal(f.n, d.roads.length, `${id} 地図を作り直したら scripts/sobu/flow.py も動かす`);
+    assert.ok(Math.abs(f.sum - d.roads.reduce((a, r) => a + r[8][0] + r[8][2], 0)) < 1, `${id} 地図を作り直したら scripts/sobu/flow.py も動かす`);
+    assert.equal(f.walk.length, f.n);
+    d.roads.forEach((r, i) => assert.ok(r[2] === 7 ? f.car[i] === -1 : F.kinds[f.car[i]], `${id} ${i}`));
+  }
+  const showa = F.kinds.find(k => k[4].includes('11030'));
+  assert.deepEqual(showa.slice(0, 2), [2632, 1606]);   // 昭和通り（岩本町）昼の1時間・21時台
+});
+
+test('町を作る手順に 車線・走り方・交通量と人口が入っていて、一括点検が確かめる', () => {
+  const plan = fs.readFileSync(path.join(root, 'docs/sobu-drive/new-town-plan.md'), 'utf8'), all = fs.readFileSync(path.join(root, 'scripts/sobu/all.sh'), 'utf8');
+  for (const w of ['車線データ', '車の走り方', '車と人の量', 'flow.py', '流用しない']) assert.ok(plan.includes(w), w);
+  for (const w of ['motion.mjs', 'traffic.mjs', 'flow.mjs', 'kageyu/fetch.py', 'judge.py']) assert.ok(all.includes(w), w);
+});
