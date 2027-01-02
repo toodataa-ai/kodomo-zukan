@@ -11,7 +11,7 @@ export const U=LINE.unitsPerMetre
 export const toWorld=([lon,lat])=>[(lon-LON)*MX*U,(LAT-lat)*MZ*U]
 export const toLonLat=([x,z])=>[x/U/MX+LON,LAT-z/U/MZ]
 // 既存の地面データがある範囲。ここから外は遠景
-export const GROUND={x0:-495,x1:512.5,z0:-177,z1:148.5}
+export const GROUND={x0:-495,x1:Math.max(512.5,...(LINE.towns||[]).filter(t=>fs.existsSync(path.join(APP,'town29',t.id+'-ground.json'))).map(t=>t.x[1])),z0:-177,z1:150}
 export const inGround=(x,z,m=0)=>x>GROUND.x0+m&&x<GROUND.x1-m&&z>GROUND.z0+m&&z<GROUND.z1-m
 // 道路・歩道・白線が手作りで入っている秋葉原の中心部（roads15.bin）
 export const inCore=(x,z)=>Math.abs(x)<120.3&&Math.abs(z)<120.3
@@ -24,7 +24,14 @@ export const S=await mod('sobu.js')
 export async function loadCity(){
  const json=f=>JSON.parse(fs.readFileSync(path.join(APP,f)))
  const [tiles,db]=JSON.parse(un('sobu/layout.bin').toString()),near=json('survey/index.json')
- const tris=S.openRiver(S.join(floats(un('roads15.bin')),S.refineGround(floats(un('sobu/ground.bin')))))
+ // 新しい町（town.py が作る town29/）：地面の三角形と 写真つき建物
+ const extra=[],town=[]
+ for(const t of LINE.towns||[]){const G=path.join(APP,'town29',t.id);if(!fs.existsSync(G+'-ground.json')||!fs.existsSync(G+'-bldg.bin'))continue
+  const g=JSON.parse(fs.readFileSync(G+'-ground.json'));for(const l of g.layers)for(let i=0;i<l.i.length;i+=3){extra.push(l.color);for(let k=0;k<3;k++){const j=l.i[i+k]*2;extra.push(g.x0+l.v[j]/g.scale,l.y,g.z0+l.v[j+1]/g.scale)}}
+  const z=zlib.gunzipSync(fs.readFileSync(G+'-bldg.bin')),hn=z.readUInt32LE(0),pn=z.readUInt32LE(4),H=JSON.parse(z.subarray(8,8+hn).toString()),P=new Int16Array(z.buffer.slice(z.byteOffset+8+hn,z.byteOffset+8+hn+pn));let o=0
+  H.b.forEach(([h,q,runs],i)=>{const n=runs.reduce((a,r)=>a+r[1],0)*3,part=new Float32Array(n*5),poly=[];for(let k=0;k<n;k++,o+=3){part[k*5]=H.x0+P[o]/H.scale;part[k*5+1]=P[o+1]/H.scale;part[k*5+2]=H.z0+P[o+2]/H.scale}
+   for(let k=0;k<q.length;k+=2)poly.push([q[k],q[k+1]]);town.push({id:t.id+'-'+i,key:'town29',h,poly,parts:[part],box:[Math.min(...poly.map(v=>v[0])),Math.min(...poly.map(v=>v[1])),Math.max(...poly.map(v=>v[0])),Math.max(...poly.map(v=>v[1]))]})})}
+ const tris0=S.openRiver(S.join(floats(un('roads15.bin')),S.refineGround(floats(un('sobu/ground.bin'))))),tris=S.join(tris0,new Float32Array(extra))
  const {blocks}=(await mod('city04.js')).default
  // 建物：番号 → 外わく・高さ・外形・三角形
  const B=new Map()
@@ -39,7 +46,7 @@ export async function loadCity(){
   const a=q[0],z=q.at(-1);if(Math.hypot(a[0]-z[0],a[1]-z[1])<1e-6)q.pop();if(q.length<3)return
   const b=B.get(i);if(b)b.poly=q;else B.set(i,{id:i,key:'city04',box:[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))],h,parts:[],poly:q})})
  for(const b of B.values())b.poly??=[[b.box[0],b.box[1]],[b.box[2],b.box[1]],[b.box[2],b.box[3]],[b.box[0],b.box[3]]]
- return {tris,buildings:[...B.values()].filter(b=>b.id!==4934&&b.id!==5061)}   // この2つは 川の中の仮設（index.html でも 描かない）
+ return {tris,buildings:[...[...B.values()].filter(b=>b.id!==4934&&b.id!==5061),...town]}   // この2つは 川の中の仮設（index.html でも 描かない）
 }
 // 地面を 0.1（約43cm）の升目にする：road=車や人が通れる道の面、water=水面、y=いちばん上の面の高さ
 export function raster(tris,cell=.1){
@@ -69,7 +76,7 @@ export function grid(size=8){const m=new Map(),key=(a,b)=>a*100003+b
   near(x,z,r=0){const o=new Set();for(let a=Math.floor((x-r)/size);a<=Math.floor((x+r)/size);a++)for(let b=Math.floor((z-r)/size);b<=Math.floor((z+r)/size);b++)for(const v of m.get(key(a,b))||[])o.add(v);return o}}}
 export const segDist=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l)):0;return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)}
 export function railways(){ // 総武線の中心線（駅の前後もふくむ）
- const L=[];for(let s=-530;s<=540;s+=1){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s),s])}
+ const L=[];for(let s=-530;s<=S.END;s+=1){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s),s])}
  const g=grid(8);for(let i=1;i<L.length;i++)g.add(Math.min(L[i-1][0],L[i][0]),Math.min(L[i-1][1],L[i][1]),Math.max(L[i-1][0],L[i][0]),Math.max(L[i-1][1],L[i][1]),i)
  return {L,near(x,z,r=6){let d=1e9,q=null;for(const i of g.near(x,z,r)){const e=segDist(x,z,L[i-1],L[i]);if(e<d){d=e;q=L[i]}}return {d,y:q?.[2],s:q?.[3]}}}
 }

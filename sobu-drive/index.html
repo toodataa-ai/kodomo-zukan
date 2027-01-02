@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>総武線を運転しよう　両国→水道橋｜こども鉄道図鑑</title>
+<title>総武線を運転しよう　錦糸町→水道橋｜こども鉄道図鑑</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#182738;color:white;font:600 14px system-ui,sans-serif}canvas{display:block;touch-action:none;width:100vw;height:100dvh}
 header,nav,aside{position:fixed;display:flex;align-items:center;gap:6px;padding:5px;border-radius:18px;background:#101e30eb;box-shadow:0 4px 24px #06132b38}
@@ -13,7 +13,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 #toggle{background:#fff;color:#183650;padding:9px 12px;border-radius:12px}
 @media(max-width:540px){header{gap:6px}header i{display:none}small{font-size:8px;letter-spacing:0}#toggle{font-size:11px;padding:9px 7px}aside{gap:0}aside button{font-size:11px;padding:10px 6px}}
 </style>
-<canvas></canvas><svg id="map" viewBox="-512 -185 1040 356" role="img" aria-label="水道橋・御茶ノ水・秋葉原・浅草橋・両国の走行図"></svg>
+<canvas></canvas><svg id="map" viewBox="-512 -185 1480 356" role="img" aria-label="水道橋・御茶ノ水・秋葉原・浅草橋・両国・錦糸町の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
 <header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 28</small></div><button id="toggle">平面図</button></header>
 <aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
@@ -42,11 +42,11 @@ body.ring #tour,body.map #tour,body.ring #platforms,body.ring #note,body.map #pl
 <option value="3">⑤ 総武線・三鷹方面</option><option value="0">⑥ 総武線・千葉方面</option>
 <option value="6">上野東京ライン</option><option value="7">新幹線</option></select>
 <select aria-label="総武線の見学と乗車" id="sobu22">
-<option value="" selected>総武線　5駅と橋</option>
+<option value="" selected>総武線　6駅と橋</option>
 <optgroup label="乗車　10両編成">
-<option value="e">水道橋発　両国まで</option>
-<option value="w">両国発　水道橋まで</option>
-<option value="E">運転席　両国ゆき</option>
+<option value="e">水道橋発　錦糸町まで</option>
+<option value="w">錦糸町発　水道橋まで</option>
+<option value="E">運転席　錦糸町ゆき</option>
 <option value="W">運転席　水道橋ゆき</option>
 </optgroup>
 <optgroup label="駅と沿線"></optgroup></select>
@@ -59,7 +59,7 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 </style>
 <div id="note"></div>
 <div id="drv" hidden>
-<div id="dTop"><div id="dNext"><small id="dNextL">つぎは</small><b id="dSta">浅草橋</b><span id="dCode">JB20</span></div><div id="dRem"><small>とまる いちまで</small><b id="dDist">835</b><span>m</span><small id="dTime"></small></div><div id="dLim" aria-label="せいげん そくど"><i id="dLimV">60</i><small id="dLimN"></small></div><div id="dSpd"><b id="dKmh">0</b><small>km/h</small></div><div id="dStar">★ 0</div></div>
+<div id="dTop"><div id="dNext"><small id="dNextL">つぎは</small><b id="dSta">両国</b><span id="dCode">JB21</span></div><div id="dRem"><small>とまる いちまで</small><b id="dDist">1887</b><span>m</span><small id="dTime"></small></div><div id="dLim" aria-label="せいげん そくど"><i id="dLimV">60</i><small id="dLimN"></small></div><div id="dSpd"><b id="dKmh">0</b><small>km/h</small></div><div id="dStar">★ 0</div></div>
 <div id="dLine" aria-hidden="true"><i id="dTrain"></i></div>
 <div id="dMsg" role="status" aria-live="polite"></div>
 <div id="dGauge" hidden aria-hidden="true"><div id="dgBar"><i id="dgZone"></i><i id="dgFlag">🚩</i><i id="dgTrain">🚃</i></div><div id="dgTicks"><span>100m</span><span>50</span><span>20</span><span>10</span><span>0</span></div></div>
@@ -67,7 +67,7 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 <div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
 <div id="dSec" hidden><div><h2>どこを 運転する？</h2><div id="dSecL"></div><button id="dSecX">とじる</button></div></div><div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
-<button id="dEnter" hidden>🚃 両国から 運転する</button>
+<button id="dEnter" hidden>🚃 錦糸町から 運転する</button>
 <style>
 body.drive{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#drv{position:fixed;inset:0;pointer-events:none;z-index:5}#drv>*{pointer-events:auto}
 body.drive #platforms,body.drive #sobu22,body.drive #openloop,body.drive footer,body.drive #run,body.drive #note,body.drive #lens{display:none!important}
@@ -146,6 +146,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第30版　錦糸町まで延伸</b><br>両国〜錦糸町（約1.9km）の線路・高架・駅・街を追加。線路の位置は OpenStreetMap（ODbL 1.0）、道路面・歩道・建物の形と写真は 国土交通省 PLATEAU 2025（墨田区・江東区、CC BY 4.0）。推定：高架の高さ・柱の位置・快速線が地下から出る坂・側線の高さ・改札の中の配置・駅の屋根や階段の形。JR側のホームドアは 確認できなかったため 付けていません。</p>
 <p><b>第29版　道路のつながりと遠くの街</b><br>沿線の道路・交差点・信号・横断歩道・公園・川・街の備品と、不足していた建物の外形の一部は <a href="https://overturemaps.org/">Overture Maps Foundation</a>（2026年12月版）のデータを加工。<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（ODbL 1.0）。建物の一部は Microsoft ML Buildings（ODbL 1.0）と <a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。遠くの建物の外形と高さは国土交通省 PLATEAU の LOD1（千代田区・中央区・文京区・台東区・墨田区）、道のはばの測定は国土地理院の道路面を使用。加工後のデータ（geo29）は ODbL 1.0 で配布しています。<br><b>推定をふくむもの</b>：幅の記録がない道のはば、首都高の高さ・橋脚・壁、遠くの建物の窓・色・屋上の設備・窓明かり、店先の色、自販機の色、位置の記録がない街路樹、電線、信号の時間、車と人、高さの記録がない建物（約1,800棟）の高さ、川の上の建物を支える台、東京スカイツリーの細部（高さ634mと位置は実際の値）。</p>
 <p><b>第28版　通りから見る外壁</b><br>総武線メニューの「外壁を見に行く」から、建物の正面へ移動できます。外壁写真のなかった332棟のうち2棟は別の詳細度のPLATEAU画像を使用。残る330棟は外壁を独自に描き、窓枠、ひさし、配管などを立体化しました。建物一覧の「外壁推定」は実写ではありません。主な施設は外観写真を参考にしていますが、入口の位置、看板、階ごとの窓割りや店内の表現には推定を含みます。</p>
 <p><b>第27版　駅から歩ける街並み</b><br>黄色の路線メニューから5駅の周辺を俯瞰できます。平面図の破線は総武線ホーム中心付近から約300m。建物一覧は外接矩形の中心で分類し、駅に近い順に並べています。PLATEAUの建物形状・外壁画像に国土地理院の道路などを重ねています。外壁画像のない建物の窓や東京ドームホテル高層部は階数・高さなどに基づく推定です。資料の年代差や未収録の建物があります。</p>
@@ -181,9 +182,10 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=33'
-import * as DR from './drive.js?v=4'
-import {createStreets,WALL29} from './streets29.js?v=2'
+import * as S from './sobu.js?v=34'
+import * as DR from './drive.js?v=5'
+import {createStreets,WALL29} from './streets29.js?v=3'
+import {createTowns} from './town29.js?v=1'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -483,12 +485,12 @@ function position(time,dir,phase,t){
  let u=elapsed(time,phase),x=Math.max(0,Math.abs(u)-3)
  return dir*Math.sign(u)*(x<4?1.1875*x*x:9.5*(x-2))
 }
-const stops27=[["水道橋", -410.780279, -96.019072], ["御茶ノ水", -170.064299, -32.867739], ["秋葉原", 0.0, -1.0], ["浅草橋", 242.110224, 23.548506], ["両国", 431.599448, 67.597676]]
+const stops27=[["水道橋", -410.780279, -96.019072], ["御茶ノ水", -170.064299, -32.867739], ["秋葉原", 0.0, -1.0], ["浅草橋", 242.110224, 23.548506], ["両国", 431.599448, 67.597676], ["錦糸町", 874, 43.4]]
 function makeMap(){
  let a='<g font-family="Noto Sans CJK JP,sans-serif" font-weight="700" text-anchor="middle">'
  function rect(x,z,w,h,c,r=0){a+='<rect x="'+(x-w/2)+'" y="'+(z-h/2)+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'"/>'}
  function txt(x,z,s,c='#182f42',size=4.5){a+='<text x="'+x+'" y="'+z+'" fill="'+c+'" font-size="'+size+'">'+s+'</text>'}
- rect(3,-5,1040,345,'#f6f1de')
+ rect(228,-5,1480,345,'#f6f1de')
  for(const [id,key,name,h,p]of city22.db)a+='<polygon points="'+p+'" fill="#d3cbb9"/>'
  for(let p of water)a+='<polygon points="'+p+'" fill="#76c7dc"/>'
  for(let [w,p]of streets)a+='<polyline points="'+p+'" fill="none" stroke="white" stroke-width="'+w+'"/>'
@@ -498,7 +500,7 @@ function makeMap(){
  for(let idx of [1,0]){
  function pathAt(t,w,c,size=117){
  let d=[]
- for(let x=idx||size<100?-size:-504;x<=(idx||size<100?size:512);x++)d.push(line(idx,x,t).slice(0,2))
+ for(let x=idx||size<100?-size:-504;x<=(idx||size<100?size:970);x++)d.push(line(idx,x,t).slice(0,2))
  a+='<polyline points="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>'
  }
  pathAt(0,idx?8:5.5,'#b7bec0')
@@ -515,7 +517,7 @@ function makeMap(){
  }
  function tag(x,z,s,c='#142f46'){let w=s.length*4.5+4;rect(x,z,w,8.3,c,1);txt(x,z+1.5,s,'white',4.2)}
  for(const [,x,z] of stops27)a+='<circle cx="'+x+'" cy="'+z+'" r="70.5" stroke="#107865" fill="none" stroke-width=".9" stroke-dasharray="3 2"/>'
- tag(-411,-110,'水道橋 JB17','#16643e');tag(430,51,'両国 JB21','#16643e')
+ tag(-411,-110,'水道橋 JB17','#16643e');tag(430,51,'両国 JB21','#16643e');tag(874,24,'錦糸町 JB22','#16643e')
  tag(356,33,'隅田川橋梁');tag(-156,-64,'丸ノ内線','#c5243f')
  tag(-171,-48,'御茶ノ水 JB18','#16643e');tag(243,10,'浅草橋 JB20','#16643e')
  tag(-12,-50,'秋葉原UDX');tag(yx,yz,'ヨドバシAkiba');tag(rx,rz,'ラジオ会館')
@@ -4389,7 +4391,7 @@ function update(time){
  }
  for(let {leaf,k,phase,opposite} of doorGroups){
   let amt=opening(time,phase)
-  if(S.sobuPhase(phase))amt=opposite?Math.max(sdoor(time,phase,3),sdoor(time,phase,4)):Math.max(amt,sdoor(time,phase,0),sdoor(time,phase,1))
+  if(S.sobuPhase(phase))amt=opposite?Math.max(sdoor(time,phase,3),sdoor(time,phase,4),sdoor(time,phase,5)):Math.max(amt,sdoor(time,phase,0),sdoor(time,phase,1))
   leaf.position.x=k*.205*amt
  }
  for(const {g,X,Z,a,side,index,phase} of extDoors){
@@ -4409,7 +4411,7 @@ function update(time){
    const [X,Z]=line(idx,p-1.49,t),[U,V]=line(idx,p+1.49,t)
    x=(X+U)/2;z=(Z+V)/2;a=-Math.atan2(V-Z,U-X)
   }
-  car.position.set(x,idx?0:(S.altitude(p-1.49)+S.altitude(p+1.49))/2-train.position.y,z);car.rotation.set(0,a,idx?0:Math.atan((S.altitude(p+1.49)-S.altitude(p-1.49))/2.98),'YXZ');car.visible=idx?Math.abs(p)<118:p>-504&&p<512
+  car.position.set(x,idx?0:(S.altitude(p-1.49)+S.altitude(p+1.49))/2-train.position.y,z);car.rotation.set(0,a,idx?0:Math.atan((S.altitude(p+1.49)-S.altitude(p-1.49))/2.98),'YXZ');car.visible=idx?Math.abs(p)<118:p>-504&&p<S.END-4
  })
  }
 }
@@ -4511,20 +4513,21 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,900),town=dist
 scene.add(town.root)
 const detailData19=await detailsReady19
 if(detailData19)detailData19[1].push(...city22.details)
-{const R=[];for(let s=-500;s<=520;s+=2){const [x,z]=S.track(s,0);R.push(x,z)}globalThis.__RAIL19=R}
+{const R=[];for(let s=-500;s<=S.END-8;s+=2){const [x,z]=S.track(s,0);R.push(x,z)}globalThis.__RAIL19=R}
 if(detailData19&&raw14)relief19=detailData19[0].cityRelief(T,scene,detailData19[1],!!renderer.cpu)
 const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
 // 沿線の街（区間ごとの読みこみ）。失敗しても 運転は そのまま できる
-let streets29=null
-if(town.car29&&photoPass){const R=new Map();for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0),k=Math.floor(x/4)+','+Math.floor(z/4);if(!R.has(k))R.set(k,[]);R.get(k).push([x,z])}
+let streets29=null,towns30=null
+if(town.car29&&photoPass){const R=new Map();for(let s=-530;s<=S.END-2;s+=.5){const [x,z]=S.track(s,0),k=Math.floor(x/4)+','+Math.floor(z/4);if(!R.has(k))R.set(k,[]);R.get(k).push([x,z])}
  const rail=(x,z)=>{let d=99;const a=Math.floor(x/4),b=Math.floor(z/4);for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const p of R.get(i+','+j)||[])d=Math.min(d,Math.hypot(p[0]-x,p[1]-z));return d}
- createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))}
+ createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))
+ towns30=window.__towns30=createTowns({T,root:scene,see:see28,small:PHONE28||LOWMEM28,night:NIGHT29,groundColor:c=>c===0xbfb7a9?0x8b908f:c===0xaaa69b?0x9a9e9c:c})}
 // 遠くまで描くぶん、遠くて とても小さく見える部品（手すり・看板など）は 描くのを休む。表示/非表示は ほかの処理も使うので、ここでは layers で止める
 const use29on=!!town.car29&&!!photoPass,VIEW29=PHONE28?300:900   // スマホは 見える距離を短くして メモリをへらす
 const tiny29={list:null,i:0,s:new T.Sphere()}
 function cull29(){
  if(!use29on)return
- if(!tiny29.list){tiny29.list=[];scene.traverse(o=>{if(!o.isMesh||o.frustumCulled===false)return;let p=o;while(p){if(p===streets29?.world)return;p=p.parent}tiny29.list.push(o)})}
+ if(!tiny29.list){tiny29.list=[];scene.traverse(o=>{if(!o.isMesh||o.frustumCulled===false)return;let p=o;while(p){if(p===streets29?.world||p.userData?.sobuTown)return;p=p.parent}tiny29.list.push(o)})}
  const first=!tiny29.done;tiny29.done=true;const L=tiny29.list,n=first?L.length:Math.ceil(L.length/6),s=tiny29.s,c=camera.position,k=Math.tan(camera.fov*Math.PI/360)/.38
  for(let j=0;j<n;j++){const o=L[tiny29.i=(tiny29.i+1)%L.length],b=o.isInstancedMesh?(o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere)):(o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere))
   s.copy(b).applyMatrix4(o.matrixWorld);const d=s.center.distanceTo(c);o.layers.mask=d-s.radius>VIEW29||d-s.radius>110&&s.radius<d*k*(PHONE28?.016:.011)?0:1}
@@ -4533,7 +4536,7 @@ function cull29(){
 function fog29(){if(!streets29||!scene.fog)return;const d=(mode===4||mode===5)?0:camera.position.distanceTo(target);scene.fog.near=Math.max(45,d*1.1);scene.fog.far=Math.max(PHONE28?290:night?300:390,d*3.2)}
 // 見ている場所と 進む向き：運転中は 電車の位置。すごく高い所から見るときは 全部の区間
 function move29(){if(!streets29)return;const tr=town.trains[3],on=DRV.on&&(mode===4||mode===5),p=on?line(0,tr.x,.6):[camera.position.x],hi=!on&&camera.position.y>70
- streets29.move(time,p[0],on?-1:0,night,hi)}
+ streets29.move(time,p[0],on?-1:0,night,hi);towns30?.move(hi?p[0]:p[0],hi?620:PHONE28?200:280)}
 if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
 // Index actual LOD1 footprints by grid cell. Include projecting shutters and signs.
 const solids=new Map()
@@ -4728,7 +4731,13 @@ stationViews.push(
  ['両国　3番線',431.5,2.76,63.87,10.6,3.47,-4.97,63],
  ...stops27.map(([name,x,z])=>[name+'　半径300mの街並み',x,2,z,-9,106,34,76]),
  ['水道橋　東京ドームホテル',-420,14,-138,-15,4,46,55],
- ['両国　江戸東京博物館',488,7,48,-26,14,32,65]
+ ['両国　江戸東京博物館',488,7,48,-26,14,32,65],
+ ['錦糸町　各駅停車のホーム',868,3.07,43.75,-4.4,.05,.1,68],
+ ['錦糸町　快速のホーム',872,3.07,38.1,-4.4,.05,.1,68],
+ ['錦糸町　南口',866,1.3,55,-3,1.2,-9,68],
+ ['錦糸町　北口',868,1.3,27.5,-4,1.2,9,68],
+ ['錦糸町　四ツ目通りと高架',893,2.2,61,4,-.2,-12,66],
+ ['錦糸町　駅を上から',874,18,70,2,26,38,55]
 )
 
 const stationMenu=document.createElement('select')
@@ -4896,6 +4905,7 @@ function view(n){
    else if(title.includes('坑口'))time=-16.6
    else if(title.startsWith('水道橋'))time=S.start(-2,0)
    else if(title.startsWith('両国'))time=S.start(17,4)
+   else if(title.startsWith('錦糸町'))time=S.start(17,5)
    else if(title.startsWith('隅田川'))time=52
    else if(title.includes('万世橋'))time=-10.39
    else if(title.includes('中央線快速'))time=-26.3
@@ -4920,7 +4930,7 @@ function view(n){
  }
  if(n===6){focus=1;select.value='1';time=-routes[1][4]-1.6}
  if((n===4||n===5)&&DRV.on){focus=3;select.value='3'}
- else if(n===4||n===5)time=routes[focus][0]===0?S.start(routes[focus][4],focus===0?0:4):(focus>=6?-4.4:-10)-routes[focus][4]
+ else if(n===4||n===5)time=routes[focus][0]===0?S.start(routes[focus][4],focus===0?0:S.LAST):(focus>=6?-4.4:-10)-routes[focus][4]
  if(n===9)time=19.8
  note.textContent=['','','','','','前面展望','② 山手線　上野・池袋方面','','ドラッグで移動 ・ ピンチで拡大','中央通り'][n]
  if(selected14>=0){
@@ -5181,7 +5191,7 @@ function frame(now){
  if(running)time+=Math.min(.25,(now-last)/1000)
  if((mode===4||mode===5)&&routes[focus][0]===0&&!DRV.on){
   const phase=routes[focus][4],q=S.service(time,phase)
-  if(q.i===(q.dir>0?4:0)&&q.dt>3.49)time=S.start(phase,q.dir>0?0:4)
+  if(q.i===(q.dir>0?S.LAST:0)&&q.dt>3.49)time=S.start(phase,q.dir>0?0:S.LAST)
  }
  last=now
  if(flat){
@@ -5266,12 +5276,12 @@ sobuMenu.onchange=()=>{
 }
 
 const piHalf=Math.PI/2
-// ===== 運転ゲーム（両国 → 水道橋）=====
+// ===== 運転ゲーム（錦糸町 → 水道橋）=====
 const $d=id=>document.getElementById(id),drvBox=$d('drv'),KEY28='kodomo-sobu-drive-v1'
 let st=DRV.st
 // 進行方向（sが減る向き）の上り勾配
 function slope28(d){const s=DR.sOf({d}),h=.6;return (S.altitude(s-h)-S.altitude(s+h))/(2*h)}
-DR.STOPS.forEach((p,i)=>{const e=document.createElement('span');e.textContent=p.name;e.style.left=(4+92*DR.STOPD[i]/DR.STOPD[4])+'%';$d('dLine').appendChild(e)})
+DR.STOPS.forEach((p,i)=>{const e=document.createElement('span');e.textContent=p.name;e.style.left=(4+92*DR.STOPD[i]/DR.STOPD[DR.END])+'%';$d('dLine').appendChild(e)})
 const notchY=i=>'calc(10px + (100% - 20px) * '+(i/(DR.NOTCH.length-1))+')'
 DR.NOTCH.forEach(([t,,c],i)=>{const l=document.createElement('span');l.textContent=t;l.className='lab '+c;l.style.top=notchY(i);$d('notches').appendChild(l);const k=document.createElement('span');k.className='tick';k.style.top=notchY(i);$d('notches').appendChild(k)})
 function showNotch(){const n=st.auto?DR.OFF:st.notch;[...$d('notches').querySelectorAll('.lab')].forEach((b,i)=>b.classList.toggle('on',!st.auto&&i===n));$d('grip').style.top=notchY(n);$d('notches').setAttribute('aria-valuetext',st.auto?'自動':DR.NOTCH[n][0]);$d('notch').textContent=st.auto?'自動':DR.NOTCH[n][0];$d('mascon').classList.toggle('auto',st.auto)}
@@ -5295,14 +5305,14 @@ $d('dMenu').onclick=()=>{const m=$d('dMore'),o=m.hidden;m.hidden=!o;$d('dMenu').
 for(const b of $d('dMore').querySelectorAll('button'))b.addEventListener('click',()=>{if(b.id!=='dAuto'&&b.id!=='dLv'){$d('dMore').hidden=true;$d('dMenu').setAttribute('aria-expanded',false)}})
 $d('dBack').onclick=()=>{DR.back(st)}
 $d('dHorn').onclick=()=>{try{ac28=ac28||new(window.AudioContext||window.webkitAudioContext)();ac28.resume();for(const f of [698,880]){const o=ac28.createOscillator(),g=ac28.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.06,ac28.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac28.currentTime+.9);o.start();o.stop(ac28.currentTime+.9)}}catch(_){}}
-$d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at!==st.from){st.msg='むずかしさは 両国で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
+$d('dLv').onclick=()=>{if(st.phase!=='ready'||st.at!==st.from){st.msg='むずかしさは '+DR.STOPS[st.from].name+'で えらべるよ（↺ はじめから）';st.msgT=3;return}st.lv=(st.lv+1)%3;$d('dLv').textContent=DR.LV[st.lv][0]}
 function section28(from,to){const lv=st.lv;st=DRV.st=DR.fresh(lv,false,from,to);$d('dSec').hidden=true;$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode);st.msg=DR.STOPS[from].name+' → '+DR.STOPS[to].name+'　マスコンを 下へで しゅっぱつ';st.msgT=4}
 {const L=$d('dSecL'),add=(f,t,c)=>{const b=document.createElement('button');b.textContent=DR.STOPS[f].name+' → '+DR.STOPS[t].name+(t-f>1?'（ぜんぶ）':'');if(c)b.className=c;b.onclick=()=>section28(f,t);L.appendChild(b)}
- add(0,4,'all');for(let i=0;i<4;i++)add(i,i+1)
+ add(0,DR.END,'all');for(let i=0;i<DR.END;i++)add(i,i+1)
  $d('dSecB').onclick=()=>{$d('dSec').hidden=false;if(!st.paused&&st.phase==='run')setPause(true)};$d('dSecX').onclick=()=>$d('dSec').hidden=true}
-function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false,st.from||0,st.end??4);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode)}
+function restart(){const lv=st.lv;st=DRV.st=DR.fresh(lv,false,st.from||0,st.end??DR.END);$d('dRes').hidden=true;$d('dLv').textContent=DR.LV[st.lv][0];showAuto();showNotch();setPause(false);if(mode!==4&&mode!==5)view(4);else view(mode)}
 let reset28=0
-$d('dReset').onclick=()=>{if(st.at===0&&st.phase==='ready'&&!st.d||performance.now()-reset28<3000){reset28=0;$d('dReset').textContent='↺ はじめから';restart();return}reset28=performance.now();$d('dReset').textContent='もう一度 おすと 両国へ';setTimeout(()=>{if(reset28&&performance.now()-reset28>=2900){reset28=0;$d('dReset').textContent='↺ はじめから'}},3000)}
+$d('dReset').onclick=()=>{if(st.at===st.from&&st.phase==='ready'||performance.now()-reset28<3000){reset28=0;$d('dReset').textContent='↺ はじめから';restart();return}reset28=performance.now();$d('dReset').textContent='もう一度 おすと '+DR.STOPS[st.from].name+'へ';setTimeout(()=>{if(reset28&&performance.now()-reset28>=2900){reset28=0;$d('dReset').textContent='↺ はじめから'}},3000)}
 $d('dAgain').onclick=restart
 function enterDrive(){setTimeout(roof28);if(flat&&renderer){flat=false;display()}DRV.on=true;document.body.classList.add('drive');drvBox.hidden=false;$d('dEnter').hidden=true;document.querySelector('details').open=false;showAuto();showNotch();$d('dLv').textContent=DR.LV[st.lv][0];view(mode===5?5:4);saveNow()}
 function exitDrive(){DRV.on=false;roof28();if(evict28)for(const e of evict28)if(e.off){e.off=false;e.m.visible=true}mk28.g.visible=false;document.body.classList.remove('drive');drvBox.hidden=true;$d('dRes').hidden=true;$d('dEnter').hidden=false;st.paused=true;running=true;document.querySelector('#run').textContent='Ⅱ 停止';saveNow();view(0)}
@@ -5383,7 +5393,7 @@ function driveUI(){
  put28('dKmh',String(Math.round(Math.abs(st.v))));$d('dKmh').classList.toggle('over',ov);document.body.classList.toggle('overspd',ov)
  if(ov&&performance.now()-(beep28||0)>700){beep28=performance.now();try{if(ac28&&ac28.state==='running'){const o=ac28.createOscillator(),g=ac28.createGain();o.type='square';o.frequency.value=1250;o.connect(g);g.connect(ac28.destination);g.gain.setValueAtTime(.035,ac28.currentTime);g.gain.setValueAtTime(0,ac28.currentTime+.22);o.start();o.stop(ac28.currentTime+.25)}}catch(_){}}
  put28('dStar','★ '+st.stars+'てん')
- $d('dTrain').style.left=(4+92*Math.max(0,Math.min(1,st.d/DR.STOPD[4])))+'%'
+ $d('dTrain').style.left=(4+92*Math.max(0,Math.min(1,st.d/DR.STOPD[DR.END])))+'%'
  $d('dBack').hidden=st.phase!=='over'
  let m='',cls=''
  if(st.paused)m=(why28==='reload'?'ページが 読みなおされたので 止めました　':why28==='hidden'?'ほかの画面に うつったので 止めました　':why28==='lost'?'3Dの表示を もどしています…　':'Ⅱ 一時停止中　')+'「▶ つづける」で 再開'
@@ -5422,7 +5432,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow();
  // 一瞬だけ隠れた（通知・画面の切りかえ途中など）なら、そのまま続ける
  else if(why28==='hidden'&&hid28&&performance.now()-hid28<3000&&st.paused){setPause(false)}})
 // ふりがな：子どもでも読めるように、画面の漢字に よみがなを つける
-const FURI28=[['御茶ノ水','おちゃのみず'],['浅草橋','あさくさばし'],['秋葉原','あきはばら'],['水道橋','すいどうばし'],['両国','りょうごく'],['総武線','そうぶせん'],
+const FURI28=[['御茶ノ水','おちゃのみず'],['浅草橋','あさくさばし'],['秋葉原','あきはばら'],['水道橋','すいどうばし'],['両国','りょうごく'],['錦糸町','きんしちょう'],['総武線','そうぶせん'],
 ['一時停止','いちじていし'],['停車中','ていしゃちゅう'],['走行中','そうこうちゅう'],['運転中','うんてんちゅう'],['運転席','うんてんせき'],['運転','うんてん'],['停車','ていしゃ'],['停止','ていし'],
 ['手動','しゅどう'],['自動','じどう'],['警笛','けいてき'],['見学','けんがく'],['図鑑','ずかん'],['非常','ひじょう'],['力行','りきこう'],['駅前','えきまえ'],['電気街','でんきがい'],['鉄橋','てっきょう'],
 ['上空','じょうくう'],['追尾','ついび'],['改札','かいさつ'],['交差点','こうさてん'],['進行','しんこう'],['再開','さいかい'],['速度','そくど'],['制限','せいげん'],['表示','ひょうじ'],['画面','がめん'],
@@ -5436,7 +5446,7 @@ function furi28(root){
 {const els=['#drv','nav','header','aside','#dEnter','details>summary'].flatMap(q=>[...document.querySelectorAll(q)])
  const mo=new MutationObserver(()=>{mo.disconnect();els.forEach(furi28);els.forEach(e=>mo.observe(e,{subtree:true,childList:true,characterData:true}))})
  els.forEach(furi28);els.forEach(e=>mo.observe(e,{subtree:true,childList:true,characterData:true}))}
-// 起動：前回の続きは一時停止から。なければ両国の運転席から
+// 起動：前回の続きは一時停止から。なければ錦糸町の運転席から
 {
  let old=null;try{old=JSON.parse(localStorage.getItem(KEY28)||'null')}catch(_){}
  if(old&&old.v===1&&old.st&&Date.now()-(old.t||0)<7*864e5){

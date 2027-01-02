@@ -1,22 +1,26 @@
-// 総武線 運転ゲーム：両国 → 水道橋。画面やThree.jsに依存しない運転ロジック。
-// 位置 d は両国からの進行距離（m、模型の近似）。線形上の位置は s = 両国のs - U*d。
+// 総武線 運転ゲーム：錦糸町 → 水道橋。画面やThree.jsに依存しない運転ロジック。
+// 位置 d は いちばん東の駅からの進行距離（m、模型の近似）。線形上の位置は s = 東の駅のs - U*d。
+// 駅を足すときは STOPS の先頭（東）か おわり（西）に足し、SCHED と LIMITS を直す。東に足したら FIRST も ふやす
 export const U=.235
 export const STOPS=[
+ {name:'錦糸町',code:'JB22',s:882.722,idx:5},
  {name:'両国',code:'JB21',s:439.2,idx:4},
  {name:'浅草橋',code:'JB20',s:242.89,idx:3},
  {name:'秋葉原',code:'JB19',s:0,idx:2},
  {name:'御茶ノ水',code:'JB18',s:-173.68,idx:1},
  {name:'水道橋',code:'JB17',s:-429.52,idx:0}
 ]
-export const STOPD=STOPS.map(p=>(STOPS[0].s-p.s)/U)
+export const STOPD=STOPS.map(p=>(STOPS[0].s-p.s)/U),END=STOPS.length-1
+// 前の版（両国が先頭）の保存データを読むときに ずらす駅の数
+const FIRST=1,RYO=STOPD[1]
 // マスコン（上から 非常・B5〜B1・切・P1〜P5）。値は km/h毎秒。並びは Nゲージと同じ
 export const NOTCH=[['非常',-5.2,'eb'],['B5',-4.2,'b'],['B4',-3.5,'b'],['B3',-2.8,'b'],['B2',-2.1,'b'],['B1',-1.4,'b'],['切',-.15,'n'],['P1',1.1,'p'],['P2',1.7,'p'],['P3',2.3,'p'],['P4',2.8,'p'],['P5',3.3,'p']]
 export const OFF=6,EB=0
 // 制限速度。こえても走れるが、こえたまま走ると その駅の星が1つへる。+10km/h で ATS がブレーキ
 export const MAXV=85,TOPV=120,ATS_OVER=10
-// 区間ごとの制限速度（ゲーム用の値。両国を出てすぐの隅田川のカーブ、御茶ノ水のカーブ、神田川ぞい）
+// 区間ごとの制限速度（ゲーム用の値。錦糸町〜両国の まっすぐな高架、両国を出てすぐの隅田川のカーブ、御茶ノ水のカーブ、神田川ぞい）
 // [ここから(m), km/h]
-export const LIMITS=[[0,60],[380,85],[2250,65],[2720,75]]
+export const LIMITS=[[0,85],[RYO,60],[RYO+380,85],[RYO+2250,65],[RYO+2720,75]]
 export function limitAt(d){let v=LIMITS[0][1];for(const [a,l] of LIMITS)if(d>=a)v=l;return v}
 // この先 range m のあいだで 制限が かわる所（なければ null）
 export function nextLimit(d,range=600){for(const [a,l] of LIMITS)if(a>d&&a-d<=range&&l!==limitAt(d))return {d:a,dist:a-d,v:l};return null}
@@ -28,16 +32,16 @@ const kmh2ms=v=>v/3.6
 export const stopDist=(v,a)=>v<=0?0:kmh2ms(v)*v/(2*a)
 
 // 駅と駅のあいだの 定時（出発してから 停車するまでの 秒数。ゲーム用の値）。SCHED[i] は i-1 → i
-export const SCHED=[0,80,85,75,90]
+export const SCHED=[0,125,80,85,75,90]
 // 星は 1〜5。止まる位置のずれ（0〜2点）と 時間のずれ（0〜2点）を 1つに足す
 export function posPts(err,lv){const t=LV[lv][1];return err<=t*.25?2:err<=t*.6?1:0}
 export function timePts(dt){dt=Math.abs(dt);return dt<=3?2:dt<=10?1:0}
-export function fresh(lv=0,auto=false,from=0,to=4){
- from=Math.max(0,Math.min(3,from|0));to=Math.max(from+1,Math.min(4,to|0))
+export function fresh(lv=0,auto=false,from=0,to=END){
+ from=Math.max(0,Math.min(END-1,from|0));to=Math.max(from+1,Math.min(END,to|0))
  return {d:STOPD[from],v:0,notch:OFF,auto,lv,at:from,from,end:to,secT:0,phase:'ready',door:0,doorT:0,results:[],stars:0,ats:false,over:0,retry:0,spd:0,atsv:false,paused:false,msg:'',msgT:0,elapsed:0}
 }
 // 次に止まる駅（ドア・位置合わせ中と終点では いまの駅）
-export function nextIndex(st){return st.phase==='door'||st.phase==='align'||st.phase==='done'?st.at:Math.min(st.end??4,st.at+1)}
+export function nextIndex(st){return st.phase==='door'||st.phase==='align'||st.phase==='done'?st.at:Math.min(st.end??END,st.at+1)}
 export function rem(st){return STOPD[nextIndex(st)]-st.d}
 export const sOf=st=>STOPS[0].s-U*st.d
 
@@ -88,7 +92,7 @@ export function step(st,dt,grade=()=>0){
   st.door=T<DOOR_OPEN?T/DOOR_OPEN:T<DOOR_OPEN+DOOR_HOLD?1:Math.max(0,1-(T-DOOR_OPEN-DOOR_HOLD)/DOOR_OPEN)
   if(!st.auto&&st.notch>OFF&&st.door>0&&st.msgT<=0)say(st,'ドアが しまるまで まってね',1.5)
   if(T>=DOOR_OPEN*2+DOOR_HOLD){st.door=0
-   if(st.at===(st.end??4)){st.phase='done';say(st,'🏁 '+STOPS[st.at].name+'に とうちゃく！',8)}
+   if(st.at===(st.end??END)){st.phase='done';say(st,'🏁 '+STOPS[st.at].name+'に とうちゃく！',8)}
    else{st.phase='ready';say(st,st.auto?'しゅっぱつ します':'ドアが しまりました。マスコンを 下へ（力行）で しゅっぱつ',4)}
   }
   return
@@ -136,21 +140,23 @@ export function step(st,dt,grade=()=>0){
 export function back(st){if(st.phase==='over'){st.phase='back';say(st,'↩ ゆっくり もどります',3)}}
 
 export function save(st){
- const o={d:st.d,v:st.phase==='run'?st.v:0,lv:st.lv,auto:st.auto,at:st.at,phase:st.phase,results:st.results,stars:st.stars,retry:st.retry,elapsed:st.elapsed,notch:st.notch,from:st.from,end:st.end,secT:st.secT}
+ const o={n:STOPS.length,d:st.d,v:st.phase==='run'?st.v:0,lv:st.lv,auto:st.auto,at:st.at,phase:st.phase,results:st.results,stars:st.stars,retry:st.retry,elapsed:st.elapsed,notch:st.notch,from:st.from,end:st.end,secT:st.secT}
  if(o.phase==='door'||o.phase==='align'){o.phase=o.at===st.end?'done':'ready';o.d=STOPD[o.at]}
  if(o.phase==='back')o.phase='over'
  return o
 }
 export function load(o){
  if(!o||typeof o!=='object'){const st=fresh();st.paused=true;return st}
- const st=fresh(0,false,typeof o.from==='number'?o.from:0,typeof o.end==='number'?o.end:4)
+ // 駅の数が書いてない保存データ＝両国が先頭だったころのもの。駅の番号と位置を ずらす
+ if(o.n===undefined){const m=v=>typeof v==='number'&&isFinite(v)?v+FIRST:v;o={...o,from:typeof o.from==='number'?m(o.from):FIRST,end:typeof o.end==='number'?m(o.end):END,at:typeof o.at==='number'?m(o.at):FIRST,d:typeof o.d==='number'&&isFinite(o.d)?o.d+STOPD[FIRST]:o.d}}
+ const st=fresh(0,false,typeof o.from==='number'?o.from:0,typeof o.end==='number'?o.end:END)
  const num=(x,a,b,def)=>typeof x==='number'&&isFinite(x)?Math.max(a,Math.min(b,x)):def
- st.d=num(o.d,0,STOPD[4]+60,0);st.secT=num(o.secT,0,1e4,0);st.v=num(o.v,0,TOPV,0);st.lv=num(o.lv,0,2,0)|0;st.at=num(o.at,0,4,0)|0
+ st.d=num(o.d,0,STOPD[END]+60,0);st.secT=num(o.secT,0,1e4,0);st.v=num(o.v,0,TOPV,0);st.lv=num(o.lv,0,2,0)|0;st.at=num(o.at,0,END,0)|0
  st.auto=!!o.auto;st.retry=o.retry?1:0;st.elapsed=num(o.elapsed,0,1e5,0)
  st.phase=['ready','run','over','done'].includes(o.phase)?o.phase:'ready'
  st.at=Math.max(st.from,Math.min(st.end,st.at))
  if(st.at>=st.end)st.phase='done'
- st.results=Array.isArray(o.results)?o.results.slice(0,4).filter(r=>r&&typeof r.name==='string').map(r=>({name:r.name,err:num(r.err,0,999,0),stars:num(r.stars,0,5,0)|0,auto:!!r.auto,retry:!!r.retry,spd:!!r.spd,late:num(r.late,-999,999,0)|0})):[]
+ st.results=Array.isArray(o.results)?o.results.slice(0,END).filter(r=>r&&typeof r.name==='string').map(r=>({name:r.name,err:num(r.err,0,999,0),stars:num(r.stars,0,5,0)|0,auto:!!r.auto,retry:!!r.retry,spd:!!r.spd,late:num(r.late,-999,999,0)|0})):[]
  st.stars=st.results.reduce((a,r)=>a+r.stars,0)
  // 位置と駅の食いちがいを直す（前の駅より後ろ・次の駅をとびこえない）
  if(st.phase==='ready'||st.phase==='done')st.d=STOPD[st.at]

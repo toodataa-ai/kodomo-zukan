@@ -18,27 +18,27 @@ function bot(D,st,{brake=2.8,maxT=4000}={}){
  return t
 }
 
-test('自動運転：両国から水道橋まで4駅に順に止まり、終点で終わる',async()=>{
+test('自動運転：錦糸町から水道橋まで5駅に順に止まり、終点で終わる',async()=>{
  const D=await import(url('drive.js'))
  const st=D.fresh(0,true),seen=[]
  let t=0,last=-1
- while(st.phase!=='done'&&t<2000){D.step(st,1/30);t+=1/30;if(st.at!==last){seen.push(D.STOPS[st.at].name);last=st.at}assert(st.d>=-1e-9&&st.d<=D.STOPD[4]+30)}
+ while(st.phase!=='done'&&t<2000){D.step(st,1/30);t+=1/30;if(st.at!==last){seen.push(D.STOPS[st.at].name);last=st.at}assert(st.d>=-1e-9&&st.d<=D.STOPD[D.END]+30)}
  assert.equal(st.phase,'done')
- assert.deepEqual(seen,['両国','浅草橋','秋葉原','御茶ノ水','水道橋'])
- assert.deepEqual(st.results.map(r=>r.name),['浅草橋','秋葉原','御茶ノ水','水道橋'])
+ assert.deepEqual(seen,['錦糸町','両国','浅草橋','秋葉原','御茶ノ水','水道橋'])
+ assert.deepEqual(st.results.map(r=>r.name),['両国','浅草橋','秋葉原','御茶ノ水','水道橋'])
  assert.equal(st.stars,0)
  // 終点からは動かない（自動ワープしない）
  const d=st.d;for(let i=0;i<200;i++)D.step(st,.05);assert.equal(st.d,d)
 })
 
-test('手動運転：4到着を採点し、発駅では星を足さない',async()=>{
+test('手動運転：5到着を採点し、発駅では星を足さない',async()=>{
  const D=await import(url('drive.js'))
  const st=D.fresh(0,false)
  assert.equal(st.results.length,0)
  bot(D,st)
  assert.equal(st.phase,'done')
- assert.equal(st.results.length,4)
- assert(st.stars>=4&&st.stars<=12,st.stars)
+ assert.equal(st.results.length,5)
+ assert(st.stars>=5&&st.stars<=25,st.stars)
  assert.equal(st.stars,st.results.reduce((a,r)=>a+r.stars,0))
 })
 
@@ -79,9 +79,9 @@ test('保存と復元：一時停止から始まり、壊れた値は安全な�
  assert.equal(b.paused,true);assert.equal(b.lv,1);assert(Math.abs(b.d-st.d)<1e-6||b.phase!=='run')
  for(const bad of [null,'x',{d:1e9,at:9,phase:'x'},{d:-5,at:-3},{results:[{name:1}],d:NaN}]){
   const c=D.load(bad)
-  assert(c.d>=0&&c.d<=D.STOPD[4]+60,JSON.stringify(bad));assert(c.at>=0&&c.at<=4);assert.equal(c.paused,true)
+  assert(c.d>=0&&c.d<=D.STOPD[D.END]+60,JSON.stringify(bad));assert(c.at>=0&&c.at<=D.END);assert.equal(c.paused,true)
  }
- assert.equal(D.load({at:4,phase:'run'}).phase,'done')
+ assert.equal(D.load({at:4,phase:'run'}).phase,'done')   // 駅の数が無い＝両国始発のころの保存。4=水道橋
 })
 
 test('第28版の素材は名前・中身そのまま（index.html・sobu.js・survey/relief19.js だけ手直し）',()=>{
@@ -101,7 +101,7 @@ test('第28版の素材は名前・中身そのまま（index.html・sobu.js・s
 
 test('時刻表（見学用）は第28版のまま',async()=>{
  const S=await import(url('sobu.js'))
- for(const p of [-2,17])for(const [i,x] of [S.sui,S.west,0,S.east,S.ryo].entries()){
+ for(const p of [-2,17])for(const [i,x] of [S.sui,S.west,0,S.east,S.ryo,S.kin].entries()){
   const t=S.start(p,i);assert.equal(S.service(t,p).s,x);assert.equal(S.door(t,p,i),1)
  }
 })
@@ -120,11 +120,12 @@ test('入口と戻り先・出典の表示',()=>{
 
 test('区間ごとの制限速度：予告、こえたら星が1つへる、+10でATS',async()=>{
  const D=await import(url('drive.js'))
- assert.equal(D.limitAt(0),60);assert.equal(D.limitAt(1000),85);assert.equal(D.limitAt(2400),65)
- const n=D.nextLimit(2000);assert.deepEqual([n.v,Math.round(n.dist)],[65,250])
- assert.equal(D.nextLimit(1000),null)
+ const R=D.STOPD[1]   // 両国
+ assert.equal(D.limitAt(0),85);assert.equal(D.limitAt(R),60);assert.equal(D.limitAt(R+1000),85);assert.equal(D.limitAt(R+2400),65)
+ const n=D.nextLimit(R+2000);assert.deepEqual([n.v,Math.round(n.dist)],[65,250])
+ assert.equal(D.nextLimit(R+1000),null)
  // 60の区間を 75で走ると ATS がブレーキ
- const st=D.fresh(0,false);st.phase='run';st.d=100;st.v=75;st.notch=11
+ const st=D.fresh(0,false,1);st.phase='run';st.d=R+100;st.v=75;st.notch=11
  for(let i=0;i<20;i++)D.step(st,.05)
  assert(st.atsv,'ATS'); assert(st.spd>=.9)
  // 自動運転は制限を守る
@@ -153,7 +154,7 @@ test('index.html は 1つ分だけ（</html> と 聖地化の関数が 1回ず�
 
 test('沿線の街 geo29：区間がつながり、道路・信号の形式が正しい',()=>{
  const G='sobu-drive/geo29/',ix=JSON.parse(read(G+'index.json')),S=[...ix.sections].sort((a,b)=>a.x[0]-b.x[0])
- assert.equal(S.length,6);for(let i=1;i<S.length;i++)assert.equal(S[i].x[0],S[i-1].x[1],S[i].id)
+ assert.equal(S.length,9);for(let i=1;i<S.length;i++)assert.equal(S[i].x[0],S[i-1].x[1],S[i].id)
  const nodes=new Set(),used=[]
  for(const s of S){const t=read(G+s.id+'.json'),d=JSON.parse(t);assert.equal(d.id,s.id);assert(t.length<1.5e6,s.id+' が大きすぎる')
   assert(d.roads.length>300&&d.far.length>1000)
@@ -172,8 +173,8 @@ test('沿線の街 streets29：出典の表示と、画面の部品の読みこ�
 })
 
 test('首都高の けたは 線路・鉄橋に当たらない（上をこえる所は 1.9以上、下をくぐる所は 1.2以上あける）',async()=>{
- const S=await import(url('sobu.js')),L=[];for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s)])}
- let n=0;for(const f of ['ryogoku','asakusabashi','kanda-higashi','akihabara','ochanomizu','suidobashi'])for(const r of JSON.parse(read('sobu-drive/geo29/'+f+'.json')).roads){if(r[2])continue
+ const S=await import(url('sobu.js')),L=[];for(let s=-530;s<=S.END-1;s+=.5){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s)])}
+ let n=0;for(const f of ['kinshicho-east','kinshicho','midori','ryogoku','asakusabashi','kanda-higashi','akihabara','ochanomizu','suidobashi'])for(const r of JSON.parse(read('sobu-drive/geo29/'+f+'.json')).roads){if(r[2])continue
   const p=r[8];for(let i=0;i<p.length;i+=3)for(const q of L)if(Math.hypot(p[i]-q[0],p[i+2]-q[1])<r[3]+1.3){n++;const d=p[i+1]-q[2];assert(d>1.9||d< -1.2,f+' '+[p[i],p[i+1],p[i+2]].map(v=>v.toFixed(1))+' 差 '+d.toFixed(2))}}
  assert(n>0)
 })
@@ -197,4 +198,21 @@ test('高架の幅：ホームの無い所は 複線ぶんに細く、ホーム�
  for(let s=-117;s<333;s+=.5)assert(Math.abs(S.deckHalf(s+.5)-S.deckHalf(s))<.08)
  // ヨドバシの 線路ぎわの角（x 39.61〜41.65、z 1.48〜1.72）
  for(const [x,z] of [[39.61,1.48],[41.65,1.72]]){let d=9,w;for(let s=30;s<50;s+=.1){const q=S.track(s,0),e=Math.hypot(q[0]-x,q[1]-z);if(e<d){d=e;w=S.deckHalf(s)}}assert(d>w+.05,'角まで '+d.toFixed(2)+' 幅 '+w.toFixed(2))}
+})
+
+test('両国始発だったころの保存データは、同じ場所・同じ駅に引っ越す',async()=>{
+ const D=await import(url('drive.js')),R=D.STOPD[1]
+ const a=D.load({d:1000,at:1,from:0,end:4,phase:'run',results:[{name:'浅草橋',stars:3}]});assert.equal(D.STOPS[a.at].name,'浅草橋');assert(Math.abs(a.d-R-1000)<1e-6);assert.deepEqual([a.from,a.end],[1,5])
+ const b=D.load(JSON.parse(JSON.stringify(D.save(a))));assert(Math.abs(b.d-a.d)<1e-6);assert.equal(b.at,a.at)
+})
+
+test('両国〜錦糸町の線路：今までの線路はそのまま、なめらかにつながり、建物が入らない',async()=>{
+ const S=await import(url('sobu.js')),L=await import(url('line29.js'))
+ for(let s=-530;s<508;s+=7)for(const t of [0,-2,2]){const a=S.track(s,t),b=S.base(s,t);assert(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-9,'s'+s)}
+ for(let s=500;s<S.END-3;s+=.5){const a=S.track(s,0),b=S.track(s+.5,0),c=S.track(s+1,0),l=Math.hypot(b[0]-a[0],b[1]-a[1]);assert(l>.47&&l<.53,'きざみ '+s+' '+l);assert(Math.abs(c[2]-b[2])<.012,'曲がり '+s)}
+ assert(Math.min(...L.gapL)>2.3,'快速線とぶつかる')
+ const D=await import(url('drive.js'));assert.equal(D.STOPS[0].s,S.kin);assert.equal(D.STOPS.length,S.LAST+1)
+ const z=require('node:zlib').gunzipSync(fs.readFileSync(path.join(dir,'town29/kinshicho-bldg.bin'))),hn=z.readUInt32LE(0),H=JSON.parse(z.subarray(8,8+hn).toString());assert(H.b.length>1000)
+ const pts=[];for(let s=512;s<955;s+=.5)pts.push([S.track(s,0),Math.min(S.deckHalf(s),L.gapL[Math.round(s-L.from)]/2+.01)])
+ for(const [h,q] of H.b)for(let i=0;i<q.length;i+=2)for(const [p,w] of pts)assert(Math.hypot(p[0]-q[i],p[1]-q[i+1])>w-.05,'線路の中に建物 '+q[i]+','+q[i+1])
 })
