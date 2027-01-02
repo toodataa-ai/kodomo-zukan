@@ -171,7 +171,7 @@ export function fittings(id,walls,roof,emit){
    for(let y=base+.92;y+wh+.1<H-.12;y+=.74){
     part(0,y-.05,.024,W-.05,.028,.05,edge)                       // 階の帯
     for(let m=0;m<nb;m++){const u=(m+.5)*bw-(W-pad)/2
-     part(u,y+wh/2,.012,ww,wh,.02,glass)                          // ガラス
+     part(u,y+wh/2,.012,ww,wh,.02,glass,Math.abs(Math.sin(u*91.7+y*37.3+id)*4375.5)%1<.34?2:0)                          // ガラス
      part(u,y+.01,.04,ww+.06,.028,.075,edge)                     // 窓台
      part(u,y+wh+.02,.03,ww+.04,.024,.06,dark)}                  // まぐさ
    }
@@ -359,17 +359,17 @@ export function cityRelief(T,scene,rows,cpu){
   const pose=new T.Object3D(),color=new T.Color()
   for(let k=0;k<=1;k++){
    let count=0
-   for(let i=9;i<parts.length;i+=10)if(parts[i]===k)count++
+   for(let i=9;i<parts.length;i+=10)if((parts[i]===1?1:0)===k)count++
    if(!count)continue
    const mesh=new T.InstancedMesh(geometry,k?lightMat:mat,count)
    let t=0
    for(let i=0;i<parts.length;i+=10){
-    if(parts[i+9]!==k)continue
+    if((parts[i+9]===1?1:0)!==k)continue
     pose.position.set(parts[i],parts[i+1],parts[i+2])
     pose.rotation.y=Math.atan2(parts[i+4],parts[i+3])
     pose.scale.set(parts[i+5],parts[i+6],parts[i+7])
     pose.updateMatrix();mesh.setMatrixAt(t,pose.matrix)
-    if(!k)mesh.setColorAt(t,color.setHex(parts[i+8]))
+    if(!k){color.setHex(parts[i+8]);if(parts[i+9]===2)color.r+=4;mesh.setColorAt(t,color)}   // 赤+4＝夜に光る窓（look31.js の RELIEF31）
     t++
    }
    mesh.computeBoundingSphere();mesh.receiveShadow=!k;mesh.castShadow=!k
@@ -412,7 +412,7 @@ export function cityRelief(T,scene,rows,cpu){
    let A=a[i+5]/2,B=a[i+6]/2,C=a[i+7]/2,R=A+B+C
    if(d+R<.12||d-R>32||R*h<d*.88)continue
    if(Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])>d+5*R||Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])>d+5*R)continue
-   let c=a[i+3],s=a[i+4],rgb=a[i+8],light=a[i+9]?(night?1.42:1.15):(night?.53:1)
+   let c=a[i+3],s=a[i+4],rgb=a[i+8],light=a[i+9]===1||a[i+9]===2&&night?(night?1.42:1.15):(night?.53:1)
    let clip=false
    for(let j=0;j<8;j++){
     let u=j&1?A:-A,v=j&4?C:-C,X=x+c*u+s*v,Y=y+(j&2?B:-B),Z=z-s*u+c*v
