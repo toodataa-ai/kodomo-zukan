@@ -394,14 +394,28 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
  function bridge(x,z,a,L,W,arch){
   const F=(u,y,d,w,h,b,c,r=0)=>B(x+Math.cos(a)*u+Math.sin(a)*d,y,z-Math.sin(a)*u+Math.cos(a)*d,w,h,b,c,a,0,r,box,cell(x))
   F(0,4.173,0,L,.149,W,0x797b78)
+  // 欄干（第31版で作り直し。割りつけと 細部の形は 推定）：聖橋＝コンクリートの柱と くりぬき、お茶の水橋＝鉄の たて格子
   for(let side of [-1,1]){
+   const E=side*(W/2-.051),n=Math.round(L/.94),q=L/n
    F(0,4.27,side*(W/2-.43),L,.089,.86,0xb6ae9e)
-   F(0,4.49,side*(W/2-.051),L,.367,.093,stone)
-   F(0,4.694,side*(W/2-.051),L,.056,.129,cream)
-   for(let j=-L/2;j<L/2;j+=.432)F(j,4.507,side*W/2,.052,.38,.059,0x757979)
+   for(let j=0;j<Math.round(L/.43);j++)F(-L/2+(j+.5)*.43,4.3155,side*(W/2-.43),.006,.004,.8,0x7d786c)            // 歩道の目地
+   F(0,4.343,E,L,.06,.15,0x8f8b80)                                                                               // 台石
+   if(arch){
+    F(0,4.49,E,L,.25,.046,0x9a958a)
+    F(0,4.645,E,L,.04,.125,0xa8a295);F(0,4.686,E,L,.046,.17,0xb3ad9f);F(0,4.716,E,L,.016,.12,0xbab4a6)            // 2段の笠石
+    for(let j=0;j<=n;j++){const u=-L/2+j*q,big=j%4===0;F(u,4.5,E,big?.2:.11,big?.4:.3,big?.165:.118,0xa5a094);if(big){F(u,4.735,E,.235,.05,.2,0xb3ad9f);F(u,4.775,E,.15,.034,.13,0xaaa496)}}
+    for(let j=0;j<n;j++)for(let i=0;i<5;i++){const u=-L/2+(j+.5)*q+(i-2)*.138;for(const f of [-1,1]){F(u,4.475,E+f*.0235,.074,.165,.004,0x3b3b38);F(u,4.567,E+f*.0235,.05,.022,.004,0x3b3b38);F(u,4.582,E+f*.0235,.026,.012,.004,0x3b3b38);F(u,4.387,E+f*.031,.09,.014,.018,0xa8a295)}}  // 先の細い くりぬき（奥は影の色）
+   }else{
+    const g=0x6c7f78;F(0,4.7,E,L,.03,.07,g);F(0,4.655,E,L,.018,.03,g);F(0,4.405,E,L,.022,.034,g)
+    for(let j=0;j<=n;j++){const u=-L/2+j*q;F(u,4.54,E,.06,.36,.08,g);F(u,4.735,E,.075,.03,.095,0x5b6c66);F(u,4.385,E,.1,.03,.12,0x8f8b80)}
+    for(let j=0;j<Math.round(L/.078);j++)F(-L/2+(j+.5)*.078,4.53,E,.013,.24,.013,g)
+   }
+   // 橋げたの側面：水切り・排水管・つなぎ目
+   F(0,4.085,side*(W/2-.02),L,.05,.07,0x8a867b);F(0,4.2,side*(W/2+.012),L,.03,.03,0x979285)
+   for(let j=-L/2+1.6;j<L/2;j+=3.1){F(j,4.0,side*(W/2+.03),.034,.34,.034,0x5d6664);F(j,4.16,side*(W/2+.03),.05,.03,.05,0x5d6664)}
    for(let j=-L/2+1;j<L/2;j+=4.18){
-    F(j,4.937,side*(W/2-.21),.042,1.284,.044,iron)
-    F(j,5.634,side*(W/2-.21),.109,.232,.107,light)
+    const t=side*(W/2-.21);F(j,4.36,t,.11,.09,.11,0x4d5a5e);F(j,4.44,t,.075,.08,.075,iron);F(j,4.937,t,.042,1.1,.042,iron);F(j,5.47,t,.07,.03,.07,iron)
+    F(j,5.56,t,.1,.15,.1,light);F(j,5.645,t,.15,.024,.15,0x46545a);F(j,5.672,t,.07,.034,.07,0x46545a);for(const [f,h] of [[-1,-1],[-1,1],[1,-1],[1,1]])F(j+f*.055,5.56,t+h*.055,.01,.16,.01,0x46545a)
    }
   }
   for(let j=-L/2;j<L/2;j+=1.21)F(j,4.325,0,.62,.016,.043,cream)
@@ -409,10 +423,13 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
    let u=(j+.5)*.365,y=3.923-.089*u*u
    F(u+.5,y,side*(W/2-.168),.385*Math.hypot(1,.178*u),.389,.345,0xa3a198,-Math.atan(.178*u))
    if(j%2===0)F(u+.5,(4.1+y)/2,side*(W/2-.216),.126,4.1-y,.165,stone)
+   F(u+.5,y+.185,side*(W/2+.012),.385*Math.hypot(1,.178*u),.03,.03,0xb1aa9c,-Math.atan(.178*u));F(u+.5,y-.185,side*(W/2+.008),.385*Math.hypot(1,.178*u),.03,.024,0x8f8a7e,-Math.atan(.178*u))   // アーチの ふち
+   if(j%2===0&&4.1-y>.3){F(u+.5,4.03,side*(W/2-.216),.2,.06,.22,0xa8a295);F(u+.5,y+.22,side*(W/2-.216),.17,.05,.2,0xa8a295)}
+   if(j%4===0&&side<0)F(u+.5,y,0,.16,.24,W-.6,0x8f8a7e)
   }
  }
- bridge(-159.96,-38.49,1.494,23.48,4.46,true)
- bridge(-201.46,-50.27,1.14,17.96,4.83,false)
+ bridge(-159.96,-38.49,1.494,23.48,5.12,true)   // 幅は 道路面のデータの実測（約5.1と5.3）に合わせる
+ bridge(-201.12,-50.11,1.14,17.96,5.3,false)
  // Asakusabashi: exposed steel bays, enclosed concourses and shops under the line.
  for(let j=-13;j<=13;j++){
   const s=east+j*2.136

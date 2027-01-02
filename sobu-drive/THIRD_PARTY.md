@@ -8,6 +8,10 @@ Overture Maps Foundation（© OpenStreetMap contributors, ODbL 1.0。建物の�
 
 開発だけに使う道具（公開ページには入らない）：overturemaps-py（MIT）、Turf.js（MIT）、PMTiles（BSD-3-Clause、検証のみ）。
 
+## 第31版の川の表（water31.bin）
+
+Overture Maps Foundation（© OpenStreetMap contributors）の水面と国土地理院の道路面を加工。ODbL 1.0。光・水・材質（look31.js）と屋形船（boat31.js）は自作で、外部のコードは入っていない。
+
 ## Three.js r170
 
 MIT License

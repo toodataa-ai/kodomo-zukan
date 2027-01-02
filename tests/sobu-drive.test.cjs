@@ -216,3 +216,15 @@ test('両国〜錦糸町の線路：今までの線路はそのまま、なめ�
  const pts=[];for(let s=512;s<955;s+=.5)pts.push([S.track(s,0),Math.min(S.deckHalf(s),L.gapL[Math.round(s-L.from)]/2+.01)])
  for(const [h,q] of H.b)for(let i=0;i<q.length;i+=2)for(const [p,w] of pts)assert(Math.hypot(p[0]-q[i],p[1]-q[i+1])>w-.05,'線路の中に建物 '+q[i]+','+q[i+1])
 })
+
+test('光と水（look31）：差しこむ先の文字が three.js に全部あり、切りかえの名前もそろう', async () => {
+  const P=require('node:path'),U=require('node:url'),F=require('node:fs'),A=P.join(__dirname,'../sobu-drive')
+  const T=await import(U.pathToFileURL(P.join(A,'three.js')));globalThis.location??={search:''}
+  const L=await import(U.pathToFileURL(P.join(A,'look31.js'))),warn=console.warn,w=[];console.warn=(...a)=>w.push(a.join(' '));L.install(T);console.warn=warn
+  assert.deepEqual(w,[]);assert.deepEqual(L.NAMES,Object.keys(L.FX))
+  for(const k of ['LEAF31','BOAT31','CLOTH31'])assert.ok(T.ShaderChunk.project_vertex.includes(k),k)
+  const m=L.aged(new T.MeshStandardMaterial());assert.ok('AGED31' in m.defines&&'STANDARD' in m.defines)
+  // 川の表：大きさと、神田川（船のある所）・隅田川が 水、秋葉原駅が 陸であること
+  const a=require('node:zlib').gunzipSync(F.readFileSync(P.join(A,'water31.bin')));assert.equal(a.length,1790*440*4)
+  const at=(x,z)=>a[((z+235)*1790+x+660)*4];assert.ok(at(290,77)>0&&at(400,4)>200&&at(0,0)===0)
+})

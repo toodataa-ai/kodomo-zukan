@@ -16,7 +16,7 @@ button{color:inherit;font:inherit;background:none;border:0;border-radius:13px;pa
 <canvas></canvas><svg id="map" viewBox="-512 -185 1480 356" role="img" aria-label="水道橋・御茶ノ水・秋葉原・浅草橋・両国・錦糸町の走行図"></svg>
 <footer><span style="color:#ffe050">●</span> 総武線　<span style="color:#9bdd43">●</span> 山手線　<span style="color:#50d6ff">●</span> 京浜東北線</footer>
 <header><i></i><div><strong>秋葉原</strong><small>AKIHABARA • ジオラマ 28</small></div><button id="toggle">平面図</button></header>
-<aside><button id="light">☾ 夜にする</button><button id="run">Ⅱ 停止</button></aside>
+<aside><button id="light">☾ 夜にする</button><button class="q31">画質</button><button id="run">Ⅱ 停止</button></aside>
 <nav><button>駅前</button><button>電気街</button><button>鉄橋</button><button>上空</button><button>追尾</button><button>運転席</button><button>ホーム</button><button>改札</button><button>さんぽ</button><button>交差点</button></nav><style>
 nav{max-width:calc(100vw - 16px);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px}
 nav button{font-size:13px;padding:9px 12px}
@@ -63,7 +63,7 @@ body #openloop{left:auto;right:14px;top:auto;bottom:max(120px,calc(env(safe-area
 <div id="dLine" aria-hidden="true"><i id="dTrain"></i></div>
 <div id="dMsg" role="status" aria-live="polite"></div>
 <div id="dGauge" hidden aria-hidden="true"><div id="dgBar"><i id="dgZone"></i><i id="dgFlag">🚩</i><i id="dgTrain">🚃</i></div><div id="dgTicks"><span>100m</span><span>50</span><span>20</span><span>10</span><span>0</span></div></div>
-<div id="dBtns"><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dMenu" aria-expanded="false">≡ メニュー</button><div id="dMore" hidden><button id="dAuto">🕹 手動</button><button id="dLv">かんたん</button><button id="dSecB">🗺 くかん</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div></div>
+<div id="dBtns"><button id="dPause">Ⅱ 一時停止</button><button id="dBack" hidden>↩ もどる</button><button id="dHorn">📣 警笛</button><button id="dMenu" aria-expanded="false">≡ メニュー</button><div id="dMore" hidden><button id="dAuto">🕹 手動</button><button id="dLv">かんたん</button><button id="dSecB">🗺 くかん</button><button id="dQ" class="q31">画質</button><button id="dReset">↺ はじめから</button><button id="dExit">見学モードへ</button><a href="../" id="dHome">← 図鑑</a><a href="../n-gauge/">Nゲージ</a></div></div>
 <div id="mascon"><div id="mcHead">マスコン<b id="notch">切</b></div><div class="mcEnd">▲ ブレーキ</div><div id="notches" aria-label="マスコン" role="slider"><div id="grip"><i></i><b></b></div><button id="stop">非常</button></div><div class="mcEnd">▼ 力行</div><label id="hapL" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden"><input type="checkbox" switch id="hap" tabindex="-1"></label></div>
 <div id="dSec" hidden><div><h2>どこを 運転する？</h2><div id="dSecL"></div><button id="dSecX">とじる</button></div></div><div id="dRed" aria-hidden="true"></div><div id="dRes" hidden><div><h2>🏁 水道橋に とうちゃく！</h2><p id="dResSum"></p><ol id="dResList"></ol><button id="dAgain">もういちど 両国から</button><button id="dResExit">見学モードへ</button></div></div>
 </div>
@@ -146,6 +146,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第31版　水・光・質感</b><br>川の水面、影、空、材質の質感と、屋形船・聖橋とお茶の水橋の欄干・川べりの手すりを作り直し。川の形は Overture Maps Foundation／© OpenStreetMap contributors（ODbL 1.0）を加工。<b>推定</b>：屋形船の数・位置・色・のぼり、欄干の割りつけと細部、川べりの手すり、写真のない建物の新しさ・古さ（実際の築年数ではありません）、雲と天気。</p>
 <p><b>第30版　錦糸町まで延伸</b><br>両国〜錦糸町（約1.9km）の線路・高架・駅・街を追加。線路の位置は OpenStreetMap（ODbL 1.0）、道路面・歩道・建物の形と写真は 国土交通省 PLATEAU 2025（墨田区・江東区、CC BY 4.0）。推定：高架の高さ・柱の位置・快速線が地下から出る坂・側線の高さ・改札の中の配置・駅の屋根や階段の形。JR側のホームドアは 確認できなかったため 付けていません。</p>
 <p><b>第29版　道路のつながりと遠くの街</b><br>沿線の道路・交差点・信号・横断歩道・公園・川・街の備品と、不足していた建物の外形の一部は <a href="https://overturemaps.org/">Overture Maps Foundation</a>（2026年12月版）のデータを加工。<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（ODbL 1.0）。建物の一部は Microsoft ML Buildings（ODbL 1.0）と <a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。遠くの建物の外形と高さは国土交通省 PLATEAU の LOD1（千代田区・中央区・文京区・台東区・墨田区）、道のはばの測定は国土地理院の道路面を使用。加工後のデータ（geo29）は ODbL 1.0 で配布しています。<br><b>推定をふくむもの</b>：幅の記録がない道のはば、首都高の高さ・橋脚・壁、遠くの建物の窓・色・屋上の設備・窓明かり、店先の色、自販機の色、位置の記録がない街路樹、電線、信号の時間、車と人、高さの記録がない建物（約1,800棟）の高さ、川の上の建物を支える台、東京スカイツリーの細部（高さ634mと位置は実際の値）。</p>
 <p><b>第28版　通りから見る外壁</b><br>総武線メニューの「外壁を見に行く」から、建物の正面へ移動できます。外壁写真のなかった332棟のうち2棟は別の詳細度のPLATEAU画像を使用。残る330棟は外壁を独自に描き、窓枠、ひさし、配管などを立体化しました。建物一覧の「外壁推定」は実写ではありません。主な施設は外観写真を参考にしていますが、入口の位置、看板、階ごとの窓割りや店内の表現には推定を含みます。</p>
@@ -182,10 +183,12 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=34'
+import * as S from './sobu.js?v=35'
 import * as DR from './drive.js?v=5'
-import {createStreets,WALL29} from './streets29.js?v=3'
-import {createTowns} from './town29.js?v=1'
+import {createStreets,WALL29} from './streets29.js?v=4'
+import * as L31 from './look31.js?v=1'
+import * as L31B from './boat31.js?v=1'
+import {createTowns} from './town29.js?v=2'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -364,11 +367,11 @@ function add14(root){
    // 第29版：写真を まだ読んでいない（遠い）建物は 灰色の箱に見えるので、窓を その場で計算して描く。写真が入ったら 写真だけになる
    s.uniforms.plain29={get value(){return group.level&&!group.plain?0:1}};s.uniforms.night29=NIGHT29
    s.vertexShader='attribute vec4 span;varying vec3 vW29;flat varying vec3 vS29,vN29;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW29=(modelMatrix*vec4(position,1.)).xyz;vS29=span.xyz*vec3(.01,.01,1.);vN29=normal;')
-   s.fragmentShader='uniform float plain29,night29;varying vec3 vW29;flat varying vec3 vS29,vN29;vec3 lit29;\n'+WALL29+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit29;')
-   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`lit29=vec3(0.);if(vMapUv.x<-5.){vec3 k=floor(vec3(h29(vec2(vS29.z,1.)),h29(vec2(vS29.z,2.)),h29(vec2(vS29.z,3.)))*255.);
+   s.fragmentShader='uniform float plain29,night29;varying vec3 vW29;flat varying vec3 vS29,vN29;vec3 lit29;\n'+WALL29+s.fragmentShader.replace('void main() {',L31.AGEOF+L31.PHOTO+'\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit29;')
+   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`lit29=vec3(0.);{bool ph=vMapUv.x>=0.&&plain29<.5;wear31=ph?0.:ageof31(vS29.z,vS29.y-vS29.x);low31=1.-smoothstep(3.,3.6,vS29.y-vS29.x);tile31=ph||vS29.y-vS29.x>9.?0.:step(.5,h29(vec2(vS29.z,9.)));}if(vMapUv.x<-5.){vec3 k=floor(vec3(h29(vec2(vS29.z,1.)),h29(vec2(vS29.z,2.)),h29(vec2(vS29.z,3.)))*255.);
     diffuseColor.rgb=wall29(vW29,vN29,vS29.xy,k,mix(vec3(.16,.17,.18),vec3(.42,.41,.38),k.x/255.),night29,lit29);}
    else if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
-   #include <map_fragment>
+   ${L31.SHARP}
    // 聖地化：上を向いた面（平らな屋上）は 空からの写真が ぼやけて しみのように見えるので、
    // 写真の色を 2割 残しつつ コンクリートの屋上（目地 約1m・防水の継ぎ目）に 近づける
    vec3 fn28=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
@@ -384,7 +387,7 @@ function add14(root){
     diffuseColor.rgb=abs(vN29.y)>.8?c:wall29(vW29,vN29,vS29.xy,k,c,night29,lit29);}
    }`)
   }
-  see28(group.mat)
+  see28(group.mat);if(!renderer.cpu)L31.photo(group.mat)
 
  }
  if(off!==raw14.length)throw Error('街区データ不整合')
@@ -914,6 +917,8 @@ const sleeperGeo=(()=>{const g=new T.BoxGeometry(1,1,1,1,2,12),p=g.attributes.po
   p.setXYZ(i,x,y,z)
  }
  g.computeVertexNormals();return g})()
+const GL31=!renderer?.cpu;if(GL31)L31.install(T)   // 光・水・空気・経年変化（look31.js）
+const water31=GL31?L31.createWater(T,{}):null
 const lighting=[];const mat=new T.MeshStandardMaterial({roughness:.81}),batches=new Map(),pose=new T.Object3D(),trains=[],signs=[]
 // Local-space procedural material grain, independent of camera motion.
 // 線路の素材（Nゲージ「海辺の町」と同じ作り方）：バラストは粒の濃淡とレールの間のしみ・肩は明るく、レールは上面だけ金属の光で側面はさび色
@@ -927,7 +932,7 @@ diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast28';return m})()
 // まくら木の素材：コンクリートの細かいざらつき、レールの下のさび色のしみ、下のほうの砂ぼこり
 // 運転中は駅の大屋根を半透明にして、とまる位置が上から見えるようにする
 const ROOFM28=window.__roofM28=new T.MeshStandardMaterial({roughness:.7})
-see28(ROOFM28)
+see28(ROOFM28);if(GL31)L31.roof(ROOFM28)
 const SLPM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.93});m.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vSL,vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvSW=(modelMatrix*w).xyz;vSL=position;}')
 sh.fragmentShader='varying vec3 vSL,vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(91.7,247.3)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -996,10 +1001,10 @@ function B(x,y,z,w,h,d,c,ry=0,rx=0,rz=0,geo=box,parent=root){
  if(!batches.has(parent))batches.set(parent,new Map())
  let bank=batches.get(parent)
  const sp=styleFor(c),style=parent===root||sp==='ballast'||sp==='rail'||sp==='sleeper'||sp==='roof28'?sp:(c===0x294357||c===0x294253?'window':'body')
- const tag=geo.uuid+style
+ const plain31=geo===box?'':'n',tag=geo.uuid+style,kind31=GL31&&(geo.look31||(parent!==root&&sp!=='ballast'&&sp!=='rail'&&sp!=='sleeper'&&sp!=='roof28'&&parent.userData.sobu&&geo===box?'edged':''))||'',mk31=style+kind31+plain31
  if(!bank.has(tag)){
-  if(!materialCache.has(style))materialCache.set(style,style==='ballast'?BALM28:style==='rail'?RAILM28:style==='sleeper'?SLPM28:style==='roof28'?ROOFM28:paintMaterial(false,style))
-  bank.set(tag,{geo,arr:[],surface:materialCache.get(style)})
+  if(!materialCache.has(mk31))materialCache.set(mk31,kind31?L31[kind31](paintMaterial(false,style)):style==='ballast'?BALM28:style==='rail'?RAILM28:style==='sleeper'?SLPM28:style==='roof28'?ROOFM28:GL31&&/stone|road|steel|chalk/.test(style)?(geo===box?L31.edged:L31.aged)(paintMaterial(false,style)):paintMaterial(false,style))
+  bank.set(tag,{geo,arr:[],surface:materialCache.get(mk31)})
  }
  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix()
  bank.get(tag).arr.push([pose.matrix.clone(),new T.Color(c)])
@@ -1115,7 +1120,7 @@ const crown21=Array.from({length:5},(_,j)=>{
   let k=1+.15*Math.sin(13*x+5*z+j)*Math.cos(16*y-j*3)+.082*Math.sin(18*z+j)
   v.setXYZ(i,x*k+.14*y,y*k,z*k)
  }
- g.computeVertexNormals();g.type='Crown';return g
+ g.computeVertexNormals();g.type='Crown';g.look31='leaf';return g
 })
 // Clusters of folded, pointed leaves. Each blade has a raised vein and
 // a closed underside, with the leaf tips distributed around the local stem.
@@ -1134,7 +1139,7 @@ const sprays21=Array.from({length:3},(_,q)=>{
   }
  }
  let g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals()
+ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();g.look31='sway'
  return g
 })
 function branch21(x,y,z,X,Y,Z,w,c){
@@ -1891,9 +1896,9 @@ for(let {points,colors} of tiles.values()){
 function streetSurfaces(){
  const bank=new Map(),mix=new Map()
  function face(c,x,y,z,u,v,w,i,j,k){
-  const key=Math.floor((x+u+i)/36)*100+Math.floor((z+w+k)/36)
+  const wet31=GL31&&c===0x528897,key=(wet31?'w':'')+(Math.floor((x+u+i)/36)*100+Math.floor((z+w+k)/36))
   let g=bank.get(key)
-  if(!g){g={p:[],c:[]};bank.set(key,g)}
+  if(!g){g={p:[],c:[],wet:wet31};bank.set(key,g)}
   if((u-x)*(k-z)>(w-z)*(i-x))g.p.push(x,y,z,i,j,k,u,v,w)
   else g.p.push(x,y,z,u,v,w,i,j,k)
   g.c.push(c)
@@ -1932,7 +1937,7 @@ function streetSurfaces(){
   B(x,.152,z,.043,.235,.043,0x3e464e)
   B(x,.236,z,.046,.036,.046,0xf4c65f)
  }
- const mat15=paintMaterial(true,'road')
+ let mat15=paintMaterial(true,'road')
  const hook=mat15.onBeforeCompile
  mat15.customProgramCacheKey=()=>'paving15'
  mat15.onBeforeCompile=sh=>{
@@ -1955,6 +1960,7 @@ function streetSurfaces(){
     diffuseColor.rgb*=1.+.092*cloud15+.09*near15*salt;
    }`)
  }
+ if(GL31)mat15=L31.aged(mat15)
  for(const g of bank.values()){
   const geo=new T.BufferGeometry(),pos=new Float32Array(g.p)
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.computeBoundingSphere()
@@ -1972,7 +1978,7 @@ function streetSurfaces(){
     for(let j=0;j<3;j++)color.toArray(rgb,i*9+3*j)
    }
    geo.setAttribute('color',new T.BufferAttribute(rgb,3));geo.computeVertexNormals()
-   const obj=new T.Mesh(geo,mat15);obj.receiveShadow=true;root.add(obj)
+   const obj=new T.Mesh(geo,g.wet?water31.material:mat15);obj.receiveShadow=true;root.add(obj)
   }
  }
 }
@@ -2003,6 +2009,22 @@ function slopeForest(){
 }
 slopeForest()
 // 聖地化：浅草橋〜柳橋の神田川には 屋形船が 両岸に ずらっと 並んでいる（川の中心線は 水面データから：x=258〜316、向き(1,0.4)）
+// 川べりの 護岸：水面の はしの線に そって、笠石・ぬれた壁・手すりの柱と2本のパイプを立てる（高さと形は推定）
+function quay31(){
+ if(renderer.cpu||!roadData)return
+ const E=new Map(),q=(x,z)=>Math.round(x*50)+','+Math.round(z*50),W=[]
+ for(let t=0;t<roadData.length;t+=10){if(roadData[t]!==0x528897||roadData[t+1]<222||roadData[t+1]>332)continue;const p=[1,4,7].map(i=>[roadData[t+i],roadData[t+i+2]]);W.push(p);for(let i=0;i<3;i++){const a=p[i],b=p[(i+1)%3],k=[q(...a),q(...b)].sort().join('|');E.set(k,E.has(k)?null:[a,b,p[(i+2)%3]])}}
+ const inW=(x,z)=>W.some(p=>{const s=i=>{const a=p[i],b=p[(i+1)%3];return (x-b[0])*(a[1]-b[1])-(a[0]-b[0])*(z-b[1])},a=s(0),b=s(1),c=s(2);return !((a<0||b<0||c<0)&&(a>0||b>0||c>0))})
+ let n=0;for(const e of E.values()){if(!e)continue;const [a,b,c]=e,L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.12||L>40||Math.max(a[0],b[0])>312)continue
+  let nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if((c[0]-mx)*nx+(c[1]-mz)*nz>0){nx=-nx;nz=-nz}   // 陸の向き
+  if(inW(mx+nx*.15,mz+nz*.15))continue
+  const r=-Math.atan2(b[1]-a[1],b[0]-a[0]),x=mx+nx*.05,z=mz+nz*.05
+  B(x,.0,z,L+.02,.1,.1,0x8a867b,r);B(x,.058,z,L+.03,.026,.14,0xa8a396,r);B(mx-nx*.004,.002,mz-nz*.004,L,.05,.012,0x3f4136,r)
+  const y0=mx>255;if(y0){for(const h of [.15,.235])B(x,h,z,L+.01,.011,.011,0x6f8078,r);const k=Math.max(1,Math.round(L/.42));for(let i=0;i<k;i++){const t=(i+.5)/k;B(a[0]+(b[0]-a[0])*t+nx*.05,.155,a[1]+(b[1]-a[1])*t+nz*.05,.016,.19,.016,0x64756d,r)}}
+  n++}
+ window.__QUAY=n
+}
+const fleet31=[],cloth31=new T.PlaneGeometry(1,1,8,1);cloth31.look31='cloth'
 function yakatabune(){
  if(!roadData)return
  // 水面の三角形を 2×2の升目に分けておき、点が 水の上かを しらべる
@@ -2022,15 +2044,15 @@ function yakatabune(){
   if(lo===null||hi-lo<5)continue
   const side=(Math.round((x-258)/2.175)%2)?1:-1,t=side>0?hi-.62:lo+.62,X=x+nx*t,Z=z0+nz*t
   if(!wet(X+ux*2,Z+uz*2)||!wet(X-ux*2,Z-uz*2))continue
-  const k=(n*7+3)%4,r=roofs[n%3]
-  const f=(u,y,v,w,h,d,c)=>B(X+Math.cos(a)*u+Math.sin(a)*v,y,Z-Math.sin(a)*u+Math.cos(a)*v,w,h,d,c,a)
-  f(0,.06,0,3.9,.2,.92,hulls[k]);f(0,.17,0,3.95,.035,.95,0xb6252c)       // 船体と 赤い帯
-  f(1.75,.08,0,.55,.18,.7,hulls[k])                                      // へさき
-  f(-.15,.38,0,3.1,.4,.84,0xf3ead2)                                      // 客室（しょうじ）
-  for(const v of [-1,1])f(-.15,.4,v*.425,2.95,.2,.012,0xffd88a)          // 明かりの窓
-  f(-.15,.62,0,3.35,.07,.98,r);f(-.15,.68,0,2.9,.05,.6,r)                // 屋根
-  for(let i=0;i<7;i++)for(const v of [-1,1])f(-1.5+i*.45,.55,v*.5,.07,.1,.07,0xd8322b) // ちょうちん
+  ;(globalThis.__BOATPOS??=[]).push([X,Z,ux,uz,1.95,.46])
+  const face31=side>0?1:-1,put31=(u,y,v,w,h,d,c,g=box)=>B(X+Math.cos(a)*u+Math.sin(a)*v,y,Z-Math.sin(a)*u+Math.cos(a)*v,w,h,d,c,a,0,0,g)
+  if(!renderer.cpu){const q=n%3;(fleet31[q]??=[]).push([X,Z,n%4===3?a+pi:a,n])
+   if(n%2===0)for(const u of [1.33,-1.72])put31((u-.1)*(n%4===3?-1:1),.64,.33*(n%4===3?-1:1),.2,.42,1,[0xb83a2c,0x2b5aa0,0xcf9127][q],cloth31)   // のぼり（位置と色は推定）
+   L31B.pier(null,(u,y,v,w,h,d,c)=>put31(u,y,face31*(.64+v),w,h,d,c))
+  }else{put31(0,.06,0,3.9,.2,.92,hulls[n%4]);put31(-.15,.38,0,3.1,.4,.84,0xf3ead2);put31(-.15,.62,0,3.35,.07,.98,roofs[n%3])}
   n++}
+ if(!renderer.cpu){const m31=L31.boat(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,side:T.DoubleSide})),o=new T.Object3D();fleet31.forEach((L,q)=>{const m=new T.InstancedMesh(L31B.boatGeometry(T,q),m31,L.length);L.forEach(([x,z,r,i],j)=>{o.position.set(x,.005*(i%3),z);o.rotation.set(0,r+.02*Math.sin(i*5),0);o.updateMatrix();m.setMatrixAt(j,o.matrix);m.setColorAt(j,new T.Color().setScalar(.86+.14*Math.abs(Math.sin(i*3.7))))});m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();root.add(m)})}
+ quay31()
  window.__BOATS=n
 }
 yakatabune()
@@ -4160,6 +4182,7 @@ function syncActors21(){
   mesh.instanceMatrix.needsUpdate=true
  }
 }
+const leafShade31=GL31?L31.leafShadow(T):null
 for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
  let mesh=new T.InstancedMesh(geo,surface,arr.length)
  arr.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
@@ -4168,6 +4191,7 @@ for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
   arr.forEach((pair,j)=>{let c=pair[1].getHex();if(c===0x294357||c===0xfff4ad||c===0xfff8d0||c===0x97bfd1||c===0x233d50||c===0x294253)indices.push(j)})
   if(indices.length)lighting.push({mesh,indices,tints:indices.map(i=>arr[i][1])})
  }
+ if(GL31&&geo.look31==='leaf')mesh.customDepthMaterial=leafShade31
  mesh.userData.staticTown=parent===root;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
 }
 batches.clear()
@@ -4422,7 +4446,7 @@ function illuminate(on){
    mesh.instanceColor.needsUpdate=true
   }
  }
-return {car29,crown21,coats21,extCells,row,root,media,warp,central,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
+return {water31,car29,crown21,coats21,extCells,row,root,media,warp,central,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
 }
 let canvas=document.querySelector('canvas'),mapView=document.querySelector('#map'),toggle=document.querySelector('#toggle')
 mapView.innerHTML=makeMap()
@@ -4514,13 +4538,14 @@ scene.add(town.root)
 const detailData19=await detailsReady19
 if(detailData19)detailData19[1].push(...city22.details)
 {const R=[];for(let s=-500;s<=S.END-8;s+=2){const [x,z]=S.track(s,0);R.push(x,z)}globalThis.__RAIL19=R}
-if(detailData19&&raw14)relief19=detailData19[0].cityRelief(T,scene,detailData19[1],!!renderer.cpu)
-const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
+if(detailData19&&raw14)relief19=detailData19[0].cityRelief(renderer.cpu?T:{...T,MeshStandardMaterial:function(o){return L31.relief(new T.MeshStandardMaterial(o))}},scene,detailData19[1],!!renderer.cpu)
+const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null,Q31=(()=>{const q=new URLSearchParams(location.search).get('q')??(()=>{try{return localStorage.getItem('sobu-quality')}catch(_){}})();return ['0','1','2'].includes(q)?+q:LOWMEM28?1:2})()
+let look31=null
 // 沿線の街（区間ごとの読みこみ）。失敗しても 運転は そのまま できる
 let streets29=null,towns30=null
 if(town.car29&&photoPass){const R=new Map();for(let s=-530;s<=S.END-2;s+=.5){const [x,z]=S.track(s,0),k=Math.floor(x/4)+','+Math.floor(z/4);if(!R.has(k))R.set(k,[]);R.get(k).push([x,z])}
  const rail=(x,z)=>{let d=99;const a=Math.floor(x/4),b=Math.floor(z/4);for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const p of R.get(i+','+j)||[])d=Math.min(d,Math.hypot(p[0]-x,p[1]-z));return d}
- createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))
+ createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,water:town.water31?.material,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))
  towns30=window.__towns30=createTowns({T,root:scene,see:see28,small:PHONE28||LOWMEM28,night:NIGHT29,groundColor:c=>c===0xbfb7a9?0x8b908f:c===0xaaa69b?0x9a9e9c:c})}
 // 遠くまで描くぶん、遠くて とても小さく見える部品（手すり・看板など）は 描くのを休む。表示/非表示は ほかの処理も使うので、ここでは layers で止める
 const use29on=!!town.car29&&!!photoPass,VIEW29=PHONE28?300:900   // スマホは 見える距離を短くして メモリをへらす
@@ -4618,7 +4643,29 @@ lensBtn.onclick=()=>{miniature=!miniature;lensBtn.setAttribute('aria-pressed',mi
 const sun=new T.DirectionalLight(0xffefd2,2.1),fill=new T.HemisphereLight(0xfffcf6,0x9eaac0,1.87)
 sun.position.set(-46,64,33.4);sun.castShadow=true;sun.shadow.mapSize.set(LOWMEM28?1024:2048,LOWMEM28?1024:2048)
 Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:165});sun.shadow.normalBias=.018;sun.shadow.bias=-.00009
-scene.add(sun,fill)
+scene.add(sun,fill,sun.target)
+if(photoPass){look31=window.__look31=L31.createLook(T,renderer,{sun,water:town.water31,quality:Q31});let tick31=0
+ const D0=new T.Vector3(-46,64,33.4).normalize(),X0=new T.Vector3(0,1,0).cross(D0).normalize(),Y0=D0.clone().cross(X0),c=new T.Vector3(),f=new T.Vector3()
+ // 自動：画質を えらんでいない時だけ、遅い状態（1秒に22枚より少ない）が6秒つづいたら 1段 下げる。?fps で 枚数を画面に出す
+ const P31=new URLSearchParams(location.search);let auto31=!P31.has('q'),slow31=0,n31=0,t31=0,boot31=performance.now();try{if(localStorage.getItem('sobu-quality')!==null)auto31=false}catch(_){}
+ const box31=P31.has('fps')?document.body.appendChild(Object.assign(document.createElement('div'),{id:'fps31',style:'position:fixed;left:6px;bottom:46%;z-index:9;background:#000a;color:#fff;font:12px/1.5 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre'})):null
+ const meter31=now=>{n31++;const d=now-t31;if(d<1000)return;const fps=n31*1000/d,ok=t31&&d<2500;n31=0;t31=now;if(!ok)return
+  if(box31)box31.textContent='1秒に '+fps.toFixed(0)+' 枚\n画質 '+['軽量','標準','高品質'][look31.quality]+'\n'+renderer.domElement.width+'×'+renderer.domElement.height+'\n描画 '+renderer.info.memory.geometries+'形 '+renderer.info.memory.textures+'絵'
+  if(auto31&&now-boot31>15000){slow31=fps<22?slow31+1:0;if(slow31>=6&&look31.quality>0){look31.apply(look31.quality-1);label();slow31=0}}}
+ // 画質：点の細かさ・影の細かさ・映り込みの細かさを まとめて変える
+ look31.apply=q=>{look31.setQuality(q);renderer.setPixelRatio(Math.min([1,LOWMEM28?1.3:1.6,LOWMEM28?1.7:2][q],devicePixelRatio));const n=[1024,LOWMEM28?1536:2048,LOWMEM28?2048:3072][q];if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}resize()}
+ look31.draw=now=>{meter31(now)
+  // 影の範囲：見ている所に 太陽の影の枠を動かす（前は 秋葉原だけ だった）。画面の外の建物・木・架線柱も 枠に入れば影を落とす
+  if(L31.FX.light){camera.getWorldDirection(f);const hi=camera.position.y-S.ground(camera.position.x,camera.position.z),R=hi>70?90:hi>30?64:hi>13?44:30;let d=hi>9&&f.y<-.12?Math.min(95,hi/-f.y*.92):R*.62;c.copy(camera.position).addScaledVector(f,d);if(hi<=9)c.y=Math.min(c.y,4)
+   const t=2*R/sun.shadow.mapSize.x,x=Math.round(c.dot(X0)/t)*t,y=Math.round(c.dot(Y0)/t)*t,z=Math.round(c.dot(D0)*2)/2   // 画素の きざみに そろえて 影の ふちが ちらつかないように
+   sun.target.position.set(0,0,0).addScaledVector(X0,x).addScaledVector(Y0,y).addScaledVector(D0,z);sun.position.copy(sun.target.position).addScaledVector(D0,95);const k=sun.shadow.camera;if(k.right!==R){k.left=k.bottom=-R;k.right=k.top=R;k.far=190;k.updateProjectionMatrix()}}
+  else if(sun.shadow.camera.right!==33){sun.target.position.set(0,0,0);sun.position.set(-46,64,33.4);Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,far:165});sun.shadow.camera.updateProjectionMatrix()}
+  sun.intensity=night?.24:L31.FX.light?2.85:2.37;fill.intensity=night?.5:L31.FX.light?1.58:1.39
+  renderer.shadowMap.autoUpdate=false;if(look31.quality>0||tick31%2===0)renderer.shadowMap.needsUpdate=true;tick31++
+  look31.time(window.__fixTime??now/1000,night,scene.background);look31.render(scene,camera)}
+ const B31=document.querySelectorAll('.q31'),label=()=>B31.forEach(b=>b.textContent='画質：'+['軽量','標準','高品質'][look31.quality])
+ for(const b of B31)b.onclick=()=>{auto31=false;const q=(look31.quality+1)%3;look31.apply(q);label();try{localStorage.setItem('sobu-quality',q)}catch(_){}}
+ label();setTimeout(()=>look31.apply(Q31))}
 let focus=1,night=false,running=true,time=0,mode=0,ax,el,r,target=new T.Vector3()
 function lights(){
  town.illuminate(night)
@@ -5201,6 +5248,7 @@ function frame(now){
  }))
  requestAnimationFrame(frame);return
  }
+ if(window.__fixTime!=null)time=window.__fixTime   // 前後をくらべる撮影用（scripts/sobu/compare.mjs）
  town.update(time);NIGHT29.value=night?1:0
  updateCamera();fog29();move29();cull29();protect()
  for(const g of town.extCells.values()){
@@ -5220,7 +5268,7 @@ function frame(now){
  seeUpdate28()
  camera.userData.focus=mode===7?2.53:mode===6?2.1:mode===5?13:mode===4?12:mode===9?10:camera.position.distanceTo(target)
  camera.userData.lens=miniature&&!(mode===1&&closeUp)&&![3,5,7,8].includes(mode)
- try{if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
+ try{if(look31)look31.draw(now);else if(photoPass)photoPass(scene,camera);else renderer.render(scene,camera)}catch(err){console.warn(err);renderer.setRenderTarget?.(null);renderer.render(scene,camera)}requestAnimationFrame(frame)
 }
 // WebGLが失われたら平面図へ退避し、復旧したら3Dにもどす（運転の状態は保存して一時停止）
 let beep28=0
