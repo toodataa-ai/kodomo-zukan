@@ -2,6 +2,12 @@
 
 地図、建物、写真のクレジット、加工した箇所と推定の範囲は dist/index.html の「出典・再現状況」に収録しています。Cloudflare Pages 等へ組み込む際にも表示を維持してください。以下は同梱の dist/three.js に適用されます。
 
+## 第29版で足した地図データ（geo29/）
+
+Overture Maps Foundation（© OpenStreetMap contributors, ODbL 1.0。建物の一部は Microsoft ML Buildings ODbL 1.0、doi:10.5281/zenodo.8174931 CC BY 4.0）、国土交通省 PLATEAU LOD1、国土地理院の道路面を加工。加工後のデータは ODbL 1.0。くわしくは geo29/README.md。画面の「出典・再現状況」の表示を消さないこと。
+
+開発だけに使う道具（公開ページには入らない）：overturemaps-py（MIT）、Turf.js（MIT）、PMTiles（BSD-3-Clause、検証のみ）。
+
 ## Three.js r170
 
 MIT License

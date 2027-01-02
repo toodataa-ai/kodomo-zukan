@@ -150,3 +150,51 @@ test('index.html は 1つ分だけ（</html> と 聖地化の関数が 1回ず�
  assert.equal(s.split('</html>').length-1,1)
  for(const f of ['function slopeForest(','function yakatabune(','function streetSurfaces('])assert.equal(s.split(f).length-1,1,f)
 })
+
+test('沿線の街 geo29：区間がつながり、道路・信号の形式が正しい',()=>{
+ const G='sobu-drive/geo29/',ix=JSON.parse(read(G+'index.json')),S=[...ix.sections].sort((a,b)=>a.x[0]-b.x[0])
+ assert.equal(S.length,6);for(let i=1;i<S.length;i++)assert.equal(S[i].x[0],S[i-1].x[1],S[i].id)
+ const nodes=new Set(),used=[]
+ for(const s of S){const t=read(G+s.id+'.json'),d=JSON.parse(t);assert.equal(d.id,s.id);assert(t.length<1.5e6,s.id+' が大きすぎる')
+  assert(d.roads.length>300&&d.far.length>1000)
+  for(const r of d.roads){assert.equal(r.length,10);assert(r[2]>=0&&r[2]<=7&&r[3]>0&&r[3]<4);assert(r[8].length>=6&&r[8].length%3===0&&r[8].every(Number.isFinite))}
+  for(const n of d.nodes)nodes.add(n[0]);for(const g of d.signal)used.push(g[4])
+  for(const f of d.far)assert(f[1]>0&&f[1]<80&&f[3].length>=6)}
+ for(const u of used)assert(nodes.has(u),'信号の交差点 '+u)
+})
+
+test('沿線の街 streets29：出典の表示と、画面の部品の読みこみ',()=>{
+ const h=read('sobu-drive/index.html'),m=read('sobu-drive/streets29.js')
+ for(const w of ['OpenStreetMap contributors','Overture Maps Foundation','ODbL 1.0','推定をふくむもの'])assert(h.includes(w),w)
+ assert.match(read('sobu-drive/geo29/README.md'),/ODbL/)
+ assert.match(h,/from '\.\/streets29\.js/);assert.match(m,/export async function createStreets/)
+ assert(!/https?:\/\//.test(m),'外部の通信をしない')
+})
+
+test('首都高の けたは 線路・鉄橋に当たらない（上をこえる所は 1.9以上、下をくぐる所は 1.2以上あける）',async()=>{
+ const S=await import(url('sobu.js')),L=[];for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s)])}
+ let n=0;for(const f of ['ryogoku','asakusabashi','kanda-higashi','akihabara','ochanomizu','suidobashi'])for(const r of JSON.parse(read('sobu-drive/geo29/'+f+'.json')).roads){if(r[2])continue
+  const p=r[8];for(let i=0;i<p.length;i+=3)for(const q of L)if(Math.hypot(p[i]-q[0],p[i+2]-q[1])<r[3]+1.3){n++;const d=p[i+1]-q[2];assert(d>1.9||d< -1.2,f+' '+[p[i],p[i+1],p[i+2]].map(v=>v.toFixed(1))+' 差 '+d.toFixed(2))}}
+ assert(n>0)
+})
+
+test('聖橋・お茶の水橋の下は 川が通る（土手で ふさがない）',async()=>{
+ const S=await import(url('sobu.js')),zlib=require('node:zlib'),b=zlib.gunzipSync(fs.readFileSync(path.join(dir,'sobu/ground.bin')))
+ const t=S.openRiver(S.refineGround(new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))))
+ for(let i=0;i<t.length;i+=10){if(t[i]===0x528897)continue;const x=(t[i+1]+t[i+4]+t[i+7])/3,y=(t[i+2]+t[i+5]+t[i+8])/3,z=(t[i+3]+t[i+6]+t[i+9])/3
+  if(x>-224&&x< -131&&y<3.5&&S.riverDist(x,z)< -.3)assert.fail('川の中に地面 '+[x,y,z].map(v=>v.toFixed(1)))}
+})
+
+test('運転中に 駅の屋根を 透かさない・名所（ドームの屋根など）を 消さない',()=>{
+ const h=read('sobu-drive/index.html')
+ assert.match(h,/see28\(ROOFM28\)/);assert(!/opacity=on\?\.16/.test(h));assert.match(h,/width>8&&!m\.userData\.noclip28/)
+})
+
+test('高架の幅：ホームの無い所は 複線ぶんに細く、ホームの所は広いまま、変わり目は なめらか',async()=>{
+ const S=await import(url('sobu.js'))
+ for(const s of [-80,42,60,100,150,200,300])assert(S.deckHalf(s)<1.5&&S.deckHalf(s)>1.3,'s'+s)
+ assert.equal(S.deckHalf(0),2.6);assert.equal(S.deckHalf(242.9),2.29)
+ for(let s=-117;s<333;s+=.5)assert(Math.abs(S.deckHalf(s+.5)-S.deckHalf(s))<.08)
+ // ヨドバシの 線路ぎわの角（x 39.61〜41.65、z 1.48〜1.72）
+ for(const [x,z] of [[39.61,1.48],[41.65,1.72]]){let d=9,w;for(let s=30;s<50;s+=.1){const q=S.track(s,0),e=Math.hypot(q[0]-x,q[1]-z);if(e<d){d=e;w=S.deckHalf(s)}}assert(d>w+.05,'角まで '+d.toFixed(2)+' 幅 '+w.toFixed(2))}
+})

@@ -146,6 +146,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第29版　道路のつながりと遠くの街</b><br>沿線の道路・交差点・信号・横断歩道・公園・川・街の備品と、不足していた建物の外形の一部は <a href="https://overturemaps.org/">Overture Maps Foundation</a>（2026年12月版）のデータを加工。<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（ODbL 1.0）。建物の一部は Microsoft ML Buildings（ODbL 1.0）と <a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。遠くの建物の外形と高さは国土交通省 PLATEAU の LOD1（千代田区・中央区・文京区・台東区・墨田区）、道のはばの測定は国土地理院の道路面を使用。加工後のデータ（geo29）は ODbL 1.0 で配布しています。<br><b>推定をふくむもの</b>：幅の記録がない道のはば、首都高の高さ・橋脚・壁、遠くの建物の窓・色・屋上の設備・窓明かり、店先の色、自販機の色、位置の記録がない街路樹、電線、信号の時間、車と人、高さの記録がない建物（約1,800棟）の高さ、川の上の建物を支える台、東京スカイツリーの細部（高さ634mと位置は実際の値）。</p>
 <p><b>第28版　通りから見る外壁</b><br>総武線メニューの「外壁を見に行く」から、建物の正面へ移動できます。外壁写真のなかった332棟のうち2棟は別の詳細度のPLATEAU画像を使用。残る330棟は外壁を独自に描き、窓枠、ひさし、配管などを立体化しました。建物一覧の「外壁推定」は実写ではありません。主な施設は外観写真を参考にしていますが、入口の位置、看板、階ごとの窓割りや店内の表現には推定を含みます。</p>
 <p><b>第27版　駅から歩ける街並み</b><br>黄色の路線メニューから5駅の周辺を俯瞰できます。平面図の破線は総武線ホーム中心付近から約300m。建物一覧は外接矩形の中心で分類し、駅に近い順に並べています。PLATEAUの建物形状・外壁画像に国土地理院の道路などを重ねています。外壁画像のない建物の窓や東京ドームホテル高層部は階数・高さなどに基づく推定です。資料の年代差や未収録の建物があります。</p>
 <p><b>第26版　御茶ノ水の勾配</b><br>秋葉原方へ総武線は上り33‰、神田川側の中央線は下り23‰。<a href="https://tetsudo-ch.com/126183.html" target="_blank" rel="noopener">鉄道チャンネル「御茶ノ水の23と33」</a>を参照。勾配の開始点、縦曲線、反対側の快速線、架線高さは模型上の推定です。</p>
@@ -180,8 +181,9 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=31'
+import * as S from './sobu.js?v=33'
 import * as DR from './drive.js?v=4'
+import {createStreets,WALL29} from './streets29.js?v=2'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -191,7 +193,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js?v=8').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=9').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -208,8 +210,11 @@ const ready14=Promise.all(['index.json','sources.json','city.bin'].map(async nam
 let [tiles14,records14,raw14]=await ready14||[[],[],null]
 let [roadData,streetItems]=await roadFiles
 // 聖地化：道路の面から 割り出した 車線の中心線（lanes28.json：[端点a,端点b,道のはばの半分,[x,y,z,…]]）
-const lanes28=await fetch('./lanes28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)
+// 第29版からは geo29/（Overture Maps の道路のつながり）を使う。?old29 を付けると くらべる用に 前の車線データで動く
+const lanes28=/old29/.test(location.search)?await fetch('./lanes28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null):null
 const city22=await surveyReady
+// PLATEAU の形で 壁が欠けている建物の 足りない壁（scripts/sobu/fill.mjs）
+const walls29=await fetch('./walls29.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({})),hung29=new Set()
 tiles14.push(...city22.tiles)
 for(let [id,key]of city22.db)records14.push([[id],key])
 raw14=S.join(raw14||new Float32Array(),city22.data);city22.data=null
@@ -217,6 +222,7 @@ for(let j=0;j<city22.roads.length;j+=10){
  if(city22.roads[j]===0x528897)for(let i of [2,5,8])city22.roads[j+i]=-.022
 }
 roadData=S.join(roadData||new Float32Array(),S.refineGround(city22.roads));city22.roads=null
+roadData=S.openRiver(roadData)   // 聖橋・お茶の水橋の下で 土手が 川をふさいでいたのを 通す
 // 聖地化：データで「その他の土地」（砂色 0xbfb7a9）の所を、本物の街に近い色へ。急な斜面（神田川の土手など）は木の緑、平らな所は舗装の灰色
 {const G=[0x4f6b3c,0x587544,0x4a6638,0x5f7a48],P=[0x8e9392,0x878c8c,0x939796,0x8a8f90];window.__SLOPE=[]
  for(let t=0;t<roadData.length;t+=10){if(roadData[t]!==0xbfb7a9&&roadData[t]!==0xaaa69b)continue
@@ -284,7 +290,7 @@ function see28(mat){
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform int seeN28;uniform vec4 seeP28[14];
   float see28(){float a=1.;for(int i=0;i<13;i++){if(i>=seeN28-1)break;vec4 A=seeP28[i],B=seeP28[i+1];vec2 ab=B.xy-A.xy;
    float t=clamp(dot(gl_FragCoord.xy-A.xy,ab)/max(dot(ab,ab),1.),0.,1.);float r=mix(A.w,B.w,t),dz=mix(A.z,B.z,t);
-   if(vViewPosition.z<dz-1.2)a=min(a,mix(.28,1.,smoothstep(r*.8,r*1.35,length(gl_FragCoord.xy-A.xy-ab*t))));}return a;}
+   if(vViewPosition.z<dz-1.2)a=min(a,mix(.05,1.,smoothstep(r*.95,r*1.6,length(gl_FragCoord.xy-A.xy-ab*t))));}return a;}
   void main() {`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
   if(seeN28>1){float a28=see28();if(a28<1.){ivec2 q=ivec2(gl_FragCoord.xy)&3;const float B28[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
    float th=(B28[q.y*4+q.x]+.5)/16.;if(a28<th)discard;}}`)
@@ -293,7 +299,8 @@ function see28(mat){
 }
 function seeUpdate28(){
  SEE28.n.value=0
- if(!DRV.on||mode!==4)return
+ // 2027-01-02 利用者：電車の左がわから見ると建物で電車が見えない → 運転していない追尾でも効かせ、ほとんど透明に、帯も広く
+ if(mode!==4)return
  const tr=town.trains[focus]?.train;if(!tr)return
  const size=renderer.getDrawingBufferSize(new T.Vector2()),f=size.y/2/Math.tan(camera.fov*Math.PI/360),v=new T.Vector3()
  const cars=tr.children.length?tr.children:[tr],pts=[]
@@ -302,13 +309,14 @@ function seeUpdate28(){
   for(const e of j===0?[-2.3,0]:j===cars.length-1?[0,2.3]:[0]){
    v.set(e,.9,0);cars[j].localToWorld(v)
    const d=-v.clone().applyMatrix4(camera.matrixWorldInverse).z;if(d<.5)continue
-   v.project(camera);pts.push([(v.x*.5+.5)*size.x,(v.y*.5+.5)*size.y,d,Math.max(22,f*1.6/d)])
+   v.project(camera);pts.push([(v.x*.5+.5)*size.x,(v.y*.5+.5)*size.y,d,Math.max(30,f*2.1/d)])
   }
  }
  for(let i=0;i<Math.min(14,pts.length);i++)SEE28.p.value[i].set(...pts[i])
  SEE28.n.value=Math.min(14,pts.length)
 }
 globalThis.__see28=see28
+const NIGHT29={value:0}
 function add14(root){
  if(!raw14)return
  let off=0
@@ -325,18 +333,25 @@ function add14(root){
    if(k===2)continue
    // 江戸東京博物館（7000）は 柱で持ち上げた 本物の形に 組み直すので、元の箱は 描かない（下の edohaku28）
    if(k===7000||k===9172||k===4947||k===4870)continue   // 名所は landmarks28 で 作り直す
+   if(k===4934||k===5061)continue   // 御茶ノ水駅わきの 神田川の上の 仮設の台（前は 土手に うまっていた）
    const cell=Math.floor((l+u)/25)+','+Math.floor((z+w)/25)
    if(!chunks.has(cell))chunks.set(cell,[])
+   // 大きく直した壁は、写真の残りと色の境目ができるので、同じ面を まとめて 窓の絵にそろえる
+   const P29=walls29[k]?.p
+   if(P29?.length)for(let i=0;i<a.length;i+=15)for(let j=0;j<P29.length;j+=3){let ok=true;for(let v=0;v<3;v++)if(Math.abs(a[i+v*5]*P29[j]+a[i+v*5+2]*P29[j+1]-P29[j+2])>.12)ok=false;if(ok)for(let v=0;v<3;v++)a[i+v*5+3]=a[i+v*5+4]=-9}
    chunks.get(cell).push(a)
+   if(walls29[k]&&!hung29.has(k)){hung29.add(k);const w=walls29[k].t,q=new Float32Array(w.length/3*5);for(let i=0,j=0;i<w.length;i+=3,j+=5){q[j]=w[i];q[j+1]=w[i+1];q[j+2]=w[i+2];q[j+3]=q[j+4]=-9}chunks.get(cell).push(q)}
   }
   for(const arrays of chunks.values()){
-   const count=arrays.reduce((s,a)=>s+a.length/5,0),p=new Float32Array(3*count),uv=new Float32Array(2*count)
+   const count=arrays.reduce((s,a)=>s+a.length/5,0),p=new Float32Array(3*count),uv=new Float32Array(2*count),sp=new Int16Array(4*count)
    let j=0
-   for(const a of arrays)for(let i=0;i<a.length;i+=5,j++){
+   for(const a of arrays){let y0=1e9,y1=-1e9;for(let i=1;i<a.length;i+=5){y0=Math.min(y0,a[i]);y1=Math.max(y1,a[i])}const id=Math.abs(Math.round(a[0]*97+a[2]*61))%997
+   for(let i=0;i<a.length;i+=5,j++){
+    sp[j*4]=y0*100;sp[j*4+1]=y1*100;sp[j*4+2]=id
     p[j*3]=a[i];p[j*3+1]=a[i+1];p[j*3+2]=a[i+2];uv[j*2]=a[i+3];uv[j*2+1]=a[i+4]
-   }
+   }}
    const g=new T.BufferGeometry()
-   g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(uv,2))
+   g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));if(!renderer.cpu)g.setAttribute('span',new T.BufferAttribute(sp,4))
    g.computeBoundingSphere()
    if(!renderer.cpu)g.computeVertexNormals()
    const mesh=new T.Mesh(g,group.mat)
@@ -344,7 +359,13 @@ function add14(root){
    mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
   }
   group.mat.onBeforeCompile=s=>{
-   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
+   // 第29版：写真を まだ読んでいない（遠い）建物は 灰色の箱に見えるので、窓を その場で計算して描く。写真が入ったら 写真だけになる
+   s.uniforms.plain29={get value(){return group.level&&!group.plain?0:1}};s.uniforms.night29=NIGHT29
+   s.vertexShader='attribute vec4 span;varying vec3 vW29;flat varying vec3 vS29,vN29;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW29=(modelMatrix*vec4(position,1.)).xyz;vS29=span.xyz*vec3(.01,.01,1.);vN29=normal;')
+   s.fragmentShader='uniform float plain29,night29;varying vec3 vW29;flat varying vec3 vS29,vN29;vec3 lit29;\n'+WALL29+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit29;')
+   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`lit29=vec3(0.);if(vMapUv.x<-5.){vec3 k=floor(vec3(h29(vec2(vS29.z,1.)),h29(vec2(vS29.z,2.)),h29(vec2(vS29.z,3.)))*255.);
+    diffuseColor.rgb=wall29(vW29,vN29,vS29.xy,k,mix(vec3(.16,.17,.18),vec3(.42,.41,.38),k.x/255.),night29,lit29);}
+   else if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
    #include <map_fragment>
    // 聖地化：上を向いた面（平らな屋上）は 空からの写真が ぼやけて しみのように見えるので、
    // 写真の色を 2割 残しつつ コンクリートの屋上（目地 約1m・防水の継ぎ目）に 近づける
@@ -356,7 +377,9 @@ function add14(root){
     float l28=dot(diffuseColor.rgb,vec3(.3,.59,.11));
     vec3 c28=vec3(.70,.70,.67)*(.88+.24*clamp(l28,0.,1.));
     diffuseColor.rgb=mix(mix(diffuseColor.rgb,c28,.8),c28*.8,j28*.45);
-   }
+   }else if(plain29>.5){float id=floor(vS29.z+.5);vec3 k=floor(vec3(h29(vec2(id,1.)),h29(vec2(id,2.)),h29(vec2(id,3.)))*255.);
+    vec3 c=mix(vec3(.30,.27,.24),vec3(.68,.66,.62),k.x/255.)*mix(vec3(1.,.9,.8),vec3(.93,1.,1.05),k.y/255.);
+    diffuseColor.rgb=abs(vN29.y)>.8?c:wall29(vW29,vN29,vS29.xy,k,c,night29,lit29);}
    }`)
   }
   see28(group.mat)
@@ -901,7 +924,8 @@ float tp=step(.45,vGL.y);c=mix(c,c*vec3(.7,.6,.5),(1.-smoothstep(.06,.14,abs(vGL
 diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast28';return m})()
 // まくら木の素材：コンクリートの細かいざらつき、レールの下のさび色のしみ、下のほうの砂ぼこり
 // 運転中は駅の大屋根を半透明にして、とまる位置が上から見えるようにする
-const ROOFM28=window.__roofM28=new T.MeshStandardMaterial({roughness:.7,transparent:true,opacity:1})
+const ROOFM28=window.__roofM28=new T.MeshStandardMaterial({roughness:.7})
+see28(ROOFM28)
 const SLPM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.93});m.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vSL,vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvSW=(modelMatrix*w).xyz;vSL=position;}')
 sh.fragmentShader='varying vec3 vSL,vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(91.7,247.3)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -2276,16 +2300,21 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
   for(let [l,r] of wells){if(l>a)fn((a+l)/2,l-a);a=r}
   if(end>a)fn((a+end)/2,end-a)
  }
+ const half=x=>idx?width/2:S.deckHalf(x)   // 総武線は ホームの所だけ 広い
+ // 高架の へり。幅の変わり目は ななめに つなぐ
+ function edge(k,inset,h,b,d,c){for(let x=-117.5;x<117.49;x+=1){const e=x+1,[X,Z]=line(0,x,k*(half(x)-inset)),[U,V]=line(0,e,k*(half(e)-inset)),y=S.altitude(x),v=S.altitude(e),L=Math.hypot(U-X,V-Z);B((X+U)/2,(y+v)/2+h,(Z+V)/2,Math.hypot(L,v-y)+.01,b,d,c,-Math.atan2(V-Z,U-X),0,Math.atan2(v-y,L))}}
  beam(0,-.32,0,235,.52,2*halfSpan-.78,con)
  for(let k of [-1,1]){
   let W=width/2-halfSpan-.39
-  beam(0,-.32,k*(width/2-W/2),235,.52,W,con)
-  strips(-117.5,117.5,(u,w)=>beam(u,-.32,k*halfSpan,w,.52,.78,con))
+  beam(0,-.32,k*(width/2-W/2),idx?235:49.2,.52,W,con)
+  if(!idx){for(let x=24.6;x<33;x+=1)for(const q of [-1,1]){const h=Math.min(half(x),half(x+1));if(h>1.42)beam(q*(x+.5),-.32,k*(1.4+h)/2,1.02,.52,h-1.4,con)}
+   edge(k,.15,-.322,.515,.3,con)}
+  strips(idx?-117.5:-24.6,idx?117.5:24.6,(u,w)=>beam(u,-.32,k*halfSpan,w,.52,.78,con))
  }
  for(let x=-114;x<116;x+=5){
  if(!idx&&x>20&&x<50||Math.abs(x)<(idx?11:20)||idx&&x>=30&&x<=42||!idx&&x< -88)continue
  for(let s of [-1,1]){
- let t=s*(width/2-.44),[X,Z]=line(idx,x,t)
+ let t=s*(half(x)-.44),[X,Z]=line(idx,x,t)
  if(!roadAt(X,Z)){
    const h0=idx?y:S.altitude(x);beam(x,-h0/2-.25,t,.65,h0-.42,.65,con)
    beam(x,-.67,t,.97,.22,.94,0x878d90)
@@ -2295,12 +2324,13 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  }
  }
  for(let s of [-1,1]){
- beam(0,.12,s*(width/2-.06),235,.4,.1,0x747e83)
- for(let x=-116;x<117;x+=4)beam(x,.29,s*(width/2-.06),.17,.59,.17,white)
+ if(idx)beam(0,.12,s*(width/2-.06),235,.4,.1,0x747e83);else edge(s,.06,.12,.4,.1,0x747e83)
+ for(let x=-116;x<117;x+=4)beam(x,.29,s*(half(x)-.06),.17,.59,.17,white)
  }
  // Maintenance walkway, drain channel, insulators, fasteners and running surfaces.
  for(let s of [-1,1]){
   for(let x=-28;x<28;x+=1.4){
+   if(!idx&&Math.abs(x)>23.9)continue
    beam(x,-.51,s*(width*.5+.014),1.42,.063,.094,0x515654)
    beam(x,-.24,s*(width*.5+.035),.071,.49,.054,0x747974)
    beam(x,.36,s*(width*.5-.095),1.419,.032,.06,0xb8b9ac)
@@ -2350,8 +2380,8 @@ for(let [idx,{tracks,rail:y}] of ports.entries()){
  }
  for(let x=-116;x<117;x+=8){
  if(Math.abs(x)<4)continue
- for(let s of [-1,1])beam(x,.89,s*(width/2-.04),.07,1.78,.07,steel)
- beam(x,1.73,0,.09,.1,width,steel)
+ for(let s of [-1,1])beam(x,.89,s*(half(x)-.04),.07,1.78,.07,steel)
+ beam(x,1.73,0,.09,.1,2*half(x),steel)
  for(let t of tracks)beam(x,(1.73+contact21)/2,t,.019,1.73-contact21,.019,steel)
  }
  for(let s of [-1,1]){
@@ -3269,8 +3299,8 @@ south(47.58,1.962,0,16.46,.18,4.935,con)
 for(let k of [-1,1]){
  for(let j=0;j<6;j++){
   let u=40.18+j*2.79
-  south(u,2.68,k*2.424,.349,5.351,.323,0x94928c)
-  south(u,5.062,k*2.312,.835,.211,.632,0x808886)
+  south(u,2.68,k*(S.deckHalf(u-12.3)-.34),.349,5.351,.323,0x94928c)
+  south(u,5.062,k*(S.deckHalf(u-12.3)-.34),.835,.211,.632,0x808886)
  }
  south(47.61,.963,k*2.467,16.489,1.92,.1,0xc1bdb5)
  south(46.861,.043,k*1.774,15.31,.021,.163,0xedba32)
@@ -4141,10 +4171,12 @@ for(let [parent,bank] of batches)for(let {geo,arr,surface} of bank.values()){
 batches.clear()
 // 聖地化：沿線の 道路に 車（乗用車・バス・トラック）を 走らせ、歩道に 人を 歩かせる。
 // 車線の中心線の つながり（交差点）を たどって 走り、交差点で 行き先を えらぶ。車は 左側通行
+const use29=!renderer?.cpu&&!/old29/.test(location.search)
+let car29=null
 const city28=(()=>{
- if(!lanes28||renderer.cpu)return null
+ if(!use29&&!lanes28||renderer.cpu)return null
  const E=[],adj=new Map()
- lanes28.forEach(([a,b,hw,p],e)=>{
+ if(!use29)lanes28.forEach(([a,b,hw,p],e)=>{
   for(const [dir,pts] of [[1,p],[-1,(()=>{const q=[];for(let i=p.length-3;i>=0;i-=3)q.push(p[i],p[i+1],p[i+2]);return q})()]]){
    const c=[0];for(let i=3;i<pts.length;i+=3)c.push(c[c.length-1]+Math.hypot(pts[i]-pts[i-3],pts[i+2]-pts[i-1]))
    E[e*2+(dir<0?1:0)]={p:pts,c,L:c[c.length-1],hw,end:dir>0?b:a,e}
@@ -4216,6 +4248,7 @@ const city28=(()=>{
   {g:3,L:1.7,v:1.6,n:.12,paint:[0x2d5fa8,0xf2f2ef,0x3d7a45,0xd9d9d2]},
   {g:4,L:1.08,v:1.9,n:.08,paint:[0x1b1d20,0xf2c230,0x2e7d4f,0xf3f1e8,0x2b4f8c]}
  ]
+ if(use29){car29={carGeo:carGeo28,KINDS};return null}
  const cars=[],people=[]
  const PH=typeof PHONE28!=='undefined'&&PHONE28,lowm=typeof LOWMEM28!=='undefined'&&LOWMEM28
  const carGap=PH?13:lowm?10:7,walkGap=PH?7:lowm?5:3.5
@@ -4296,7 +4329,7 @@ window.__city28=city28
 // 聖地化：秋葉原の外（x<-150, x>150）の 道路に、日本の 道路の 白線・横断歩道・停止線・縁石・ガードパイプを つける（lanes28 の 中心線と はばから）
 // 1 = 約4.2m。外側線 15cm、車線の 破線 5m おき、横断歩道の しま 45cm・長さ 4m、停止線 45cm
 const roads28=(()=>{
- if(!lanes28||renderer.cpu)return null
+ if(use29||!lanes28||renderer.cpu)return null
  const deg=new Map(),nodeR=new Map()
  for(const [a,b,hw]of lanes28)for(const n of [a,b]){deg.set(n,(deg.get(n)||0)+1);nodeR.set(n,Math.max(nodeR.get(n)||0,hw))}
  const lists=new Map(),pose=new T.Object3D()
@@ -4387,7 +4420,7 @@ function illuminate(on){
    mesh.instanceColor.needsUpdate=true
   }
  }
-return {extCells,row,root,media,warp,central,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
+return {car29,crown21,coats21,extCells,row,root,media,warp,central,update,trains,illuminate,doorGroups,platformDoors,signals,moving,walkers}
 }
 let canvas=document.querySelector('canvas'),mapView=document.querySelector('#map'),toggle=document.querySelector('#toggle')
 mapView.innerHTML=makeMap()
@@ -4408,12 +4441,15 @@ toggle.onclick=()=>{flat=!flat;display()}
 if(renderer){
 renderer.setPixelRatio(Math.min(LOWMEM28?1.3:1.6,devicePixelRatio));renderer.shadowMap.enabled=true
 // 第28版は x を -245〜317 で切っていて両国・水道橋が描かれなかったため、5駅ぶんに広げる
+// 第29版で 外がわの街（geo29）まで つながったので、切り取らない。くらべる用（?old29）だけ 前と同じに切る
+if(/old29/.test(location.search)){
 renderer.clippingPlanes=[new T.Plane(new T.Vector3(1,0,0),530),new T.Plane(new T.Vector3(-1,0,0),560),new T.Plane(new T.Vector3(0,0,1),226),new T.Plane(new T.Vector3(0,0,-1),125)]
 // 模型の 北の はしは z=-125。水道橋の 北の 東京ドーム・観覧車（landmarks28 の noclip28）だけは その外まで 見せる
 if(renderer?.isWebGLRenderer){renderer.localClippingEnabled=true
  const cut28=[new T.Plane(new T.Vector3(0,0,1),125)]
  const clip28=()=>scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(!m.userData.noclip28&&m.clippingPlanes!==cut28){m.clippingPlanes=cut28;m.needsUpdate=true}})
  setTimeout(()=>{clip28();setInterval(clip28,2500)})}
+}
 renderer.shadowMap.type=T.PCFSoftShadowMap
 }
 // Single-pass depth-based contact shading and miniature lens for WebGL 2.
@@ -4430,7 +4466,7 @@ function makeLens(renderer){
  uniform sampler2D rgbTex,depthTex;
  uniform vec2 pixel;
  uniform float focus,opening;
- float viewZ(vec2 p){return 45.0/(300.0-texture2D(depthTex,p).r*299.85);}
+ float viewZ(vec2 p){return 135.0/(900.0-texture2D(depthTex,p).r*899.85);}
  void main(){
   float d=viewZ(st),radius=opening*min(5.,max(0.,abs(focus/d-1.)-.15)*8.);
   vec3 col=texture2D(rgbTex,st).rgb*2.;
@@ -4445,6 +4481,7 @@ function makeLens(renderer){
    oc+=smoothstep(.002,.026,bump)*(1.-smoothstep(.08,.24,bump));
    col+=texture2D(rgbTex,st+q*radius*sqrt(f)).rgb;
   }
+  oc*=1.-smoothstep(45.,120.,d); // 遠くの建物に 白っぽい ふちどりが出ないように
   col*=vec3(1.05,1.01,.94)*(1.-oc*.032)*(1.-.34*dot(st-.5,st-.5))/14.;
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
@@ -4470,13 +4507,33 @@ function reflections(){
  tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true
  return tex
 }
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,300),town=district()
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.15,900),town=district()
 scene.add(town.root)
 const detailData19=await detailsReady19
 if(detailData19)detailData19[1].push(...city22.details)
 {const R=[];for(let s=-500;s<=520;s+=2){const [x,z]=S.track(s,0);R.push(x,z)}globalThis.__RAIL19=R}
 if(detailData19&&raw14)relief19=detailData19[0].cityRelief(T,scene,detailData19[1],!!renderer.cpu)
 const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
+// 沿線の街（区間ごとの読みこみ）。失敗しても 運転は そのまま できる
+let streets29=null
+if(town.car29&&photoPass){const R=new Map();for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0),k=Math.floor(x/4)+','+Math.floor(z/4);if(!R.has(k))R.set(k,[]);R.get(k).push([x,z])}
+ const rail=(x,z)=>{let d=99;const a=Math.floor(x/4),b=Math.floor(z/4);for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const p of R.get(i+','+j)||[])d=Math.min(d,Math.hypot(p[0]-x,p[1]-z));return d}
+ createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))}
+// 遠くまで描くぶん、遠くて とても小さく見える部品（手すり・看板など）は 描くのを休む。表示/非表示は ほかの処理も使うので、ここでは layers で止める
+const use29on=!!town.car29&&!!photoPass,VIEW29=PHONE28?300:900   // スマホは 見える距離を短くして メモリをへらす
+const tiny29={list:null,i:0,s:new T.Sphere()}
+function cull29(){
+ if(!use29on)return
+ if(!tiny29.list){tiny29.list=[];scene.traverse(o=>{if(!o.isMesh||o.frustumCulled===false)return;let p=o;while(p){if(p===streets29?.world)return;p=p.parent}tiny29.list.push(o)})}
+ const first=!tiny29.done;tiny29.done=true;const L=tiny29.list,n=first?L.length:Math.ceil(L.length/6),s=tiny29.s,c=camera.position,k=Math.tan(camera.fov*Math.PI/360)/.38
+ for(let j=0;j<n;j++){const o=L[tiny29.i=(tiny29.i+1)%L.length],b=o.isInstancedMesh?(o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere)):(o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere))
+  s.copy(b).applyMatrix4(o.matrixWorld);const d=s.center.distanceTo(c);o.layers.mask=d-s.radius>VIEW29||d-s.radius>110&&s.radius<d*k*(PHONE28?.016:.011)?0:1}
+}
+// 遠くまで街があるので 霧を うすくする（運転中は 約1.2km先まで見える）
+function fog29(){if(!streets29||!scene.fog)return;const d=(mode===4||mode===5)?0:camera.position.distanceTo(target);scene.fog.near=Math.max(45,d*1.1);scene.fog.far=Math.max(PHONE28?290:night?300:390,d*3.2)}
+// 見ている場所と 進む向き：運転中は 電車の位置。すごく高い所から見るときは 全部の区間
+function move29(){if(!streets29)return;const tr=town.trains[3],on=DRV.on&&(mode===4||mode===5),p=on?line(0,tr.x,.6):[camera.position.x],hi=!on&&camera.position.y>70
+ streets29.move(time,p[0],on?-1:0,night,hi)}
 if(photoPass){scene.environment=reflections();scene.environmentIntensity=.38}
 // Index actual LOD1 footprints by grid cell. Include projecting shutters and signs.
 const solids=new Map()
@@ -5134,8 +5191,8 @@ function frame(now){
  }))
  requestAnimationFrame(frame);return
  }
- town.update(time)
- updateCamera();protect()
+ town.update(time);NIGHT29.value=night?1:0
+ updateCamera();fog29();move29();cull29();protect()
  for(const g of town.extCells.values()){
   const [x,z]=g.userData.sobu
   g.visible=Math.hypot(camera.position.x-x,camera.position.z-z)<Math.max(120,camera.position.y*1.7)
@@ -5231,7 +5288,7 @@ $d('notches').addEventListener('pointermove',e=>{if(!mcDrag||!mc0)return;const d
 for(const t of ['pointerup','pointercancel'])$d('notches').addEventListener(t,e=>{if(mcDrag&&mc0&&!mc0.moved&&t==='pointerup')pickNotch(e);mcDrag=false;mc0=null;$d('mascon').classList.remove('hold')})
 for(const t of ['selectstart','touchstart','dragstart'])$d('notches').addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto();showNotch()}
-function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=on?.16:1;m.depthWrite=!on}
+function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=1;m.depthWrite=true}   // 屋根は 透かさない。電車がかくれる所だけ see28 が 網目にする
 function setPause(p){st.paused=p;if(!p)why28='';running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
 $d('dPause').onclick=()=>setPause(!st.paused)
 $d('dMenu').onclick=()=>{const m=$d('dMore'),o=m.hidden;m.hidden=!o;$d('dMenu').setAttribute('aria-expanded',o)}
@@ -5303,14 +5360,13 @@ function gauge28(){
 let evict28=null,evictT28=0
 function evict28run(){
  const now=performance.now();if(now-evictT28<700)return;evictT28=now
- if(!evict28){evict28=[];scene.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m&&!Array.isArray(m)&&m.map&&m.map.image instanceof HTMLCanvasElement&&m.map.image.width>8){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();evict28.push({o,m,c:o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),off:false})}})}
+ if(!evict28){evict28=[];scene.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m&&!Array.isArray(m)&&m.map&&m.map.image instanceof HTMLCanvasElement&&m.map.image.width>8&&!m.userData.noclip28){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();evict28.push({o,m,c:o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),off:false})}})}
  const p=camera.position,R=LOWMEM28?70:110
  for(const e of evict28){const far=DRV.on&&e.c.distanceTo(p)>R
   if(far&&!e.off){e.off=true;e.m.visible=false;e.m.map.dispose()}
   else if(!far&&e.off){e.off=false;e.m.visible=true}}
 }
 function driveUI(){
- {const m=window.__roofM28;if(m&&(m.opacity!==(DRV.on?.16:1)))roof28()}
  marker28();gauge28();evict28run()
  const i=DR.nextIndex(st),p=DR.STOPS[i],r=DR.rem(st)
  const atSt=st.phase==='door'||st.phase==='align'||st.phase==='done'||st.phase==='ready'&&!st.v

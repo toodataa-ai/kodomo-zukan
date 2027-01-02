@@ -1,0 +1,1 @@
+{"name":"sobu-tools","private":true,"type":"module","description":"総武線ジオラマの開発用。公開ページでは使わない","dependencies":{"@turf/turf":"7.5.1"},"devDependencies":{"pmtiles":"4.5.0"}}
