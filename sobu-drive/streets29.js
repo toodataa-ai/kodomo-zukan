@@ -3,6 +3,7 @@
 // 進む方向の区間を先に読み、遠ざかった区間は 形とメモリを解放する。駅を足すときは line.json に区間を足して作り直すだけでよい。
 // 世界座標：x=東, z=南, y=上。1=約4.26m。進む向き(dx,dz)の左は (dz,-dx)
 // 壁の窓を計算するシェーダー：w=世界の点, n=面の向き, span=(土台,てっぺん), k=建物ごとの番号(0-255), c0=壁の色, lit=夜の窓明かり
+import {carriage,spans,plain} from './junction33.js?v=1'
 import * as L31 from './look31.js?v=2'
 export const WALL29=`
 vec3 pack31(float v){v=floor(v+.5);return pow(vec3(floor(v/1024.),mod(floor(v/32.),32.),mod(v,32.))/31.,vec3(2.2));}
@@ -59,7 +60,7 @@ vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
 `
 const WHITE=0xf1f1ea,WALK=0xa9a79f,KERB=0xc8c6bd,ASPHALT=0x53595b,CONC=0xb4b1a8
 export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats,water=null}){
- const base=new URL('./geo29/',import.meta.url),VER='?v=3'
+ const base=new URL('./geo29/',import.meta.url),VER='?v=4'
  const index=await fetch(new URL('index.json'+VER,base)).then(r=>{if(!r.ok)throw Error('geo29 '+r.status);return r.json()})
  const world=new T.Group();world.name='streets29';root.add(world)
  const AHEAD=phone?210:300,BEHIND=phone?90:150,DROP=phone?130:260      // 先読み・うしろ・捨てる きょり
@@ -126,9 +127,12 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   const roads=d.roads.map(r=>({a:r[0],b:r[1],c:r[2],hw:r[3],one:r[4],src:r[5],gap:r[6],par:r[7]-r[3]<=(r[2]>=5?.6:r[2]===4?1.3:2.6)?r[7]:0,P:pts3(r[8]),full:r[9]}))
   const arm=new Map();for(const e of roads)if(e.c>0&&e.c<7)for(const n of [e.a,e.b]){const q=arm.get(n)||{n:0,hw:0};q.n++;q.hw=Math.max(q.hw,e.hw);arm.set(n,q)}
   const near=new Mesher(),solid=new Mesher()
+  // 交差点の中（ほかの道の車道の中）には 歩道・白線・中央分離帯・柱を 置かない
+  const inside=carriage(roads)   // 柱の位置は scripts/sobu/poles33.mjs が データの方で直す
+  const [bare,ends]=plain(roads);for(const e of bare)e.bare=true
   // 路面を補う所
   for(const [c,hw,p] of d.farRoads){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],groundY(p[i],p[i+1])+.0,p[i+1]]);const R=ruler(P);if(R.L>.1)band(near,P,0,R.L,-hw,hw,0,c<4?0x4e5457:ASPHALT)}
-  for(const [c,hw,p] of d.patch){const P=pts3(p),R=ruler(P);if(R.L>.1){band(near,P,0,R.L,-hw,hw,.004,ASPHALT)}}
+  for(const [c,hw,p] of d.patch){const P=pts3(p),R=ruler(P);if(R.L<3&&ends.some(q=>[P[0],P.at(-1)].some(v=>Math.hypot(v[0]-q[0],v[2]-q[2])<.3)))continue;if(R.L>.1){band(near,P,0,R.L,-hw,hw,.004,ASPHALT)}}
   yield
   for(const [far,p] of d.parks){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);near.poly(P,(x,z)=>groundY(x,z)+(far?-.03:.022),far?0x62784f:0x6d8256)}
   {const w=new Mesher();for(const p of d.water){const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);w.poly(P,-.045,0x528897)}const m=w.mesh(water||M.low);if(m)put(m)}
@@ -140,16 +144,19 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   for(const e of roads){if(e.c===0||e.c===7)continue;const P=e.P,R=ruler(P),[mx,,mz]=R.at(R.L/2);if(core(mx,mz)||R.L<.5)continue
    const A=arm.get(e.a),B=arm.get(e.b),s0=A.n>=3?A.hw+.2:0,s1=R.L-(B.n>=3?B.hw+.2:0),hw=e.hw
    if(s1-s0>.25){
-    const line=(o,w,k,on=1,per=0)=>{if(!per){band(near,P,s0,s1,o-w/2,o+w/2,.014,k);return}for(let s=s0;s<s1;s+=per){const q=Math.min(s1,s+per*on);if(q-s>.08)band(near,P,s,q,o-w/2,o+w/2,.014,k)}}
+    const at=(s,o,cross)=>{const c=R.at(s);return inside(c[0]+c[4]*o,c[2]-c[3]*o,e,cross?[c[3],c[4]]:null,.04,c[1])}
+    const clear=o=>spans(s0,s1,s=>!at(s,o,true),2)
+    const inner=e.bare   // 標示も歩道も 付けない道
+    const line=(o,w,k,on=1,per=0)=>{if(inner)return;for(const [a,b] of clear(o)){if(!per){band(near,P,a,b,o-w/2,o+w/2,.014,k);continue}for(let s=s0;s<b;s+=per){const q=Math.min(b,s+per*on),p=Math.max(a,s);if(q-p>.3)band(near,P,p,q,o-w/2,o+w/2,.014,k)}}}
     if(hw>=.5)for(const s of [-1,1])line(s*(hw-.07),.036,WHITE)
     const lanes=Math.max(1,Math.floor((e.one?2*hw:hw)/.74))
     if(!e.one&&hw>=.66)lanes>1?line(0,.045,WHITE):line(0,.036,WHITE,.5,2.36)
     if(lanes>1)for(let i=1;i<lanes;i++){if(e.one)line(-hw+2*hw*i/lanes,.036,WHITE,.5,2.36);else for(const s of [-1,1])line(s*hw*i/lanes,.036,WHITE,.5,2.36)}
     // 歩道：車道のはしから 道のはしまで。中央分離帯は 反対車線との間
     const w=Math.min(1.3,(e.full||0)-hw),t0=Math.max(0,s0-.12),t1=Math.min(R.L,s1+.12)
-    if(hw>=.66&&w>.28)for(const s of e.par?[1]:[-1,1]){band(near,P,t0,t1,s*(hw+.03),s*(hw+w-.04),.03,WALK);wall(solid,P,t0,t1,s*hw,0,.036,KERB);band(near,P,t0,t1,s*hw,s*(hw+.04),.036,KERB)
-     if(hw>=1.05&&R.L>3)for(const h of [.13,.21])wall(solid,P,s0+.3,s1-.3,s*(hw+.09),h-.008,h+.008,0xe9ebe6)}
-    if(e.par&&e.par-hw>.05){band(near,P,s0,s1,-hw,-(e.par+.02),.04,0x6f7d5c);wall(solid,P,s0,s1,-hw,0,.042,KERB)}
+    if(!inner&&hw>=.66&&w>.28)for(const s of e.par?[1]:[-1,1])for(const [t2,t3] of spans(t0,t1,v=>!at(v,s*(hw+.1))&&!at(v,s*(hw+w*.65)),1.2)){band(near,P,t2,t3,s*(hw+.03),s*(hw+w-.04),.03,WALK);wall(solid,P,t2,t3,s*hw,0,.036,KERB);band(near,P,t2,t3,s*hw,s*(hw+.04),.036,KERB)
+     if(hw>=1.05&&t3-t2>3)for(const h of [.13,.21])wall(solid,P,t2+.42,t3-.42,s*(hw+.09),h-.008,h+.008,0xe9ebe6)}
+    if(!inner&&e.par&&e.par-hw>.05)for(const [a,b] of spans(s0,s1,v=>!at(v,-(hw+e.par)/2,true),2)){band(near,P,a,b,-hw,-(e.par+.02),.04,0x6f7d5c);wall(solid,P,a,b,-hw,0,.042,KERB)}
    }
    if(++n%60===0)yield
   }
@@ -242,7 +249,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
    for(const way of e.one?[1]:[1,-1]){const P=way>0?e.P:[...e.P].reverse(),id=s.id+i+(way>0?'+':'-'),A=way>0?e.a:e.b,B=way>0?e.b:e.a,r=ruler(P),m=r.at(r.L/2),k={id,P,r,L:r.L,hw:e.hw,full:e.full,par:e.par,c:e.c,one:e.one,a:A,b:B,e,lanes:Math.max(1,Math.floor((e.one?2*e.hw:e.hw)/.74)),car:e.c<7&&!chuo(m[0],m[2]),q:[]}
     E.set(id,k);ids.push(id);if(!adj.has(A))adj.set(A,[]);adj.get(A).push(k)
     if(k.car){const n=r.L/(e.c===0?gap*1.1:e.c<4?gap:e.c===6?gap*9:gap*3.4)/(e.one?1:1.4);for(let j=Math.floor(n)+(rnd()<n%1?1:0);j>0;j--)spawn(k,rnd()*r.L)}
-    if(way>0&&e.c>0){const n=r.L/(e.c===7||e.hw>=1?pgap:pgap*2.2);for(let j=Math.floor(n)+(rnd()<n%1?1:0);j>0&&all.length<9000;j--)all.push({sec:s.id,k,s:rnd()*r.L,v:.26+.1*rnd(),side:rnd()<.5?-1:1,walk:rnd()*9,coat:coats[Math.floor(rnd()*coats.length)],pants:[0x2a3038,0x3a4450,0x5a5348,0x1f2329][Math.floor(rnd()*4)],h:.9+.2*rnd(),hair:[0x231d1b,0x2f2622,0x4a3527,0x8c8984][Math.floor(rnd()*3.3)]})}
+    if(way>0&&e.c>0&&!e.bare){const n=r.L/(e.c===7||e.hw>=1?pgap:pgap*2.2);for(let j=Math.floor(n)+(rnd()<n%1?1:0);j>0&&all.length<9000;j--)all.push({sec:s.id,k,s:rnd()*r.L,v:.26+.1*rnd(),side:rnd()<.5?-1:1,walk:rnd()*9,coat:coats[Math.floor(rnd()*coats.length)],pants:[0x2a3038,0x3a4450,0x5a5348,0x1f2329][Math.floor(rnd()*4)],h:.9+.2*rnd(),hair:[0x231d1b,0x2f2622,0x4a3527,0x8c8984][Math.floor(rnd()*3.3)]})}
    }})
   // 1区間の人数に上限。道の順番で かたよらないように まびく
   const keep=Math.min(1,PMAX/Math.max(1,all.length));for(const a of all)if(rnd()<keep)people.push(a)
@@ -281,7 +288,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   // 人：歩道のまん中、歩道の無い道では はしを歩く
   let c=0;const pf=far*.5
   for(const a of people){if(c>=pcap)break;const k=a.k,r0=k.P[0];if(Math.abs(r0[0]-cam.x)>pf+40||Math.abs(r0[2]-cam.z)>pf+40)continue
-   a.s+=a.v*dt;a.walk+=a.v*dt;if(a.s>k.L){const o=(adj.get(k.b)||[]).filter(e=>e.c>0&&e.e!==k.e),b=o[Math.floor(rnd()*o.length)];if(b){a.k=b;a.s-=k.L}else{a.side*=-1;a.s=0;const t=(adj.get(k.b)||[]).find(e=>e.e===k.e);if(t)a.k=t;continue}}
+   a.s+=a.v*dt;a.walk+=a.v*dt;if(a.s>k.L){const o=(adj.get(k.b)||[]).filter(e=>e.c>0&&e.e!==k.e&&!e.e.bare),b=o[Math.floor(rnd()*o.length)];if(b){a.k=b;a.s-=k.L}else{a.side*=-1;a.s=0;const t=(adj.get(k.b)||[]).find(e=>e.e===k.e);if(t)a.k=t;continue}}
    const p=a.k.r.at(Math.min(a.s,a.k.L)),w=(a.k.full||0)-a.k.hw,sd=a.k.par?1:a.side,o=sd*(a.k.c===7?a.k.hw*.5:w>.28&&a.k.hw>=.66?a.k.hw+Math.min(.45,w*.55):Math.max(.16,a.k.hw-.1))
    const x=p[0]+p[4]*o,z=p[2]-p[3]*o,y=p[1]+(w>.28&&a.k.hw>=.66?.03:0);if(Math.abs(x-cam.x)+Math.abs(z-cam.z)>pf)continue
    const yaw=Math.atan2(-p[4],p[3]),cy=Math.cos(yaw),sy=Math.sin(yaw),h=a.h,sw=Math.sin(a.walk*2*Math.PI/.34)*.45,i=c++*7

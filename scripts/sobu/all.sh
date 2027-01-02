@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/../..";O=${1:-/tmp/sobu-check};U=$2;mkdir -p "$O"
 node scripts/sobu/check.mjs --out "$O/check" >"$O/check.log" 2>&1 &
 node scripts/sobu/holes.mjs >"$O/holes.log" 2>&1 &
+node scripts/sobu/poles33.mjs >"$O/poles33.log" 2>&1 &
 node --test tests/sobu-drive.test.cjs >"$O/test.log" 2>&1 &
 wait
 if [ -n "$U" ];then

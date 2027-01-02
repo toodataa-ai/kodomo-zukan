@@ -235,3 +235,14 @@ test('しみの壁の表（walls31）：面の向きが正しい長さで、色�
     assert.ok(Math.abs(Math.hypot(x,z)-1)<2e-4,src+id+' 向き');assert.ok(Number.isFinite(dist));assert.ok(col>=0&&col<=32767);assert.ok(top!==0&&Math.abs(top)<=9900);if(Math.abs(x*100-Math.round(x*100))>1e-6)fine++}
   assert.ok(n>5000);assert.ok(fine/n>.5,'向きを丸めすぎると 遠い壁に一致しなくなる')
 })
+
+test('大きい交差点（junction33）：ほかの道の車道の中だけを 見つける', async () => {
+  const {carriage,spans,plain}=await import(url('junction33.js'))
+  const A={c:3,hw:1,P:[[-10,0,0],[10,0,0]]},B={c:3,hw:1,P:[[0,0,-10],[0,0,10]]},C={c:3,hw:1,par:2.4,P:[[-10,0,30],[10,0,30]]},I=carriage([A,B,C])
+  assert.equal(I(0,.5,A),true);assert.equal(I(5,.5,A),false);assert.equal(I(5,.5,B),true)
+  assert.equal(I(0,.5,A,[1,0]),true);assert.equal(I(5,.5,B,[1,0]),false)   // ならんで走る道は 見ない
+  assert.equal(I(5,32,null)!==I(5,28,null),true)                       // 反対車線は 片がわだけ
+  const e=(a,b,x,l)=>({a,b,c:3,hw:1,P:[[x,0,0],[x+l,0,0]]}),R=[e(1,2,0,5),e(1,3,0,20),e(1,4,0,20),e(2,5,0,20),e(2,6,0,20),e(3,7,0,8),e(3,4,0,30)],[set,ends]=plain(R)
+  assert.deepEqual([...set].map(v=>R.indexOf(v)),[0,5]);assert.deepEqual(ends,[[8,0,0]])
+  assert.deepEqual(spans(0,10,s=>s<4||s>4.9,1).length,2);assert.equal(spans(0,1,()=>false).length,0)
+})

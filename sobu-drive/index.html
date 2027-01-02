@@ -146,6 +146,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第33版　大きい交差点</b><br>広い通りどうしの交差点の中に浮いていた歩道・白線・中央分離帯をなくし、車道の中にあった信号機・街灯・木を道ばたへ寄せました。<b>推定</b>：信号機などの位置。</p>
 <p><b>第32版　夜の窓明かりと壁のしみ</b><br>写真がぼやけている壁の下の方は、写真から取った壁の色に、計算で描いた窓を合わせています。<b>推定</b>：その部分の窓とお店の形、夜にどの窓が光るか。</p>
 <p><b>第31版　水・光・質感</b><br>川の水面、影、空、材質の質感と、屋形船・聖橋とお茶の水橋の欄干・川べりの手すりを作り直し。川の形は Overture Maps Foundation／© OpenStreetMap contributors（ODbL 1.0）を加工。<b>推定</b>：屋形船の数・位置・色・のぼり、欄干の割りつけと細部、川べりの手すり、写真のない建物の新しさ・古さ（実際の築年数ではありません）、雲と天気。</p>
 <p><b>第30版　錦糸町まで延伸</b><br>両国〜錦糸町（約1.9km）の線路・高架・駅・街を追加。線路の位置は OpenStreetMap（ODbL 1.0）、道路面・歩道・建物の形と写真は 国土交通省 PLATEAU 2025（墨田区・江東区、CC BY 4.0）。推定：高架の高さ・柱の位置・快速線が地下から出る坂・側線の高さ・改札の中の配置・駅の屋根や階段の形。JR側のホームドアは 確認できなかったため 付けていません。</p>
@@ -186,10 +187,10 @@ import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=35'
 import * as DR from './drive.js?v=5'
-import {createStreets,WALL29} from './streets29.js?v=5'
+import {createStreets,WALL29} from './streets29.js?v=6'
 import * as L31 from './look31.js?v=2'
 import * as L31B from './boat31.js?v=1'
-import {createTowns} from './town29.js?v=3'
+import {createTowns} from './town29.js?v=4'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -5459,7 +5460,7 @@ function driveUI(){
  $d('dTrain').style.left=(4+92*Math.max(0,Math.min(1,st.d/DR.STOPD[DR.END])))+'%'
  $d('dBack').hidden=st.phase!=='over'
  let m='',cls=''
- if(st.paused)m=(why28==='reload'?'ページが 読みなおされたので 止めました　':why28==='hidden'?'ほかの画面に うつったので 止めました　':why28==='lost'?'3Dの表示を もどしています…　':'Ⅱ 一時停止中　')+'「▶ つづける」で 再開'
+ if(st.paused)m=(why28==='again'?'前の つづきから はじめます　':why28==='reload'?'ページが 読みなおされたので 止めました　':why28==='hidden'?'ほかの画面に うつったので 止めました　':why28==='lost'?'3Dの表示を もどしています…　':'Ⅱ 一時停止中　')+'「▶ つづける」で 再開'
  else if(st.msgT>0){m=st.msg;cls=/★|🎉|🏁/.test(m)?'good':''}
  else if(st.phase==='ready')m=st.auto?'しゅっぱつ します':st.at?'マスコンを 下へ（力行）で しゅっぱつ':'マスコンを 下（P1〜P5）へ うごかすと しゅっぱつ'
  else if(st.phase==='door')m='ドアが ひらいています'
@@ -5516,7 +5517,7 @@ function furi28(root){
   st=DRV.st=DR.load(old.st)
   if(st.phase==='done'){st=DRV.st=DR.fresh(st.lv,false)}
   if(old.on===false){st.paused=true;DRV.on=false;$d('dEnter').hidden=false}
-  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:4;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0;why28='reload'}}
+  else{const m0=[0,2,3,4,5,6,9].includes(old.mode)?old.mode:4;enterDrive();if(m0!==mode)view(m0);setPause(st.d>0||st.at>0);if(st.paused){st.msg='';st.msgT=0;why28=performance.getEntriesByType?.('navigation')[0]?.type==='navigate'?'again':'reload'}}
  }else{enterDrive();setPause(false)}
  showAuto();showNotch()
 }
