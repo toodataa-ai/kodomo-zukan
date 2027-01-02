@@ -4,6 +4,7 @@
 // 世界座標：x=東, z=南, y=上。1=約4.26m。進む向き(dx,dz)の左は (dz,-dx)
 // 壁の窓を計算するシェーダー：w=世界の点, n=面の向き, span=(土台,てっぺん), k=建物ごとの番号(0-255), c0=壁の色, lit=夜の窓明かり
 import {carriage,spans,plain} from './junction33.js?v=1'
+import {park34} from './park34.js?v=1'
 import * as L31 from './look31.js?v=2'
 export const WALL29=`
 vec3 pack31(float v){v=floor(v+.5);return pow(vec3(floor(v/1024.),mod(floor(v/32.),32.),mod(v,32.))/31.,vec3(2.2));}
@@ -60,7 +61,7 @@ vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
 `
 const WHITE=0xf1f1ea,WALK=0xa9a79f,KERB=0xc8c6bd,ASPHALT=0x53595b,CONC=0xb4b1a8
 export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats,water=null}){
- const base=new URL('./geo29/',import.meta.url),VER='?v=4'
+ const base=new URL('./geo29/',import.meta.url),VER='?v=5'
  const index=await fetch(new URL('index.json'+VER,base)).then(r=>{if(!r.ok)throw Error('geo29 '+r.status);return r.json()})
  const world=new T.Group();world.name='streets29';root.add(world)
  const AHEAD=phone?210:300,BEHIND=phone?90:150,DROP=phone?130:260      // 先読み・うしろ・捨てる きょり
@@ -126,7 +127,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
   // par＝反対車線まで。はなれすぎた一方通行どうし（川の両岸の道など）は 別の道なので 中央分離帯をかけない
   const roads=d.roads.map(r=>({a:r[0],b:r[1],c:r[2],hw:r[3],one:r[4],src:r[5],gap:r[6],par:r[7]-r[3]<=(r[2]>=5?.6:r[2]===4?1.3:2.6)?r[7]:0,P:pts3(r[8]),full:r[9]}))
   const arm=new Map();for(const e of roads)if(e.c>0&&e.c<7)for(const n of [e.a,e.b]){const q=arm.get(n)||{n:0,hw:0};q.n++;q.hw=Math.max(q.hw,e.hw);arm.set(n,q)}
-  const near=new Mesher(),solid=new Mesher()
+  const near=new Mesher(),solid=new Mesher(),parkSolid=new Mesher()
   // 交差点の中（ほかの道の車道の中）には 歩道・白線・中央分離帯・柱を 置かない
   const inside=carriage(roads)   // 柱の位置は scripts/sobu/poles33.mjs が データの方で直す
   const [bare,ends]=plain(roads);for(const e of bare)e.bare=true
@@ -193,6 +194,7 @@ export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KIN
    for(let i=-2;i<=2;i++)for(const h of [.25,.34]){const [A,B]=q(i*.037,.101);inst('dot',box,M.item,A,y+h,B,.018,.045,.006,a,[0xcf3a2e,0x2f6db5,0x4b9a52,0xe3a93a,0x6b4a33][(i+2+k)%5],0,0,26)}inst('bit',box,M.item,U,y+.1,V,.16,.05,.006,a,0x23282b,0,0,70)}
   for(const [x,y,z,a] of d.bus){inst('pole',cyl,M.item,x,y+.3,z,.025,.6,.025,0,0x8b9295);inst('bit',box,M.item,x,y+.56,z,.14,.14,.02,a+Math.PI/2,0x2f7fb8);inst('bit',box,M.item,x,y+.36,z,.11,.2,.018,a+Math.PI/2,0xf0efe8)}
   for(const [x,y,z,a] of d.post){inst('bit',box,M.item,x,y+.2,z,.12,.19,.1,a,0xd2281f);inst('pole',cyl,M.item,x,y+.06,z,.05,.12,.05,0,0x9a2019)}
+  if(d.park34)park34({T,d:d.park34,Mesher,M,inst,box,cyl,crown,put,solid:parkSolid,lowmem})
   const LEAF=[0x4d7a45,0x5d8a4c,0x3f6c40,0x6c924f,0x77934a]
   for(const [x,y,z] of d.tree){const r=Math.abs(Math.sin(x*3.1+z*7.7)),s=.75+.5*r,k=Math.floor(r*997)%5;inst('trunk',cyl,M.item,x,y+.34*s,z,.055*s,.7*s,.055*s,0,0x5c4c3e)
    for(let j=0;j<(lowmem?2:3);j++){const a=r*40+j*2.1,o=(j?.19:0)*s,w=(.66-.08*j)*s;inst('leaf'+(k+j)%crown.length,crown[(k+j)%crown.length],M.leaf,x+o*Math.cos(a),y+(.9+.2*j)*s,z+o*Math.sin(a),w,w*.9,w,a,LEAF[(k+j)%5],0,0,150)}}

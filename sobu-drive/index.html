@@ -148,6 +148,7 @@ body.ring #lens,body.map #lens{display:none}
 </div>
 <style>details[open]{max-height:62dvh;overflow:auto;max-width:min(395px,94vw)}details[open] summary{position:sticky;top:0;background:#15283d;padding:13px;font-size:14px}details[open] p{font-size:12px}details b{color:#94e7c3}#concourseMenu{max-width:min(50vw,260px)}</style>
 <details><summary>出典・再現状況</summary>
+<p><b>第35版　大横川親水公園</b><br>両国と錦糸町の間の大横川親水公園を、岩の小川と石だたみの道、藤棚とまるい噴水池、芝生広場、テニスコート、青い噴水広場に作り直しました。小川・池・道・階段・コートの位置は OpenStreetMap（Overture Maps 経由、ODbL 1.0）、藤棚の位置は PLATEAU 2025、場所ごとの使われ方は 墨田区の公開資料（令和7年12月）を参考にしました。<b>推定</b>：岩・木・ベンチ・灯の1つずつの位置、噴水と遊具の形、舗装の色。実際の公園は道路より低い所がありますが、ここでは平らです。「さんぽ」は指をはらうと すべるように進みます。</p>
 <p><b>第34版　さんぽで錦糸町へ</b><br>「さんぽ」で錦糸町まで歩けるようにしました。「駅・建物を選ぶ」から、6つの駅へ直接とべます。スマホの運転中に 速さの表示の下へ かくれていた選ぶ欄を、下のボタンの上へ移しました。</p>
 <p><b>第33版　大きい交差点</b><br>広い通りどうしの交差点の中に浮いていた歩道・白線・中央分離帯をなくし、車道の中にあった信号機・街灯・木を道ばたへ寄せました。<b>推定</b>：信号機などの位置。</p>
 <p><b>第32版　夜の窓明かりと壁のしみ</b><br>写真がぼやけている壁の下の方は、写真から取った壁の色に、計算で描いた窓を合わせています。<b>推定</b>：その部分の窓とお店の形、夜にどの窓が光るか。</p>
@@ -190,10 +191,10 @@ import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
 import * as S from './sobu.js?v=35'
 import * as DR from './drive.js?v=5'
-import {createStreets,WALL29} from './streets29.js?v=6'
+import {createStreets,WALL29} from './streets29.js?v=7'
 import * as L31 from './look31.js?v=2'
 import * as L31B from './boat31.js?v=1'
-import {createTowns} from './town29.js?v=4'
+import {createTowns} from './town29.js?v=5'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -5094,8 +5095,15 @@ function turn20(old,next){
  return Math.atan2(Math.sin(delta),Math.cos(delta))
 }
 canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)
+ canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);fling35=null;trail35=[]
 }
+// 指をはらうと しばらく すべるように進む（遠い駅まで 何度もなぞらずに行けるように）
+let fling35=null,still35=matchMedia('(prefers-reduced-motion:reduce)').matches
+function glide35(dt){if(!fling35)return;if(!walking20()||pts.size){fling35=null;return}
+ const k=Math.exp(-dt*1.9);target.x=limit20(target.x+fling35.x*dt);target.z=clamp19(target.z+fling35.z*dt,-176,148);target.y=.6+S.ground(target.x,target.z);fling35.x*=k;fling35.z*=k;if(Math.hypot(fling35.x,fling35.z)<.4)fling35=null}
+let trail35=[]
+canvas.addEventListener('pointerup',()=>{const n=performance.now(),q=trail35.filter(p=>n-p[2]<120);trail35=[];if(still35||!walking20()||q.length<2||pts.size>1)return
+ const a=q[0],b=q.at(-1),dt=Math.max(.016,(b[2]-a[2])/1000),x=(b[0]-a[0])/dt,z=(b[1]-a[1])/dt,l=Math.hypot(x,z),m=Math.min(l,r*3.5);if(l>r*.25)fling35={x:x/l*m,z:z/l*m}})
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pts.delete(e.pointerId)
 window.addEventListener('blur',()=>pts.clear())
 canvas.oncontextmenu=e=>{if(walking20())e.preventDefault()}
@@ -5120,7 +5128,7 @@ canvas.onpointermove=e=>{
   }else{
    const k=r/Math.max(200,canvas.clientHeight)*1.6,c=Math.cos(ax),s=Math.sin(ax)
    target.x=limit20(target.x-(dx*c+dy*s)*k)
-   target.z=clamp19(target.z-(-dx*s+dy*c)*k,-176,148);target.y=.6+S.ground(target.x,target.z)
+   target.z=clamp19(target.z-(-dx*s+dy*c)*k,-176,148);target.y=.6+S.ground(target.x,target.z);trail35.push([target.x,target.z,performance.now()]);if(trail35.length>8)trail35.shift()
   }
  }else if(DRV.on&&mode===4&&focus===3){yaw28=Math.atan2(Math.sin(yaw28-dx*.008),Math.cos(yaw28-dx*.008))}
  else{ax-=dx*.007;el=Math.min(1.56,Math.max(mode===0||mode===8&&selected14>=0&&look19===1?Math.asin(Math.min(1,(.55-target.y)/r)):.09,el+dy*.006))}
@@ -5257,6 +5265,7 @@ function frame(now){
  }
  // 低フレームレートでも時間が飛ばないよう、最大0.25秒を0.05秒ずつ刻む
  if(DRV.on){let left=Math.min(.25,Math.max(0,(now-last)/1000));while(left>1e-6){const h=Math.min(.05,left);driveTick(h);left-=h}}
+ glide35(Math.min(.1,Math.max(0,(now-last)/1000)))
  if(running)time+=Math.min(.25,(now-last)/1000)
  if((mode===4||mode===5)&&routes[focus][0]===0&&!DRV.on){
   const phase=routes[focus][4],q=S.service(time,phase)
