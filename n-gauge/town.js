@@ -1549,7 +1549,8 @@ let dt=Math.min(.1,(now-lifePrev)/1000);lifePrev=now;SIGT+=dt;sigUpdate()
 const gate=gateState.f>.01
 const tmid=wrap(x/10-5.1),tps=[];for(let k=-10;k<=10;k++)tps.push(track(tmid+k*2.4));const xsOn=XS.filter(o=>tps.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5))
 // 道路網の踏切の警報：電車が 近づく 少し前から 鳴らす（人は 渡りはじめない、車は 止まる）
-const tpw=[];for(let k=-16;k<=16;k++)tpw.push(track(tmid+k*2.4));const xsWarn=new Set(XS.filter(o=>tpw.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5)))
+const tpw=[];for(let k=-16;k<=16;k++)tpw.push(track(tmid+k*2.4));for(const q of OPPW)tpw.push(q)
+const xsWarn=new Set(XS.filter(o=>tpw.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4.5)))
 const xWarn=id=>id==='M'?gate:xsWarn.has(XS[id])
 // 車線の上の位置（中心線から左へ lane ずらす）
 const LP=(c,ds)=>{let r=c.r,a=routeAt(r,c.s+ds-.3),b=routeAt(r,c.s+ds+.3),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return [(a[0]+b[0])/2+dz/l*r.lane,(a[2]+b[2])/2-dx/l*r.lane]}
@@ -3196,7 +3197,9 @@ return L*(lo+(d-distances[lo])/(distances[hi]-distances[lo]))/(distances.length-
 }
 let trafficTime=0,lastTraffic=0,routeId=-1,origin=0,OST=[],OTR=[]
 function second(s){let a=yaw(s);return track(s).add(new V(1.46*Math.sin(a),0,1.46*Math.cos(a)))}
-function traffic(now,mid){
+// 反対から来る電車の 前後の点（道路網の踏切の警報に使う）
+const OPPW=[]
+function traffic(now,mid){OPPW.length=0
 let count=L>1200?9:L>550?6:3,warning=false
 if(active!==routeId){measureSecond();origin=distances[Math.round(mid/L*(distances.length-1))]+74;routeId=active;trafficTime=0
 // 対向の電車：駅では減速して止まり、しばらく停車してから ゆっくり発車する
@@ -3213,6 +3216,9 @@ if(t.last>=0){let g=((t.d-OST[t.last])%outerLength+outerLength)%outerLength;if(g
 fleet.forEach((train,i)=>{
 let d=i<count?OTR[i].d:0,c=outerPosition(d)
 let approach=signed(c-C)
+// 警報は 電車の 先 22 から、電車の 最後尾が 過ぎるまで（d が へる向きが 前）。駅で 止まっている あいだは 先の 踏切を 鳴らさない
+if(i<count){let t=OTR[i],hl=(train.length-1)/2*SP+1.6,lead=t.w>0||t.v<.3?0:22
+for(let u=-hl-lead;u<=hl;u+=2.4)OPPW.push(second(outerPosition(d+u)))}
 if(i<count&&approach>-34&&approach<46)warning=true
 train.forEach((car,j)=>{
 car.visible=i<count
