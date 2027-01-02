@@ -61,6 +61,10 @@ const blockers=[]
 let block=null
 // 図鑑版：建物は電車（1両20m＝4.7）に合わせて縮める。bsc の中心のまわりで縮め、向きも変えられる
 let bsc=null,placeRot=0
+// 2027-01-02 利用者：大通りの北（西は海岸通り〜東は海ぞいの坂道、北は森の手前）を いったん 空にして、碁盤の目の 道と 区画から 作り直す。
+// ZCUT の あいだに この範囲へ 置かれた ものは 作らない（川と 橋・線路・大通りは 残す）。新しい 街区は ZCUT を 切ってから 建てる
+var ZCUT=true;const ZONE=(x,z)=>x>-22.1&&x<63&&z<-2.35&&z>-45&&!(x>7.55&&x<16.45)
+const zRail=(x,z)=>{try{return railClear(x,z,0,1.3)}catch(e){return true}},zKill=(x,z)=>ZCUT&&ZONE(x,z)&&zRail(x,z)
 function bxf(x,z){let k=bsc.k,dx=(bsc.loc?x:x-bsc.ox)*k,dz=(bsc.loc?z:z-bsc.oz)*k,c=Math.cos(bsc.r),s=Math.sin(bsc.r);return [bsc.ox+dx*c+dz*s,bsc.oz-dx*s+dz*c]}
 function scaled(fn,k){return (x,z,...a)=>{let prev=bsc;bsc={ox:x,oz:z,k,r:placeRot};placeRot=0;fn(x,z,...a);bsc=prev}}
 let lastBlock=null
@@ -126,6 +130,7 @@ const winMat=k=>{let r=rand();if(k==='shop')return WM.shop;if(k==='office')retur
 function B(x,y,z,w,h,d,col,ry=0,rz=0,rx=0,geo=box,parent=scene){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;d*=bsc.k;ry+=bsc.r}
 if(building&&parent===scene)parent=building
+if((parent===scene||parent===building)&&zKill(x,z))return
 if((geo===lump||geo===lump1||geo===lumpC||geo===lumpC2)&&parent===scene&&!bsc&&!railClear(x,z,y,Math.max(w,d)*.5))return
 let pc=Array.isArray(col);if(pc){var pcol=col[1];col=col[0]}
 let CS=DETL?24:56,m=typeof col==='object'?col:geo===box?mat:(geo===lump||geo===lump1||geo===coneJ||geo===lumpC||geo===lumpC2)?fMat:matPlain,key=parent.id+'-'+geo.id+'-'+m.id+'-'+layer+(parent===scene?':'+Math.floor(x/CS)+':'+Math.floor(z/CS):'')+(DETL?':D':'')
@@ -141,6 +146,7 @@ var SIG=[];const SIGM={off:new T.MeshBasicMaterial({color:0x2a2e30}),on:[new T.M
 function sign(txt,x,y,z,w,h,bg='#133739',fg='#fff',parent=scene,rot=0){
 if(bsc&&(parent===scene||parent===building)){[x,z]=bxf(x,z);y=y*bsc.k+(bsc.y0||0);w*=bsc.k;h*=bsc.k;rot+=bsc.r}
 if(building&&parent===scene)parent=building
+if((parent===scene||parent===building)&&zKill(x,z))return
 if(autoLift&&parent===scene)y+=groundAt(x,z)
 let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.font='bold 89px sans-serif';g.fillStyle=fg;g.textAlign='center';g.fillText(txt,256,97,482)
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
@@ -510,7 +516,7 @@ ground.userData.masks=[];ground.userData.ground=true;ground.setMatrixAt(0,new T.
 }
 // 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
 if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
-else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<20&&z<17.5&&z>-70?255:0}
+else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<15.5&&z<17.5&&z>-70?255:0}  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
 const dt=new T.DataTexture(dd,GNX,GNZ,T.RGFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
 const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
 sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt}
@@ -1119,14 +1125,13 @@ if(j%4===1&&Math.abs(j-38)>3&&Math.abs(j-49)>3&&h>.55){B(j+.5,(h-.28)/2,0,.53,h-
 // ===== 図鑑版：つながった道路、商店街、走る車、歩く人 =====
 const ROADS=[
 [[CX,17.4],[CX,0],2.5],[[CX,0],[CX,-18.55],2.4],
-[[CX,-9.97],[7.75,-9.97],1.9],[[16.25,-9.97],[25,-9.97],1.9],
-[[CX,-18.55],[7.75,-18.55],3.1],[[16.25,-18.55],[25,-18.55],3.1],
-[[25,-9.97],[25,-18.55],2.4],[[-17,0],[-17,-18.55],1.9],
-[[-17,-3.01],[6.5,-3.01],1.4],[[6.5,-3.01],[6.5,-9.97],1.3],[[-5.26,-3.01],[-5.26,-9.97],1.1],[[1.98,-3.01],[1.98,-9.97],1.2],
-[[-9.1,-9.97],[-9.1,-18.55],1.3],[[5.89,-9.97],[5.89,-18.55],1.3],
-[[-8.68,-28.6],[7.75,-28.6],2.0],[[16.25,-28.6],[61.5,-28.6],2.0],
-[[-8.68,-28.6],[-8.68,-37.3],1.7],[[4.99,-28.6],[4.99,-37.3],1.6],[[-8.68,-37.3],[4.99,-37.3],2.2],
-[[16,-28.6],[16,-37.3],1.5],[[30.05,-28.6],[30.05,-37.3],1.75],[[16,-37.3],[30.05,-37.3],1.8]]
+// 2027-01-02：大通りの北を 碁盤の目に 作り直し。東西の道は 川の 橋（-9.97・-18.55・-28.6・-37.3）に そろえる
+[[CX,-9.97],[7.75,-9.97],1.9],[[16.25,-9.97],[61.5,-9.97],1.9],
+[[CX,-18.55],[7.75,-18.55],3.1],[[16.25,-18.55],[61.5,-18.55],3.1],
+[[-17,-28.6],[7.75,-28.6],2.0],[[16.25,-28.6],[61.5,-28.6],2.0],
+[[-17,-37.3],[7.75,-37.3],2.0],[[16.25,-37.3],[61.5,-37.3],2.0],
+[[-17,0],[-17,-37.3],1.9],[[-8,0],[-8,-37.3],1.9],[[.5,0],[.5,-37.3],1.9],
+[[22,0],[22,-37.3],1.9],[[30.5,0],[30.5,-37.3],1.9],[[39,0],[39,-37.3],1.9],[[47.5,0],[47.5,-37.3],1.9],[[56,0],[56,-37.3],1.9],[[61.5,-28.6],[61.5,-37.3],1.9]]
 // SWK：歩道（あとで、ほかの道を横切る所を切って横断歩道にする）。CW：横断歩道、JX：信号のある交差点
 const ROAD_C=0x50575d,WALK_C=0xc3bfb3,XW=[],SWK=[],CW=[],JX=[],CZB=[]
 // ROADS は決めた幅の面で描く（下の PATHS）。ラスターの骨格から二重に面を作らないよう、OTHR はつけない
@@ -1493,12 +1498,12 @@ const mainRoad=dir=>{let a=[];for(let x=-17;x<=58;x+=1)a.push([x,0,roadY(x)-.04]
 const rampR=dir=>{let a=RAMP.map(([x,z,y])=>[x,z,y+.12]);return dir>0?a:a.reverse()}
 const out=OUTROAD.map(([x,z,y])=>[x,z,y+.12])
 route([[CX,0],[-17,0],[-17,-18.55],[CX,-18.55],[CX,0]],.5,3)
-route([[-17,-9.97],[25,-9.97],[25,-18.55],[-17,-18.55],[-17,-9.97]],.48,3.2)
+route([[-17,-9.97],[22,-9.97],[22,-18.55],[-17,-18.55],[-17,-9.97]],.48,3.2)
 route([[CX,-9.97],[CX,17.4],[-13.5,17.4],[CX,17.4],[CX,-9.97],[-17,-9.97],[-17,-18.55],[CX,-18.55],[CX,-9.97]],.5,2.8)
 route([...mainRoad(1),...rampR(1),[16.25,-28.6],[61.5,-28.6],...rampR(-1),...mainRoad(-1)],.62,4.2)
-route([[-8.68,-28.6],[-8.68,-37.3],[4.99,-37.3],[4.99,-28.6],[-8.68,-28.6]],.45,2.6)
-route([[16,-28.6],[16,-37.3],[30.05,-37.3],[30.05,-28.6],[16,-28.6]],.42,2.6)
-route([[-17,-3.01],[6.5,-3.01],[6.5,-9.97],[-17,-9.97],[-17,-3.01]],.36,2.2)
+route([[-8,-18.55],[-8,-37.3],[.5,-37.3],[.5,-18.55],[-8,-18.55]],.45,2.6)
+route([[22,-18.55],[22,-37.3],[47.5,-37.3],[47.5,-18.55],[22,-18.55]],.42,2.6)
+route([[30.5,-9.97],[56,-9.97],[56,-28.6],[30.5,-28.6],[30.5,-9.97]],.36,2.2)
 // 新中央の街の中をまわる車
 for(let L of [[[-20,-43.5],[61.5,-43.5],[61.5,-59.5],[-20,-59.5],[-20,-43.5]],[[-6,-59.5],[45,-59.5],[45,-75],[-6,-75],[-6,-59.5]],[[6.5,-43.5],[6.5,-90],[17.5,-90],[17.5,-43.5],[6.5,-43.5]],
 [[-20,-75],[61.5,-75],[61.5,-90],[-20,-90],[-20,-75]],[[31,-43.5],[31,-90],[45,-90],[45,-43.5],[31,-43.5]],[[-20,-59.5],[-6,-59.5],[-6,-90],[-20,-90],[-20,-59.5]],[[17.5,-59.5],[61.5,-59.5],[61.5,-75],[17.5,-75],[17.5,-59.5]],
@@ -1933,7 +1938,7 @@ for(let [x,z,w,d,kind,flip] of [
 [-40,4.45,6.5,3.97,'veg'],[-32,16.9,5.3,4,'rice'],[-38,16.81,6,5.44,'water']
 ])if(x<-30||x>36)plot(x,z,w,d,kind,flip)
 lane(-21,8.98,16,.87);lane(-25.15,-1.94,6,.71);lane(23.03,3.14,13,.78)
-stream(-8.9,5.61,.45,5.24);stream(16.45,6.55,.42,5.67)
+// 2027-01-02 利用者：商店街の 道を ふさぐ 水色の 花壇のような もの ＝ 小さな 水路。商店街を 横切るので 作らない
 stream(-40.98,-31.1,.53,9.73);lane(-47.42,-21.8,8.82,1.15)
 lane(-21.8,-39.5,19,.91);lane(-12.78,-30,9.6,.99)
 shed(-48.92,-31.67);shed(-13.72,-29.11,.74)
@@ -1945,6 +1950,7 @@ for(let x of [-45,-43])for(let z of [-24.6,-22.6])tree(x,z,.77+rand()*.3)
 for(let i=0;i<10;i++)tree(18+i*.85,8.96,.42+rand()*.36)
 // Edge of town: small station shopping street, local bus and pavements
 function street(x,z,w,d){
+if(!bsc&&zKill(x,z))return
 if(!bsc)markRect(x,z,w,d,autoLift?null:.09)
 if(!bsc&&Math.max(w,d)>5){let L=Math.max(w,d),n=Math.max(1,Math.round((L-1.2)/6.5)),side=hash2(x*3,z*7)<.5?-1:1,P=[];for(let i=0;i<=n;i++){let t=-L/2+.6+i*(L-1.2)/n;P.push(w>d?[x+t,z+side*(d/2+.5)]:[x+side*(w/2+.5),z+t])}POLES.push(P)}
 // 道はすべて道路網のひと続きの面で描く（平らな板を置くと、地面の高い所では埋まり、低い所では浮いて見える）
@@ -2044,7 +2050,7 @@ block=null
 for(let a of [[-6.17,-13.8,3.78,3.57,4,2],[-1.97,-13.8,3.86,3.57,8,1],[2.44,-13.8,4.03,3.57,6,0],[-5.67,-33.02,3.95,4.18,5,0],[-.98,-33.02,4.65,4.81,10,1],[2.7,-33.02,2.13,4.32,4,3],[-4.8,-40.41,4.76,3.35,11,3],[1.26,-40.3,5.41,3.47,7,0],[18.5,-32.58,4.24,3.1,5,2]])tower(...a)
 
 // River crossings and the station's northern forecourt
-for(let [z,w] of [[-28.66,2.53],[-18.55,3.18],[-9.99,1.89],[0,4.7]]){  // z=0：大通り（陸橋を やめたので 地面の 高さの 橋）
+for(let [z,w] of [[-37.3,2.2],[-28.66,2.53],[-18.55,3.18],[-9.99,1.89],[0,4.7]]){  // z=0：大通り（陸橋を やめたので 地面の 高さの 橋）
 // 橋の床：上の面を両側の道の面とほぼ同じ高さ（段差が出ない）にして。道の面の丸い端は床でかくれる
 B(12,-.068,z,8.48,.372,w,0x5f676d)
 for(let x=8.6;x<=15.4;x+=1.3)B(x,.121,z,.6,.006,.06,white)
@@ -2147,7 +2153,7 @@ const XROADS=[],PATHS=[]
 for(let [a,b,w] of ROADS){let L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/.5)),D=[];for(let i=0;i<=n;i++)D.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);PATHS.push([D,w])}
 // 大通り（z=0）の地面の部分（高架へ上がる前、x=-23.5〜-12.5）も同じ面にして、南北の道とすき間なくつなぐ
 // 中央ビル北口の川の橋（z=-28.6）：車が渡れるよう、橋の床の高さで道をつなぐ（別にななめの橋を重ねていたのはやめた）
-{MARKP=true;markSeg([7.75,-28.6],[16.25,-28.6],2.0,.118);MARKP=false}
+{MARKP=true;for(const [z,w] of [[-28.6,2.0],[-37.3,2.0],[-9.97,1.9],[-18.55,3.1]])markSeg([7.75,z],[16.25,z],w,.118);MARKP=false}
 {MARKP=true;markSeg([CX,0],[58,0],3.44,.08);MARKP=false;let D=[];for(let x=CX;x<=58+1e-6;x+=.5)D.push([x,0]);for(const [x,z] of RAMP.slice(1))D.push([x,z]);PATHS.push([D,3.44])}  // 陸橋を やめて、大通りは 地面の まま 東へ、そこから 南の 道へ
 function planGrid(GX,GZ,own,okR,blk,anchorOnly=false,minFill=.6){const O=new Map(),E=new Set(),pre=(x,z)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){let q=fIdx(x+i,z+j);if(q>=0&&ROADR[q]===1)return true}return false}
 for(let i=0;i+1<GX.length;i++)for(let j=0;j+1<GZ.length;j++){let a=GX[i],b=GX[i+1],c=GZ[j],d=GZ[j+1],id=own((a+b)/2,(c+d)/2);if(id<0)continue
@@ -2621,6 +2627,11 @@ for(let [items,m0,x,z,hx,hz] of soft)if(placed.some(([a,b])=>Math.abs(a-x)<H+hx-
 
 }
 const LINKR=new Uint8Array(FW*FH)
+// 2027-01-02：作り直す 範囲の 古い 家・行き先は すてる。道路網の 路地や 近道が 範囲に 入らないよう、道で ない マスは 建物あつかいに する
+{for(let k=PLACES.length-1;k>=0;k--)if(zKill(PLACES[k][0],PLACES[k][1]))PLACES.splice(k,1)
+for(let k=BUILDS.length-1;k>=0;k--)if(zKill(BUILDS[k].x,BUILDS[k].z))BUILDS.splice(k,1)
+for(let k=POLES.length-1;k>=0;k--)if(POLES[k].some(p=>zKill(p[0],p[1])))POLES.splice(k,1)
+for(let q=0;q<FW*FH;q++){let x=FX0+q%FW,z=FZ0+((q/FW)|0);if(x<-23||x>64||z>-2||z<-46)continue;if(zKill(x,z)&&ROADR[q]!==1)BLD[q]=1}}
 // ===== 図鑑版：道路網（ばらばらの道を橋・踏切でつなぐ）、すべての家から道への路地、バスとバス停 =====
 const XS=[],NETSTAT={},AUTOLINK=false
 {const t0=performance.now(),NG=GNX*GNZ,FN=FW*FH,INF=1e30
@@ -2970,6 +2981,33 @@ else{b.gone=true;rm++}}NETSTAT.pierMedian=med;NETSTAT.pierRemoved=rm}
 for(let [x,z,hx,hz,b] of ARCHI){if(!b)continue;let bad=groundAt(x,z)<SEA+.15
 for(let a=-hx*.55;a<=hx*.55+.01&&!bad;a+=.4)for(let c=-hz*.55;c<=hz*.55+.01;c+=.4){let q=fIdx(x+a,z+c);if(q>=0&&ROADR[q]===1){bad=true;break}}
 if(bad){b.gone=true;for(let [mesh,i] of b.parts||[])if(i<0)mesh.visible=false;rm++}}NETSTAT.archRemoved=rm;NETSTAT.jettySkip=JSKIP}
+// 2027-01-02 利用者：大通りの北を 碁盤の目の 街区に 作り直す。区画は 全部 舗装し、道に 面して 建物を すきまなく 建てる（地面が 見えない）
+ZCUT=false
+{const XS_=[[-17,.95],[-8,.95],[.5,.95],[7.75,0],[16.25,0],[22,.95],[30.5,.95],[39,.95],[47.5,.95],[56,.95],[61.5,1.25]],ZS_=[[0,1.72],[-9.97,.95],[-18.55,1.55],[-28.6,1],[-37.3,1],[-44.6,0]]
+const SW=.85,rng=lrng(2027,102);let nb=0
+const lot=(x0,x1,z0,z1,face,kind)=>{// 面する 向きに 間口を 区切って 建てる
+ let W=x1-x0,D=z1-z0;if(W<1||D<1)return;let x=x0
+ while(x<x1-.6){let w=Math.min(x1-x,kind===2?2.4+rng()*1.6:1.6+rng()*1.5);if(x1-(x+w)<1.1)w=x1-x
+ let cx=x+w/2,cz=(z0+z1)/2,d=D-.08,n=kind===2?3+Math.floor(rng()*6):kind===1?2+Math.floor(rng()*3):2+Math.floor(rng()*2)
+ if(kind===2&&rng()<.18)n+=4
+ tallBuilding(cx,cz,w-.1,d,n,Math.floor(rng()*21));nb++;x+=w}}
+// 海岸通りと 南北の道（x=-17）の あいだの 細い 帯：一列
+{let x0=-23.5+1.25+SW,x1=-17-.95-SW;for(const [za,zb] of [[-2.35,-9.97+.95+SW],[-9.97-.95-SW,-18.55+1.55+SW]]){B((x0+x1)/2,.03,(za+zb)/2,x1-x0+.2,.06,za-zb+.2,0x9a958b);let z=za;while(z>zb+.8){let d=Math.min(z-zb,2+rng()*1.4);if(z-d-zb<1)d=z-zb;tallBuilding((x0+x1)/2,z-d/2,x1-x0-.1,d-.1,2+Math.floor(rng()*3),Math.floor(rng()*21));nb++;z-=d}}}
+for(let i=0;i<XS_.length-1;i++)for(let j=0;j<ZS_.length-1;j++){
+ let [xa,ha]=XS_[i],[xb,hb]=XS_[i+1];if(xa===7.75)continue
+ let [za,wa]=ZS_[j],[zb,wb]=ZS_[j+1]
+ let x0=xa+(ha?ha+SW:.6),x1=xb-(hb?hb+SW:.6),z0=zb+(wb?wb+SW:.3),z1=za-(j===0?.63:wa+SW)
+ if(x1-x0<1.5||z1-z0<1.5)continue
+ B((x0+x1)/2,.03,(z0+z1)/2,x1-x0+.3,.06,z1-z0+.3,0x9a958b)   // 敷地の 舗装（草を 見せない）
+ // 中心（大通り・川ぞい・駅に 近い）ほど 高く
+ let cx=(x0+x1)/2,cz=(z0+z1)/2,core=Math.abs(cz)<12||Math.abs(cx-12)<16,kind=core?2:Math.abs(cz)<30?1:0
+ let D=z1-z0
+ if(!wb){lot(x0,x1,z0,z1,-1,kind);continue}             // 森の 手前の 列は 一列
+ if(D<5.2){lot(x0,x1,z0,z1,1,kind);continue}
+ let zm=(z0+z1)/2;lot(x0,x1,zm+.02,z1,1,kind);lot(x0,x1,z0,zm-.02,-1,kind)}
+// 大通りの 北の 歩道（西がわ）
+B(-4.6,.07,-2.1,24.6,.12,.5,WALK_C)
+NETSTAT.gridBld=nb}
 // 道路面：車が走る道のデータからひと続きの面を作る（継ぎ目・重なり・すき間が出ない。交差点は角が丸くつながる）
 {const FN2=FW*FH,occ=new Float32Array(FN2),hy=new Float32Array(FN2),O=new Float32Array(FN2),HY=new Float32Array(FN2),tmp=new Float32Array(FN2),tw=new Float32Array(FN2),KW=[.02,.22,.52,.22,.02]
 for(let q=0;q<FN2;q++){if(ROADR[q]!==1||HW[q])continue;let x=FX0+q%FW,z=FZ0+((q/FW)|0),g=groundAt(x,z),h=ROADH[q];if(!isNaN(h)&&h-g>.45)continue;occ[q]=1;hy[q]=isNaN(h)?g+.085:h+.03}
