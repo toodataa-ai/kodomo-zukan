@@ -150,3 +150,23 @@ test('index.html は 1つ分だけ（</html> と 聖地化の関数が 1回ず�
  assert.equal(s.split('</html>').length-1,1)
  for(const f of ['function slopeForest(','function yakatabune(','function streetSurfaces('])assert.equal(s.split(f).length-1,1,f)
 })
+
+test('沿線の街 geo29：区間がつながり、道路・信号の形式が正しい',()=>{
+ const G='sobu-drive/geo29/',ix=JSON.parse(read(G+'index.json')),S=[...ix.sections].sort((a,b)=>a.x[0]-b.x[0])
+ assert.equal(S.length,6);for(let i=1;i<S.length;i++)assert.equal(S[i].x[0],S[i-1].x[1],S[i].id)
+ const nodes=new Set(),used=[]
+ for(const s of S){const t=read(G+s.id+'.json'),d=JSON.parse(t);assert.equal(d.id,s.id);assert(t.length<1.5e6,s.id+' が大きすぎる')
+  assert(d.roads.length>300&&d.far.length>1000)
+  for(const r of d.roads){assert.equal(r.length,10);assert(r[2]>=0&&r[2]<=7&&r[3]>0&&r[3]<4);assert(r[8].length>=6&&r[8].length%3===0&&r[8].every(Number.isFinite))}
+  for(const n of d.nodes)nodes.add(n[0]);for(const g of d.signal)used.push(g[4])
+  for(const f of d.far)assert(f[1]>0&&f[1]<80&&f[3].length>=6)}
+ for(const u of used)assert(nodes.has(u),'信号の交差点 '+u)
+})
+
+test('沿線の街 streets29：出典の表示と、画面の部品の読みこみ',()=>{
+ const h=read('sobu-drive/index.html'),m=read('sobu-drive/streets29.js')
+ for(const w of ['OpenStreetMap contributors','Overture Maps Foundation','ODbL 1.0','推定をふくむもの'])assert(h.includes(w),w)
+ assert.match(read('sobu-drive/geo29/README.md'),/ODbL/)
+ assert.match(h,/from '\.\/streets29\.js/);assert.match(m,/export async function createStreets/)
+ assert(!/https?:\/\//.test(m),'外部の通信をしない')
+})
