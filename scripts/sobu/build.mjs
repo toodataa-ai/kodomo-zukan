@@ -110,7 +110,7 @@ for(const e of edges){
  e.hw=Math.max(.22,Math.min(3.4,e.hw));srcN[e.src]++
 }
 // ---- 高さ。地上の道は道路面の高さ。首都高は高架（けたの高さは推定。上下の関係は Overture の level と線路の高さに合わせる）
-const DECK=[[/1号上野線|上野/,2.95],[/6号|向島/,4.75],[/5号|池袋/,4.75]],deckOf=e=>DECK.find(([k])=>k.test(e.name))?.[1]??3.4
+const DECK=[[/1号上野線|上野/,2.95],[/6号|向島/,4.75],[/5号|池袋/,5.2]],deckOf=e=>DECK.find(([k])=>k.test(e.name))?.[1]??3.4
 relink()
 const hN=new Map()
 for(const e of edges)if(e.c===0)for(const n of [e.a,e.b]){if(n.e.some(f=>f.c>0))hN.set(n,.03);else if(!e.link)hN.set(n,deckOf(e))}
@@ -119,9 +119,16 @@ for(const e of edges)if(e.c===0)for(const n of [e.a,e.b]){if(n.e.some(f=>f.c>0))
  for(let k=0;k<60;k++)for(const e of edges)if(e.c===0)for(const [n,m] of [[e.a,e.b],[e.b,e.a]])if(dist.has(m)){const d=dist.get(m)+len(e.p);if(d<(dist.get(n)??1e9))dist.set(n,d)}
  for(const [n,d] of dist)if(n.e.every(e=>e.link||e.c>0)||d<20)hN.set(n,Math.min(hN.get(n)??4.75,.03+.09*d))}
 for(let k=0;k<30;k++)for(const e of edges)if(e.c===0)for(const [n,m] of [[e.a,e.b],[e.b,e.a]])if(!hN.has(n)&&hN.has(m)){const o=n.e.filter(f=>f!==e&&f.c===0).flatMap(f=>[f.a,f.b]).filter(v=>hN.has(v)&&v!==n);hN.set(n,o.length?(hN.get(m)+hN.get(o[0]))/2:hN.get(m))}
+// 線路の上をこえる首都高：けたの下が 架線・鉄橋（高さ約4.6）に当たらない高さにする。2段に重なる所は 上の段をさらに上げる。
+// 高さが要る点から 9% の坂で もとの高さへ もどす（つながる道へも伝える）。線路の下をくぐる1号上野線は そのまま
+{const over=[];for(const e of edges)if(e.c===0&&!/1号上野線|上野/.test(e.name)){let s=0;for(let i=1;i<e.p.length;i++){const a=e.p[i-1],b=e.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let j=1;j<rail.L.length;j++){const p=rail.L[j-1],q=rail.L[j],D=(b[0]-a[0])*(q[1]-p[1])-(b[1]-a[1])*(q[0]-p[0]);if(Math.abs(D)<1e-9)continue;const t=((p[0]-a[0])*(q[1]-p[1])-(p[1]-a[1])*(q[0]-p[0]))/D,u=((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/D;if(t>=0&&t<1&&u>=0&&u<1)over.push({e,s:s+l*t,x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,base:((hN.get(e.a)??3.4)+(hN.get(e.b)??3.4))/2})}s+=l}}
+ over.sort((a,b)=>a.base-b.base);over.forEach((o,i)=>{o.y=o.x>300?5.6:5.2;for(const q of over.slice(0,i))if(o.base-q.base>1&&Math.hypot(q.x-o.x,q.z-o.z)<9)o.y=Math.max(o.y,q.y+1.7)})
+ console.log('線路をこえる首都高',over.map(o=>[o.e.name,o.x.toFixed(0),o.z.toFixed(0),o.base.toFixed(1)+'→'+o.y].join(' ')))
+ for(const o of over){(o.e.up??=[]).push([o.s,o.y]);const L=len(o.e.p);for(const [n,d] of [[o.e.a,o.s],[o.e.b,L-o.s]])hN.set(n,Math.max(hN.get(n)??3.4,o.y-.09*d))}
+ const fixed=n=>n.e.some(f=>f.c>0);for(let k=0;k<80;k++)for(const e of edges)if(e.c===0)for(const [n,m] of [[e.a,e.b],[e.b,e.a]])if(!fixed(n)){const v=(hN.get(m)??3.4)-.09*len(e.p);if(v>(hN.get(n)??3.4))hN.set(n,v)}}
 for(const e of edges){
  e.p=resample(e.p,e.c===0?3:2)
- if(e.c===0){const L=len(e.p);let s=0;const a=hN.get(e.a)??3.4,b=hN.get(e.b)??3.4;e.y=e.p.map((v,i)=>{if(i)s+=Math.hypot(v[0]-e.p[i-1][0],v[1]-e.p[i-1][1]);return a+(b-a)*s/L});continue}
+ if(e.c===0){const L=len(e.p);let s=0;const a=hN.get(e.a)??3.4,b=hN.get(e.b)??3.4;e.y=e.p.map((v,i)=>{if(i)s+=Math.hypot(v[0]-e.p[i-1][0],v[1]-e.p[i-1][1]);let y=a+(b-a)*s/L;for(const [c,Y] of e.up||[])y=Math.max(y,Y-.09*Math.max(0,Math.abs(s-c)-5));return y});continue}
  e.gap=e.cov<.55?1:0;e.y=e.p.map(([x,z])=>{let h=null;if(R.road(x,z))h=R.height(x,z);else for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(h===null&&R.road(x+a,z+b))h=R.height(x+a,z+b)
   if(h===null&&inGround(x,z)&&R.water(x,z)){e.gap++;return null}return h??R.height(x,z)??GROUND_Y(x,z)+.02})
  // 川の上で道の面が抜けている所は、両岸の高さをつなぐ（橋げたを補う）
@@ -263,7 +270,8 @@ for(const b of decks)sec[sectionOf(b.box[0])].deck.push([b.id,flat(b.poly)])
 for(const p of waters)if(p.length>2)sec[sectionOf(p.reduce((s,v)=>s+v[0],0)/p.length)].water.push(flat(p))
 const bare=[];{const [x0,z1]=toWorld([LINE.bbox[0],LINE.bbox[1]]),[x1,z0]=toWorld([LINE.bbox[2],LINE.bbox[3]])
  for(let z=Math.floor(z0/4)*4;z<z1;z+=4){let run=null;for(let x=Math.floor(x0/4)*4;x<=x1+4;x+=4){let full=x<=x1;if(full){full=false;for(let a=.25;a<4&&!full;a+=.5)for(let b=.25;b<4;b+=.5)if(!inGround(x+a,z+b)){full=true;break}}
-  if(full)run??=x;else if(run!==null){bare.push(z,run,x);run=null}}}}
+  if(full&&!(x>-157&&x<-137&&z>-47&&z<-25))run??=x;   // 丸ノ内線が地上に出る所には 板を敷かない
+ else if(run!==null){bare.push(z,run,x);run=null}}}}
 const index={v:1,bare,made:new Date().toISOString().slice(0,10),sections:[]}
 for(const s of LINE.sections){const t=JSON.stringify(sec[s.id]);fs.writeFileSync(path.join(OUT,s.id+'.json'),t);index.sections.push({id:s.id,name:s.name,x:s.x,bytes:t.length})}
 fs.writeFileSync(path.join(OUT,'index.json'),JSON.stringify(index))

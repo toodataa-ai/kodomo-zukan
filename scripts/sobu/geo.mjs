@@ -24,7 +24,7 @@ export const S=await mod('sobu.js')
 export async function loadCity(){
  const json=f=>JSON.parse(fs.readFileSync(path.join(APP,f)))
  const [tiles,db]=JSON.parse(un('sobu/layout.bin').toString()),near=json('survey/index.json')
- const tris=S.join(floats(un('roads15.bin')),S.refineGround(floats(un('sobu/ground.bin'))))
+ const tris=S.openRiver(S.join(floats(un('roads15.bin')),S.refineGround(floats(un('sobu/ground.bin')))))
  const {blocks}=(await mod('city04.js')).default
  // 建物：番号 → 外わく・高さ・外形・三角形
  const B=new Map()
@@ -39,7 +39,7 @@ export async function loadCity(){
   const a=q[0],z=q.at(-1);if(Math.hypot(a[0]-z[0],a[1]-z[1])<1e-6)q.pop();if(q.length<3)return
   const b=B.get(i);if(b)b.poly=q;else B.set(i,{id:i,key:'city04',box:[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))],h,parts:[],poly:q})})
  for(const b of B.values())b.poly??=[[b.box[0],b.box[1]],[b.box[2],b.box[1]],[b.box[2],b.box[3]],[b.box[0],b.box[3]]]
- return {tris,buildings:[...B.values()]}
+ return {tris,buildings:[...B.values()].filter(b=>b.id!==4934&&b.id!==5061)}   // この2つは 川の中の仮設（index.html でも 描かない）
 }
 // 地面を 0.1（約43cm）の升目にする：road=車や人が通れる道の面、water=水面、y=いちばん上の面の高さ
 export function raster(tris,cell=.1){

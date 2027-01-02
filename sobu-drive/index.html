@@ -181,9 +181,9 @@ const places=[[rx,rz,10,9,9,'ラジオ会館','#f3c32b'],[ux,uz,16,23,24,'秋葉
 import {shell,photos} from './kaikan12.js'
 import {udx,daibiru,akiba,facade} from './city13.js'
 import city from './city04.js'
-import * as S from './sobu.js?v=31'
+import * as S from './sobu.js?v=32'
 import * as DR from './drive.js?v=4'
-import {createStreets,WALL29} from './streets29.js?v=1'
+import {createStreets,WALL29} from './streets29.js?v=2'
 const surveyReady=S.survey()
 // Each row maps an original GML building to all matching pieces in the railway layout.
 const base14=new URL('./survey/',import.meta.url)
@@ -193,7 +193,7 @@ async function grab14(name){
  return res
 }
 const roadsCPU=[]
-const detailsReady19=import('./survey/relief19.js?v=8').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
+const detailsReady19=import('./survey/relief19.js?v=9').then(async m=>[m,await m.readProfiles()]).catch(e=>{console.warn('街区の詳細',e);return null})
 const roadFiles=Promise.all(['roads15.bin','street15.json'].map(async f=>{
  const response=await fetch('./'+f)
  if(!response.ok)throw Error(f)
@@ -213,6 +213,8 @@ let [roadData,streetItems]=await roadFiles
 // 第29版からは geo29/（Overture Maps の道路のつながり）を使う。?old29 を付けると くらべる用に 前の車線データで動く
 const lanes28=/old29/.test(location.search)?await fetch('./lanes28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null):null
 const city22=await surveyReady
+// PLATEAU の形で 壁が欠けている建物の 足りない壁（scripts/sobu/fill.mjs）
+const walls29=await fetch('./walls29.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({})),hung29=new Set()
 tiles14.push(...city22.tiles)
 for(let [id,key]of city22.db)records14.push([[id],key])
 raw14=S.join(raw14||new Float32Array(),city22.data);city22.data=null
@@ -220,6 +222,7 @@ for(let j=0;j<city22.roads.length;j+=10){
  if(city22.roads[j]===0x528897)for(let i of [2,5,8])city22.roads[j+i]=-.022
 }
 roadData=S.join(roadData||new Float32Array(),S.refineGround(city22.roads));city22.roads=null
+roadData=S.openRiver(roadData)   // 聖橋・お茶の水橋の下で 土手が 川をふさいでいたのを 通す
 // 聖地化：データで「その他の土地」（砂色 0xbfb7a9）の所を、本物の街に近い色へ。急な斜面（神田川の土手など）は木の緑、平らな所は舗装の灰色
 {const G=[0x4f6b3c,0x587544,0x4a6638,0x5f7a48],P=[0x8e9392,0x878c8c,0x939796,0x8a8f90];window.__SLOPE=[]
  for(let t=0;t<roadData.length;t+=10){if(roadData[t]!==0xbfb7a9&&roadData[t]!==0xaaa69b)continue
@@ -329,9 +332,14 @@ function add14(root){
    if(k===2)continue
    // 江戸東京博物館（7000）は 柱で持ち上げた 本物の形に 組み直すので、元の箱は 描かない（下の edohaku28）
    if(k===7000||k===9172||k===4947||k===4870)continue   // 名所は landmarks28 で 作り直す
+   if(k===4934||k===5061)continue   // 御茶ノ水駅わきの 神田川の上の 仮設の台（前は 土手に うまっていた）
    const cell=Math.floor((l+u)/25)+','+Math.floor((z+w)/25)
    if(!chunks.has(cell))chunks.set(cell,[])
+   // 大きく直した壁は、写真の残りと色の境目ができるので、同じ面を まとめて 窓の絵にそろえる
+   const P29=walls29[k]?.p
+   if(P29?.length)for(let i=0;i<a.length;i+=15)for(let j=0;j<P29.length;j+=3){let ok=true;for(let v=0;v<3;v++)if(Math.abs(a[i+v*5]*P29[j]+a[i+v*5+2]*P29[j+1]-P29[j+2])>.12)ok=false;if(ok)for(let v=0;v<3;v++)a[i+v*5+3]=a[i+v*5+4]=-9}
    chunks.get(cell).push(a)
+   if(walls29[k]&&!hung29.has(k)){hung29.add(k);const w=walls29[k].t,q=new Float32Array(w.length/3*5);for(let i=0,j=0;i<w.length;i+=3,j+=5){q[j]=w[i];q[j+1]=w[i+1];q[j+2]=w[i+2];q[j+3]=q[j+4]=-9}chunks.get(cell).push(q)}
   }
   for(const arrays of chunks.values()){
    const count=arrays.reduce((s,a)=>s+a.length/5,0),p=new Float32Array(3*count),uv=new Float32Array(2*count),sp=new Int16Array(4*count)
@@ -354,7 +362,9 @@ function add14(root){
    s.uniforms.plain29={get value(){return group.level&&!group.plain?0:1}};s.uniforms.night29=NIGHT29
    s.vertexShader='attribute vec4 span;varying vec3 vW29;flat varying vec3 vS29,vN29;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW29=(modelMatrix*vec4(position,1.)).xyz;vS29=span.xyz*vec3(.01,.01,1.);vN29=normal;')
    s.fragmentShader='uniform float plain29,night29;varying vec3 vW29;flat varying vec3 vS29,vN29;vec3 lit29;\n'+WALL29+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit29;')
-   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`lit29=vec3(0.);if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
+   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`lit29=vec3(0.);if(vMapUv.x<-5.){vec3 k=floor(vec3(h29(vec2(vS29.z,1.)),h29(vec2(vS29.z,2.)),h29(vec2(vS29.z,3.)))*255.);
+    diffuseColor.rgb=wall29(vW29,vN29,vS29.xy,k,mix(vec3(.16,.17,.18),vec3(.42,.41,.38),k.x/255.),night29,lit29);}
+   else if(vMapUv.x<0.){diffuseColor.rgb*=vec3(.35,.34,.32);}else{
    #include <map_fragment>
    // 聖地化：上を向いた面（平らな屋上）は 空からの写真が ぼやけて しみのように見えるので、
    // 写真の色を 2割 残しつつ コンクリートの屋上（目地 約1m・防水の継ぎ目）に 近づける
@@ -913,7 +923,8 @@ float tp=step(.45,vGL.y);c=mix(c,c*vec3(.7,.6,.5),(1.-smoothstep(.06,.14,abs(vGL
 diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'ballast28';return m})()
 // まくら木の素材：コンクリートの細かいざらつき、レールの下のさび色のしみ、下のほうの砂ぼこり
 // 運転中は駅の大屋根を半透明にして、とまる位置が上から見えるようにする
-const ROOFM28=window.__roofM28=new T.MeshStandardMaterial({roughness:.7,transparent:true,opacity:1})
+const ROOFM28=window.__roofM28=new T.MeshStandardMaterial({roughness:.7})
+see28(ROOFM28)
 const SLPM28=(()=>{let m=new T.MeshStandardMaterial({roughness:.93});m.onBeforeCompile=sh=>{
 sh.vertexShader='varying vec3 vSL,vSW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nvSW=(modelMatrix*w).xyz;vSL=position;}')
 sh.fragmentShader='varying vec3 vSL,vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(91.7,247.3)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -4500,7 +4511,7 @@ const photoPass=renderer?.isWebGLRenderer?makeLens(renderer):null
 let streets29=null
 if(town.car29&&photoPass){const R=new Map();for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0),k=Math.floor(x/4)+','+Math.floor(z/4);if(!R.has(k))R.set(k,[]);R.get(k).push([x,z])}
  const rail=(x,z)=>{let d=99;const a=Math.floor(x/4),b=Math.floor(z/4);for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const p of R.get(i+','+j)||[])d=Math.min(d,Math.hypot(p[0]-x,p[1]-z));return d}
- createStreets({T,root:scene,camera,groundY:S.ground,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))}
+ createStreets({T,root:scene,camera,groundY:S.ground,river:S.riverDist,rail,...town.car29,see:see28,phone:PHONE28,lowmem:LOWMEM28,crown:town.crown21,coats:town.coats21}).then(q=>{streets29=window.__streets29=q}).catch(e=>console.warn('沿線の街',e))}
 // 遠くまで描くぶん、遠くて とても小さく見える部品（手すり・看板など）は 描くのを休む。表示/非表示は ほかの処理も使うので、ここでは layers で止める
 const use29on=!!town.car29&&!!photoPass,VIEW29=PHONE28?300:900   // スマホは 見える距離を短くして メモリをへらす
 const tiny29={list:null,i:0,s:new T.Sphere()}
@@ -5270,7 +5281,7 @@ $d('notches').addEventListener('pointermove',e=>{if(!mcDrag||!mc0)return;const d
 for(const t of ['pointerup','pointercancel'])$d('notches').addEventListener(t,e=>{if(mcDrag&&mc0&&!mc0.moved&&t==='pointerup')pickNotch(e);mcDrag=false;mc0=null;$d('mascon').classList.remove('hold')})
 for(const t of ['selectstart','touchstart','dragstart'])$d('notches').addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 $d('dAuto').onclick=()=>{st.auto=!st.auto;if(!st.auto)st.notch=DR.OFF;showAuto();showNotch()}
-function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=on?.16:1;m.depthWrite=!on}
+function roof28(){const on=DRV.on,m=window.__roofM28;if(!m)return;m.opacity=1;m.depthWrite=true}   // 屋根は 透かさない。電車がかくれる所だけ see28 が 網目にする
 function setPause(p){st.paused=p;if(!p)why28='';running=!p;$d('dPause').classList.toggle('on',p);$d('dPause').textContent=p?'▶ つづける':'Ⅱ 一時停止';document.querySelector('#run').textContent=running?'Ⅱ 停止':'▶ 再生';saveNow()}
 $d('dPause').onclick=()=>setPause(!st.paused)
 $d('dMenu').onclick=()=>{const m=$d('dMore'),o=m.hidden;m.hidden=!o;$d('dMenu').setAttribute('aria-expanded',o)}
@@ -5342,14 +5353,13 @@ function gauge28(){
 let evict28=null,evictT28=0
 function evict28run(){
  const now=performance.now();if(now-evictT28<700)return;evictT28=now
- if(!evict28){evict28=[];scene.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m&&!Array.isArray(m)&&m.map&&m.map.image instanceof HTMLCanvasElement&&m.map.image.width>8){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();evict28.push({o,m,c:o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),off:false})}})}
+ if(!evict28){evict28=[];scene.traverse(o=>{const m=o.material;if(o.isMesh&&!o.isInstancedMesh&&m&&!Array.isArray(m)&&m.map&&m.map.image instanceof HTMLCanvasElement&&m.map.image.width>8&&!m.userData.noclip28){o.updateWorldMatrix(true,false);if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();evict28.push({o,m,c:o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),off:false})}})}
  const p=camera.position,R=LOWMEM28?70:110
  for(const e of evict28){const far=DRV.on&&e.c.distanceTo(p)>R
   if(far&&!e.off){e.off=true;e.m.visible=false;e.m.map.dispose()}
   else if(!far&&e.off){e.off=false;e.m.visible=true}}
 }
 function driveUI(){
- {const m=window.__roofM28;if(m&&(m.opacity!==(DRV.on?.16:1)))roof28()}
  marker28();gauge28();evict28run()
  const i=DR.nextIndex(st),p=DR.STOPS[i],r=DR.rem(st)
  const atSt=st.phase==='door'||st.phase==='align'||st.phase==='done'||st.phase==='ready'&&!st.v

@@ -28,8 +28,8 @@ vec3 wall29(vec3 w,vec3 n,vec2 span,vec3 k,vec3 c0,float night,out vec3 lit29){
     return c0;}
 `
 const WHITE=0xf1f1ea,WALK=0xa9a79f,KERB=0xc8c6bd,ASPHALT=0x53595b,CONC=0xb4b1a8
-export async function createStreets({T,root,camera,groundY,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats}){
- const base=new URL('./geo29/',import.meta.url),VER='?v=1'
+export async function createStreets({T,root,camera,groundY,river,rail,carGeo,KINDS,see,phone=false,lowmem=false,crown,coats}){
+ const base=new URL('./geo29/',import.meta.url),VER='?v=2'
  const index=await fetch(new URL('index.json'+VER,base)).then(r=>{if(!r.ok)throw Error('geo29 '+r.status);return r.json()})
  const world=new T.Group();world.name='streets29';root.add(world)
  const AHEAD=phone?210:300,BEHIND=phone?90:150,DROP=phone?130:260      // 先読み・うしろ・捨てる きょり
@@ -78,7 +78,9 @@ export async function createStreets({T,root,camera,groundY,rail,carGeo,KINDS,see
  const chuo=(x,z)=>z>-86&&z<10&&Math.abs(x+35.95+.096*(z+34.62))<3
  // ---- 地面のデータが無い所の地面（全区間で1つ）
  {const m=new Mesher(),hill=x=>x>-300&&x<-100,b=index.bare,y=(x,z)=>groundY(x,z)-.06,G=[0x8b908f,0x868b8b]
-  for(let i=0;i<b.length;i+=3){const z=b[i];for(let x=b[i+1];x<b[i+2];){const e=Math.min(b[i+2],hill(x)||hill(x+8)?x+4:x+40);m.quad([x,y(x,z),z],[x,y(x,z+4),z+4],[e,y(e,z+4),z+4],[e,y(e,z),z],G[(x>>5)&1]);x=e}}
+  for(let i=0;i<b.length;i+=3){const z=b[i];for(let x=b[i+1];x<b[i+2];){const e=Math.min(b[i+2],hill(x)||hill(x+8)?x+4:x+40);if(!hill(x)||Math.min(river(x,z),river(x,z+4),river(e,z),river(e,z+4),river((x+e)/2,z+2))>.6)m.quad([x,y(x,z),z],[x,y(x,z+4),z+4],[e,y(e,z+4),z+4],[e,y(e,z),z],G[(x>>5)&1]);x=e}}
+  // 地面のつぎ目から 空が見えないように、うんと下に 地面色の板を敷く
+  m.quad([-300,-.95,-130],[-300,-.95,60],[-100,-.95,60],[-100,-.95,-130],0x7f8584)
   const g=m.mesh(M.low);if(g)world.add(g)}
  // ---- 遠くのランドマーク：東京スカイツリー（高さ634m。形は略したもの）。霧にかくれず うすく見せる
  {const g=new T.Group(),mat=noclip(new T.MeshBasicMaterial({color:0xa9c1cf,fog:false})),d=noclip(new T.MeshBasicMaterial({color:0x8eaabb,fog:false}));g.userData.mats=[mat,d]
@@ -134,7 +136,7 @@ export async function createStreets({T,root,camera,groundY,rail,carGeo,KINDS,see
    for(const s of [-1,1]){wall(deck,P,0,R.L,s*w,-.36,.24,CONC);wall(deck,P,0,R.L,s*(w-.05),0,.24,0xcfccc3);band(deck,P,0,R.L,s*(w-.05),s*w,.24,CONC);band(deck,P,0,R.L,s*(e.hw-.14),s*(e.hw-.105),.008,WHITE)}
    for(let s=.6;s<R.L;s+=2.36)band(deck,P,s,Math.min(R.L,s+1.1),-.018,.018,.008,WHITE)
    for(let s=3.5;s<R.L;s+=8){for(const t of [0,1,-1,2,-2,3,-3]){const [x,y,z,dx,dz]=R.at(Math.max(0,Math.min(R.L,s+t)));if(y-groundY(x,z)<1)break
-     if(rail(x,z)<2.4)continue;let bad=false;for(const f of roads){if(f.c===0||f.c===7)continue;for(let i=1;i<f.P.length&&!bad;i++){const a=f.P[i-1],b=f.P[i];if(Math.abs(a[0]-x)>8&&Math.abs(b[0]-x)>8)continue;const X=b[0]-a[0],Z=b[2]-a[2],q=Math.max(0,Math.min(1,((x-a[0])*X+(z-a[2])*Z)/(X*X+Z*Z||1)));if(Math.hypot(x-a[0]-X*q,z-a[2]-Z*q)<f.hw+.3)bad=true}if(bad)break}
+     if(rail(x,z)<2.4)continue;let bad=false;for(const f of roads){if(f===e||f.c===7||f.c===0&&!(Math.min(f.P[0][1],f.P.at(-1)[1])<y-.8))continue;for(let i=1;i<f.P.length&&!bad;i++){const a=f.P[i-1],b=f.P[i];if(Math.abs(a[0]-x)>8&&Math.abs(b[0]-x)>8)continue;const X=b[0]-a[0],Z=b[2]-a[2],q=Math.max(0,Math.min(1,((x-a[0])*X+(z-a[2])*Z)/(X*X+Z*Z||1)));if(Math.hypot(x-a[0]-X*q,z-a[2]-Z*q)<f.hw+.3)bad=true}if(bad)break}
      if(bad)continue;const r=.3,G=groundY(x,z)-.1,c=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([a,b])=>[x+dx*a+dz*b,z+dz*a-dx*b]);c.forEach((a,i)=>{const b=c[(i+1)%4];deck.quad([a[0],G,a[1]],[b[0],G,b[1]],[b[0],y-.6,b[1]],[a[0],y-.6,a[1]],0xa5a299)})
      const W=w*.92,cap=[[-.34,-W],[.34,-W],[.34,W],[-.34,W]].map(([a,b])=>[x+dx*a+dz*b,z+dz*a-dx*b]);cap.forEach((a,i)=>{const b=cap[(i+1)%4];deck.quad([a[0],y-.62,a[1]],[b[0],y-.62,b[1]],[b[0],y-.36,b[1]],[a[0],y-.36,a[1]],0xa5a299)});deck.poly(cap,y-.62,0x8f8c84);break}}
   }

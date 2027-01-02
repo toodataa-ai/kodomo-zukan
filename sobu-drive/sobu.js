@@ -608,6 +608,8 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
      part(n,d*4.22,k*.83,-.343,.28,.106,.34,iron)
      part(n,d*4.44,0,-.58,.81,.396,2.41,stone)
      const a=d<0?-10.53:4.22,b=d<0?-4.22:6.55
+     // 北側（山から出てくる所）の 高い壁は 実際にはないので、線路わきの 低いふちだけにする
+     if(d<0){along(n,a,b,k*1.18,-.18,.19,.5,0x777d79);along(n,a,b,k*1.18,.09,.226,.05,cement);continue}
      along(n,a,b,k*1.18,.26,.19,1.32,0x777d79)
      along(n,a,b,k*1.18,.938,.226,.063,cement)
      for(let u=a;u<b;u+=.58)part(n,u,k*1.083,.27,.036,1.28,.031,iron)
@@ -944,24 +946,56 @@ export function district({T,B,box,sleeper,disk,motor,group,label,walk,tree,panel
 // 中央線の線路に つきささって見える。高さの差が大きい三角形だけ こまかく分けて、ground() の形に そわせる
 export function refineGround(roads,depth=4){
  const out=[]
+ // 土・歩道・路面は 少しずつ高さをずらして重ねてある。坂でも その差を残す（同じ高さにすると まだらに ちらつく）
+ const LIFT=new Map([[0xbfb7a9,-.075],[0xaaa69b,.005],[0x53595b,.03],[0x434a4f,.045],[0xe6e2cc,.065]])
+ let up=0
  const near=(p)=>Math.abs(p[1]-ground(p[0],p[2]))<.15
  // 辺の まんなかの高さが まっすぐ線と ちがうなら 分ける（となりと すき間を作らない）
  const off=(p,q,f)=>{const x=p[0]+(q[0]-p[0])*f,z=p[2]+(q[2]-p[2])*f;return Math.abs(ground(x,z)-(p[1]+(q[1]-p[1])*f))>.04}
  const edge=(a,b,d)=>{const n=Math.max(4,Math.ceil(Math.max(Math.hypot(a[0]-b[0],a[2]-b[2]),Math.hypot(b[0]-d[0],b[2]-d[2]),Math.hypot(d[0]-a[0],d[2]-a[2]))/.15))
   for(let i=0;i<=n;i++)for(let j=0;i+j<=n;j++){const u=i/n,v=j/n,w=1-u-v,x=a[0]*w+b[0]*u+d[0]*v,z=a[2]*w+b[2]*u+d[2]*v
-   if(Math.abs(ground(x,z)-(a[1]*w+b[1]*u+d[1]*v))>.04)return true}
+   if(Math.abs(ground(x,z)+up-(a[1]*w+b[1]*u+d[1]*v))>.04)return true}
   return false}
  function put(c,a,b,d,k){
   const ys=[a[1],b[1],d[1]],sp=Math.max(...ys)-Math.min(...ys)
   if(k>=depth||!edge(a,b,d)){out.push(c,...a,...b,...d);return}
-  const m=(p,q)=>{const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2;return [x,ground(x,z),z]}
+  const m=(p,q)=>{const x=(p[0]+q[0])/2,z=(p[2]+q[2])/2;return [x,ground(x,z)+up,z]}
   const ab=m(a,b),bd=m(b,d),da=m(d,a)
   put(c,a,ab,da,k+1);put(c,ab,b,bd,k+1);put(c,da,bd,d,k+1);put(c,ab,bd,da,k+1)
  }
  for(let t=0;t<roads.length;t+=10){
+  up=LIFT.get(roads[t])||0
   const a=[roads[t+1],roads[t+2],roads[t+3]],b=[roads[t+4],roads[t+5],roads[t+6]],d=[roads[t+7],roads[t+8],roads[t+9]]
-  if(a[1]>.3||b[1]>.3||d[1]>.3)if(near(a)&&near(b)&&near(d)&&edge(a,b,d)){for(const p of [a,b,d])p[1]=ground(p[0],p[2]);put(roads[t],a,b,d,0);continue}
+  if(a[1]>.3||b[1]>.3||d[1]>.3)if(near(a)&&near(b)&&near(d)&&edge(a,b,d)){for(const p of [a,b,d])p[1]=ground(p[0],p[2])+up;put(roads[t],a,b,d,0);continue}
   for(let i=0;i<10;i++)out.push(roads[t+i])
+ }
+ return new Float32Array(out)
+}
+// 御茶ノ水の神田川：聖橋（x≈-160）と お茶の水橋（x≈-201）の下で、土手の大きな三角形が 川を横切って ふさいでいた。
+// 川の外形（Overture Maps / OpenStreetMap の水面、ODbL 1.0）の中の地面を取り、岸は 川へ下る斜面にする。橋の路面（高さ約4）は そのまま
+const KANDA29=[[-225,-67.2],[-217.6,-56.3],[-209.9,-50.5],[-205.2,-47.7],[-199.9,-45.2],[-192,-44.9],[-184.5,-43.2],[-175.9,-40.3],[-163.6,-35.5],[-143.4,-29.4],[-137.7,-27.9],[-130,-24],[-130,-29.6],[-139.5,-33.1],[-141.4,-33.9],[-149.1,-35.9],[-150.2,-37],[-180.8,-47],[-196.4,-51.2],[-202.5,-53.9],[-207.2,-55],[-214,-60.4],[-222.3,-72.1],[-225,-75]]
+// 川岸までの きょり。川の中は マイナス
+export function riverDist(x,z){
+ let d=1e9,c=false
+ for(let i=0,j=KANDA29.length-1;i<KANDA29.length;j=i++){const [a,b]=KANDA29[i],[e,f]=KANDA29[j],l=(e-a)**2+(f-b)**2,t=clamp(((x-a)*(e-a)+(z-b)*(f-b))/l,0,1)
+  d=Math.min(d,Math.hypot(x-a-t*(e-a),z-b-t*(f-b)));if((b>z)!==(f>z)&&x<(e-a)*(z-b)/(f-b)+a)c=!c}
+ return c?-d:d
+}
+export function openRiver(roads){
+ const out=[],spots=[[-225,-130,-75,-24]],SOIL=0xbfb7a9,WATER=0x528897
+ const split=(c,a,b,d,k)=>{
+  const L=[[a,b],[b,d],[d,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[2]-q[2])),m=Math.max(...L)
+  const V=[a,b,d].map(p=>riverDist(p[0],p[2]))
+  if(m>.7&&k<14&&Math.min(...V.map(Math.abs))<m+(c===SOIL?2.7:0)){const i=L.indexOf(m),[p,q,r]=i===0?[a,b,d]:i===1?[b,d,a]:[d,a,b],h=p.map((v,j)=>(v+q[j])/2);split(c,p,h,r,k+1);split(c,h,q,r,k+1);return}
+  if((V[0]+V[1]+V[2])/3<0&&(a[1]+b[1]+d[1])/3<3.6){out.push(WATER,a[0],-.026,a[2],b[0],-.026,b[2],d[0],-.026,d[2]);return}   // 川の中の地面は 水面にする
+  const y=c===SOIL?[a,b,d].map((p,i)=>Math.min(p[1],Math.max(-.04,V[i]*1.5))):[a[1],b[1],d[1]]  // 岸は 川へ 下げる
+  out.push(c,a[0],y[0],a[2],b[0],y[1],b[2],d[0],y[2],d[2])
+ }
+ for(let t=0;t<roads.length;t+=10){
+  const X=[roads[t+1],roads[t+4],roads[t+7]],Y=[roads[t+2],roads[t+5],roads[t+8]],Z=[roads[t+3],roads[t+6],roads[t+9]],c=roads[t]
+  const flat=Math.max(...Y)-Math.min(...Y)<.3
+  if(c!==WATER&&(c===SOIL||!flat||Math.max(...Y)<3.6)&&spots.some(s=>Math.max(...X)>s[0]&&Math.min(...X)<s[1]&&Math.max(...Z)>s[2]&&Math.min(...Z)<s[3])&&!(c!==SOIL&&Math.min(...Y)>3.6))split(c,[X[0],Y[0],Z[0]],[X[1],Y[1],Z[1]],[X[2],Y[2],Z[2]],0)
+  else for(let i=0;i<10;i++)out.push(roads[t+i])
  }
  return new Float32Array(out)
 }

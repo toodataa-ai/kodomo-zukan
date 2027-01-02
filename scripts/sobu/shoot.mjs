@@ -17,6 +17,7 @@ export const VIEWS={
  st1:{cam:[203.5,.58,36.1],to:[194.6,.63,34.3]},st2:{cam:[264.2,.58,28.9],to:[255.3,.63,27.1]},st3:{cam:[467.6,.57,-50.6],to:[459.5,.62,-54.7]},st4:{cam:[515.9,.57,34.2],to:[516.4,.62,25.2]},
  st5:{cam:[-162.2,4.82,-28.8],to:[-159.1,4.87,-37.4]},st6:{cam:[-475.3,.52,32.6],to:[-478.7,.57,24.2]},kiyo:{cam:[194.2,1.6,34],to:[193.5,.6,10]},
  topsui:{cam:[-490,75,14],to:[-490,0,13]},topryo:{cam:[440,75,14],to:[440,0,13]},topocha:{cam:[-210,75,14],to:[-210,0,13]},
+ yane:{mode:4,d:2590},yane2:{mode:4,d:2700,yaw:.9},dome:{mode:4,d:3000,cam:[-345,48,-120],to:[-440,6,-180]},
  far:{cam:[230,22,10],to:[120,8,-60]}
 }
 const views=arg('views',Object.keys(VIEWS).join(',')).split(','),out=arg('out','shots'),scale=+arg('scale',1)
@@ -35,10 +36,11 @@ for(const name of views){
  res.views[name]=await p.evaluate(async v=>{
   const D=__drive,{renderer:r,camera}=D.dbg,raf=()=>new Promise(q=>requestAnimationFrame(q))
   window.__camHook=null
-  if(v.cam){D.exitDrive();window.__camHook=c=>{c.fov=50;c.updateProjectionMatrix();c.position.set(...v.cam);c.lookAt(...v.to)}}
+  if(v.cam&&!v.mode){D.exitDrive();window.__camHook=c=>{c.fov=50;c.updateProjectionMatrix();c.position.set(...v.cam);c.lookAt(...v.to)}}
   else{
    const at=D.DR.STOPD.findLastIndex(x=>x<=v.d);Object.assign(D.st,{at,phase:'run',v:0,d:v.d,notch:6,auto:false,from:0,end:4});D.st.paused=true
    D.enterDrive();D.view(v.mode);D.setPause(true);D.yaw(v.yaw||0)
+   if(v.cam)window.__camHook=c=>{c.fov=50;c.updateProjectionMatrix();c.position.set(...v.cam);c.lookAt(...v.to)}   // 運転中の「さんぽ」
   }
   // 画像の読みこみが落ち着くまで待つ
   let t=performance.now();while(performance.now()-t<5500)await raf()

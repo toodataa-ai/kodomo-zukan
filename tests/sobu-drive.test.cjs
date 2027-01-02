@@ -170,3 +170,22 @@ test('沿線の街 streets29：出典の表示と、画面の部品の読みこ�
  assert.match(h,/from '\.\/streets29\.js/);assert.match(m,/export async function createStreets/)
  assert(!/https?:\/\//.test(m),'外部の通信をしない')
 })
+
+test('首都高の けたは 線路・鉄橋に当たらない（上をこえる所は 1.9以上、下をくぐる所は 1.2以上あける）',async()=>{
+ const S=await import(url('sobu.js')),L=[];for(let s=-530;s<=540;s+=.5){const [x,z]=S.track(s,0);L.push([x,z,S.altitude(s)])}
+ let n=0;for(const f of ['ryogoku','asakusabashi','kanda-higashi','akihabara','ochanomizu','suidobashi'])for(const r of JSON.parse(read('sobu-drive/geo29/'+f+'.json')).roads){if(r[2])continue
+  const p=r[8];for(let i=0;i<p.length;i+=3)for(const q of L)if(Math.hypot(p[i]-q[0],p[i+2]-q[1])<r[3]+1.3){n++;const d=p[i+1]-q[2];assert(d>1.9||d< -1.2,f+' '+[p[i],p[i+1],p[i+2]].map(v=>v.toFixed(1))+' 差 '+d.toFixed(2))}}
+ assert(n>0)
+})
+
+test('聖橋・お茶の水橋の下は 川が通る（土手で ふさがない）',async()=>{
+ const S=await import(url('sobu.js')),zlib=require('node:zlib'),b=zlib.gunzipSync(fs.readFileSync(path.join(dir,'sobu/ground.bin')))
+ const t=S.openRiver(S.refineGround(new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))))
+ for(let i=0;i<t.length;i+=10){if(t[i]===0x528897)continue;const x=(t[i+1]+t[i+4]+t[i+7])/3,y=(t[i+2]+t[i+5]+t[i+8])/3,z=(t[i+3]+t[i+6]+t[i+9])/3
+  if(x>-224&&x< -131&&y<3.5&&S.riverDist(x,z)< -.3)assert.fail('川の中に地面 '+[x,y,z].map(v=>v.toFixed(1)))}
+})
+
+test('運転中に 駅の屋根を 透かさない・名所（ドームの屋根など）を 消さない',()=>{
+ const h=read('sobu-drive/index.html')
+ assert.match(h,/see28\(ROOFM28\)/);assert(!/opacity=on\?\.16/.test(h));assert.match(h,/width>8&&!m\.userData\.noclip28/)
+})
