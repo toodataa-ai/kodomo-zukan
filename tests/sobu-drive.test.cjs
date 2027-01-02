@@ -275,3 +275,32 @@ test('さんぽの「メニューを かくす」：もどすボタンだけは 
   const h=read('sobu-drive/index.html');assert.match(h,/body\.zen36>:not\(canvas\):not\(#zen36\)\{display:none!important\}/)
   assert.match(h,/<button id="zen36"/);assert.match(h,/walking20\(\)&&!flat/)
 })
+
+const mul=s=>{let n=s;return ()=>(n=Math.imul(n^n>>>15,n|1),n^=n+Math.imul(n^n>>>7,n|61),((n^n>>>14)>>>0)/4294967296)}
+test('車線どおりの走行：十字路で 左側を通り、ぶつからず、左折は左はし・右折は右はしの車線から',async()=>{
+ const {driver,inferred,track,sideOf}=await import(url('drive37.js')),adj=new Map(),sig=new Map(),all=[]
+ const road=(a,b,P,hw)=>{const e={};for(const w of [1,-1]){const Q=w>0?P:[...P].reverse(),r=track(Q),k={id:a+'-'+b+w,P:Q,r,L:r.L,hw,c:4,one:0,car:true,e,a:w>0?a:b,b:w>0?b:a,lanes:Math.max(1,Math.floor(hw/.74))};all.push(k);if(!adj.has(k.a))adj.set(k.a,[]);adj.get(k.a).push(k)}}
+ // 同じ点が2つ続いても 線がふくらまない
+ road(1,0,[[-30,0,0],[-15,0,0],[-15,0,0],[0,0,0]],1.68);road(0,2,[[0,0,0],[30,0,0]],1.68);road(3,0,[[0,0,-30],[0,0,0]],1.68);road(0,4,[[0,0,0],[0,0,30]],1.68)
+ const inf=inferred(adj,sig),cars=[],K={L:1.08},rnd=mul(5)
+ const W=inf.lane(all.find(k=>k.a===1&&k.b===0),0);for(const p of W.P)assert(Math.abs(p[2]+sideOf(all[0],0))<.02,'ずれ '+p)
+ for(const k of all)for(let i=0;i<k.lanes;i++){const p=inf.lane(k,i);for(const [c] of inf.next(p)){if(c.turn===2)assert.equal(i,0);if(c.turn===4)assert.equal(i,k.lanes-1)}
+  if(k.b===0)for(const s of [4,10])cars.push({K,p,s,od:0,v:0,max:1.9,x:null,yaw:0})}
+ const ends=all.filter(k=>k.a!==0),d=driver({light:()=>-1,next:inf.next,rnd,onEnd:a=>{for(let t=0;t<40;t++){const k=ends[Math.floor(rnd()*ends.length)],p=inf.lane(k,Math.floor(rnd()*k.lanes));if(cars.some(c=>c.p===p&&c.s<4))continue;Object.assign(a,{p,s:.8,v:0,nx:null,pv:null,ask:false,ok:false,lc:null,pl:null,want:0,w:0});a.passed=(a.passed||0)+1;return}a.s=a.p.L}})
+ let bad=0,wrong=0,n=0;for(let i=0;i<6000;i++){d.move(cars,.05);if(i%10)continue;for(let m=0;m<cars.length;m++){const a=cars[m];n++
+   if(!a.p.isCx&&a.s>.7&&a.s<a.p.L-.7){const k=a.p.k,q=k.r.at(0),off=(a.x-q[0])*q[4]-(a.z-q[2])*q[3];if(off<.1)wrong++}
+   for(let j=m+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dz=b.z-a.z,f=(a,dx,dz)=>Math.abs(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))<.9&&Math.abs(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))<.3;if(f(a,dx,dz)&&f(b,-dx,-dz))bad++}}}
+ assert.equal(wrong,0,'反対側 '+wrong);assert(bad/n<.002,'重なり '+bad+'/'+n);assert(cars.every(c=>c.passed>=1),'動けない車がある')
+})
+
+test('車線データ（Kageyu）：出典・形式・二重に描かない・合わない時は 今の道路のまま',async()=>{
+ const {replace37,decode}=await import(url('lanes37.js')),{kageyu}=await import(url('drive37.js')),h=read('sobu-drive/lane-test.html'),b=JSON.parse(read('sobu-drive/kageyu/base/tokyo.json'))
+ for(const w of ['OpenStreetMap contributors','Kageyu','ODbL 1.0','国土地理院','PLATEAU','JARTIC'])for(const f of ['sobu-drive/lane-test.html','sobu-drive/kageyu/README.md'])assert(read(f).includes(w),f+' '+w)
+ assert(!JSON.parse(read('sobu-drive/geo29/index.json')).kageyu,'沿線は まだ収録の対象外')
+ for(const f of ['lanes37.js','drive37.js'])assert(!/https?:\/\//.test(read('sobu-drive/'+f)),'外部の通信をしない')
+ for(const f of ['tokyo','tokyo-half']){const k=JSON.parse(read('sobu-drive/kageyu/'+f+'.json')),d=replace37(b,k);assert(d);assert.equal(d.roads.length,b.roads.length-k.cover.roads.length+k.cover.extra.length)
+  const [x0,z0,x1,z1]=k.area,inb=(x,z,m)=>x>x0+m&&x<x1-m&&z>z0+m&&z<z1-m;for(const r of k.cover.extra)for(let i=0;i<r[8].length;i+=3)assert(!inb(r[8][i],r[8][i+2],1),'範囲の中に 二重の道')
+  assert.equal(replace37({...b,roads:b.roads.slice(1)},k),null)
+  const n=kageyu(k,()=>0);for(const p of n.lanes)for(const c of p.out)assert(Math.hypot(c.P[0][0]-p.P.at(-1)[0],c.P[0][2]-p.P.at(-1)[2])<.3)
+  assert(n.lanes.filter(p=>p.line).length>50);assert(decode({a:k.line[0][5],o:k.o,k:k.k}).flat().every(Number.isFinite))}
+})

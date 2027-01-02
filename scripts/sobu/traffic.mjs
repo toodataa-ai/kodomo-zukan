@@ -12,9 +12,11 @@ console.log(JSON.stringify(await p.evaluate(async([x,z,sec])=>{
  await new Promise(r=>requestAnimationFrame(r));window.requestAnimationFrame=()=>0
  const o={cars:0,overlap:0,red:0,off:0,moving:0,samples:0,stuck:0,passed:0},S=new Map(),near=c=>c.x!==null&&Math.abs(c.x-x)+Math.abs(c.z-z)<140;let T=1e4,ms=0
  for(let i=0;i<sec*20;i++){T+=.05;const a=performance.now();q.move(T,x,0,false);ms+=performance.now()-a
-  for(const c of q.list){const r=S.get(c);if(r&&r.k!==c.k){o.passed++;if(r.k.b&&q.lightAt){const l=q.lightAt(r.k);if(l===2&&r.l===2){o.red++;const L=r.k.L;L<2.6?o.redShort=(o.redShort||0)+1:(o.ex=o.ex||[]).length<8&&o.ex.push([+L.toFixed(1),+(c.K.L).toFixed(1),+c.v.toFixed(2),r.k.c])}}}S.set(c,{k:c.k,l:near(c)&&q.lightAt?q.lightAt(c.k):null,x:r&&i%1200?r.x:c.x,z:r&&i%1200?r.z:c.z})}
+  for(const c of q.list){const r=S.get(c),f=c.s+c.K.L/2-c.p.stop-.1;if(r&&r.p!==c.p&&!r.p.isCx)o.passed++
+   if(r&&!c.p.isCx&&near(c)&&r.p===c.p&&r.f<=0&&f>0&&r.l===2&&q.light(c.p)===2)o.red++   // 車の前が 停止線を40cm越えた時に 赤＝信号無視
+   S.set(c,{p:c.p,f,l:near(c)?q.light(c.p):null,x:r&&i%1200?r.x:c.x,z:r&&i%1200?r.z:c.z})}
   if(i>400&&i%100===0){const L=q.list.filter(near);o.samples++;o.cars+=L.length;o.moving+=L.filter(c=>c.v>.3).length
-   for(let j=0;j<L.length;j++){const c=L[j],u=c.k.r.at(c.s);if(Math.hypot(u[0]-c.x,u[2]-c.z)>c.k.hw+.8)o.off++
+   for(let j=0;j<L.length;j++){const c=L[j],u=c.p.at(c.s);if(Math.hypot(u[0]-c.x,u[2]-c.z)>.5&&!c.lc)o.off++
     for(let m=j+1;m<L.length;m++){const d=L[m];if(Math.abs(c.y-d.y)>.6)continue;const dx=d.x-c.x,dz=d.z-c.z;if(dx*dx+dz*dz>9)continue;const f=(a,b,dx,dz)=>Math.abs(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))<(a.K.L+b.K.L)/2*.85&&Math.abs(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))<.3;if(f(c,d,dx,dz)&&f(d,c,-dx,-dz))o.overlap++}}}
   if(i===sec*20-1)o.stuck=q.list.filter(c=>near(c)&&c.v<.05&&Math.hypot(S.get(c).x-c.x,S.get(c).z-c.z)<.5).length}
  for(const k of ['cars','moving','overlap','off'])o[k]=+(o[k]/o.samples).toFixed(1);o.stepMs=+(ms/sec/20).toFixed(2);return o},[+arg('x',200),+arg('z',10),+arg('sec',150)])));await b.close()

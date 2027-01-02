@@ -1,0 +1,28 @@
+{
+ "version": "0.2.9",
+ "date": "2027-01-02",
+ "area": "東京駅・日本橋・銀座周辺",
+ "bbox": [
+  139.757,
+  35.668,
+  139.782,
+  35.69
+ ],
+ "license": {
+  "id": "ODbL-1.0",
+  "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+ },
+ "credit": "道路図面：Kageyu Map 東京駅・日本橋・銀座周辺（0.2.9、2027-01-02）\n© OpenStreetMap contributors, Kageyu — ODbL 1.0\nhttps://www.openstreetmap.org/copyright\nhttps://opendatacommons.org/licenses/odbl/1-0/\n国土地理院「地理院タイル（全国最新写真（シームレス）、標高タイル（基盤地図情報数値標高モデル））」、国土交通省 Project PLATEAU（千代田区・中央区・港区、2025年度）、JARTIC「交通規制情報」を加工して作成。",
+ "zip": {
+  "url": "https://github.com/szne/kageyu/releases/download/tokyo-0.2.9/tokyo-0.2.9.zip",
+  "latest": "https://github.com/szne/kageyu/releases/latest/download/tokyo.zip",
+  "mediaType": "application/zip",
+  "bytes": 6990407,
+  "sha256": "c38e32dc3518ff3bcdc41e2c52bb130793149ca068b7e8d356aebb1156088f92"
+ },
+ "lanes": {
+  "url": "https://github.com/szne/kageyu/releases/download/tokyo-0.2.9/tokyo-lanes-0.2.9.geojson",
+  "sha256": "c6822b18f29d842003f2d32eccaa6cb987cbfab13a33cd4107d2ff777d22df94",
+  "bytes": 10396850
+ }
+}

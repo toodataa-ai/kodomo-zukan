@@ -1,0 +1,44 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>車線データの試験場（東京駅の周り）</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#a9c1cf;color:#fff;font:600 14px/1.5 system-ui,sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#bar{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px}#bar button,#bar select{min-height:44px;border:0;border-radius:13px;padding:8px 12px;font:inherit;background:#101e30eb;color:#fff}#bar button[aria-pressed=true]{background:#ffe35a;color:#162239}
+#say{position:fixed;left:8px;bottom:max(8px,env(safe-area-inset-bottom));max-width:min(560px,calc(100vw - 16px));background:#101e30eb;border-radius:12px;padding:8px 12px;font-size:12px}#say a{color:#aff0dd}#say summary{min-height:32px;padding-top:6px;cursor:pointer}body.bare #bar,body.bare #say{display:none}
+</style>
+<canvas></canvas>
+<div id="bar"><button data-src="overture">今の作り方</button><button data-src="kageyu">Kageyu</button><button data-src="half">半分ずつ</button><button id="lines" aria-pressed="false">車線の線</button><select id="view" aria-label="見る場所"></select></div>
+<div id="say">道路データ：Kageyu Map「東京駅・日本橋・銀座周辺」（0.2.9版）を加工 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>、<a href="https://kageyu.szn.jp/">Kageyu</a> ｜ <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
+<details><summary>この試験場と出典について</summary>総武線の街とは別の、東京駅の周りです。指1本で移動、2本で拡大と回転。<span id="stat"></span><br>加工後のデータと作り方：<a href="kageyu/README.md">配布</a>。国土地理院「地理院タイル（全国最新写真（シームレス）、標高タイル（基盤地図情報数値標高モデル））」、国土交通省 Project PLATEAU（千代田区・中央区・港区、2025年度）、JARTIC「交通規制情報」を加工して作成。今の作り方：Overture Maps Foundation、© OpenStreetMap contributors（ODbL 1.0）。<br>車線の数・つながりには推定が含まれます。信号と車の動きはつくりものです。</details></div>
+<script type="module">
+import * as T from './three.js'
+import {createStreets} from './streets29.js?v=8'
+const Q=new URLSearchParams(location.search),src=Q.get('src')||'kageyu',phone=Q.has('phone')||matchMedia('(pointer:coarse)').matches,cv=document.querySelector('canvas')
+// 見る場所 [名前,x,z,距離,見下ろす角度,向き]
+const V={nihonbashi:['日本橋',14,411.8,17,.95,.45],gofuku:['呉服橋',-44.7,384,21,1,0],otemachi:['大手町',-210.9,339.6,22,1.1,0],edobashi:['江戸橋一丁目',58,433.9,18,1.1,.2],hokusetsu:['日本橋北詰',31.7,355.5,18,1.1,.3],seam:['境目（半分ずつ の時）',-76,457,24,1,.1],all:['全体',-76,410,230,1.15,0]}
+const sel=document.querySelector('#view');for(const k in V)sel.add(new Option(V[k][0],k))
+const R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping
+const scene=new T.Scene();scene.background=new T.Color(0xa9c1cf);scene.fog=new T.Fog(0xa9c1cf,140,420);const camera=new T.PerspectiveCamera(45,1,.3,900)
+scene.add(new T.HemisphereLight(0xdfeaf2,0x8a8577,1.5));const sun=new T.DirectionalLight(0xfff1da,2.4);sun.position.set(-60,120,50);scene.add(sun)
+const ground=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x8f938f,roughness:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));ground.rotation.x=-Math.PI/2;ground.position.set(-76,-.03,410);scene.add(ground)
+// 試験用の かんたんな車（本番の車は index.html の中にある）
+function geo(list){const p=[],n=[],c=[],ix=[],k=new T.Color();for(const [w,h,d,x,y,z,col] of list){const b=new T.BoxGeometry(w,h,d);b.translate(x,y,z);const o=p.length/3;p.push(...b.attributes.position.array);n.push(...b.attributes.normal.array);k.setHex(col);for(let i=0;i<b.attributes.position.count;i++)c.push(k.r,k.g,k.b);for(const i of b.index.array)ix.push(i+o)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);return g}
+const car=(L,W,H,cab,box)=>({paint:geo([[L,H*.5,W,0,.06+H*.25,0,0xffffff],...(box?[]:[[L*cab,.03,W*.86,-L*.04,H+.02,0,0xffffff]])]),detail:geo([[L*cab,H*.5,W*.88,box?L*.36:-L*.04,H*.72,0,0x22303a],...(box?[[L*.7,H*1.3,W*1.02,-L*.14,.1+H*.65,0,0xecebe4]]:[]),...[-.3,.3].flatMap(x=>[-1,1].map(s=>[.15,.15,.05,x*L,.075,s*W*.48,0x15181a])),...[-1,1].map(s=>[.02,.04,.08,L/2,.17,s*W*.34,0xfff4cf]),...[-1,1].map(s=>[.02,.04,.08,-L/2,.17,s*W*.34,0xc02a20])])})
+const carGeo=[car(1.08,.4,.32,.5),car(.82,.36,.4,.75),car(2.6,.6,.68,.94),car(1.7,.5,.5,.2,true),car(1.08,.4,.32,.5)],col=[0xf2f2ef,0x1f2327,0x9aa2a8,0x24406e,0xb8281f,0xdcd8cc]
+const KINDS=[{g:0,L:1.08,v:1.9,n:.5,paint:col},{g:1,L:.82,v:1.8,n:.26,paint:col},{g:2,L:2.6,v:1.6,n:.06,paint:[0xe9ece6,0x3f8a4b]},{g:3,L:1.7,v:1.6,n:.1,paint:[0x2d5fa8,0xd9d9d2]},{g:4,L:1.08,v:1.9,n:.08,paint:[0xf2c230,0x1b1d20]}]
+const S=await createStreets({T,root:scene,camera,groundY:()=>0,river:()=>99,rail:()=>99,carGeo,KINDS,phone,lowmem:Q.has('lowmem')||phone,crown:[new T.IcosahedronGeometry(.5,1)],coats:[0x38495b,0x8d603f,0x326463,0xb34232,0xd6bd8e,0x333038],data:'./kageyu/base/',kageyu37:src==='kageyu'?{tokyo:'../tokyo.json'}:src==='half'?{tokyo:'../tokyo-half.json'}:{}})
+S.world.userData.sky.visible=false
+// 車線の線：青=直進 緑=左 橙=右 灰=ふつうの車線
+let dbg=null;function lines(on){if(dbg){scene.remove(dbg);dbg.geometry.dispose();dbg=null}if(!on)return;const p=[],c=[],k=new T.Color();for(const n of S.nets())for(const l of n.all){k.setHex(l.isCx?{1:0x3aa0ff,2:0x3ddc78,4:0xff9a2e}[l.turn]||0xffffff:l.arrow&&!(l.arrow&1)?0xff4fd8:0xfff27a);for(let i=1;i<l.P.length;i++)for(const q of [l.P[i-1],l.P[i]]){p.push(q[0],q[1]+.05,q[2]);c.push(k.r,k.g,k.b)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));scene.add(dbg=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true})))}
+const t=new T.Vector3();let r=30,el=.8,az=0;const go=k=>{const v=V[k]||V.nihonbashi;t.set(v[1],0,v[2]);r=v[3]*(innerWidth<innerHeight?1.35:1);el=v[4];az=v[5];sel.value=k in V?k:'nihonbashi'};go(Q.get('view')||'nihonbashi');if(Q.get('at')){const a=Q.get('at').split(',').map(Number);t.set(a[0],0,a[1]);r=a[2]||r;el=a[3]||el;az=a[4]??az}
+sel.onchange=()=>go(sel.value);for(const b of document.querySelectorAll('[data-src]')){b.setAttribute('aria-pressed',b.dataset.src===src);b.onclick=()=>{const u=new URLSearchParams(location.search);u.set('src',b.dataset.src);u.set('at',[t.x.toFixed(1),t.z.toFixed(1),r.toFixed(1),el.toFixed(2),az.toFixed(2)]);location.search=u}}
+const LB=document.querySelector('#lines');let showL=Q.has('lines');LB.onclick=()=>{showL=!showL;LB.setAttribute('aria-pressed',showL);lines(showL)}
+const P=new Map();cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,e)};cv.onpointerup=cv.onpointercancel=e=>P.delete(e.pointerId)
+cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;if(P.size===1){const k=r/innerHeight*1.1,dx=(e.clientX-o.clientX)*k,dy=(e.clientY-o.clientY)*k;if(e.buttons===2){az-=(e.clientX-o.clientX)*.006;el=Math.max(.12,Math.min(1.5,el+(e.clientY-o.clientY)*.005))}else{t.x-=Math.cos(az)*dx+Math.sin(az)*dy;t.z-=-Math.sin(az)*dx+Math.cos(az)*dy}}
+ else{const [a,b]=[...P.values()],q=e.pointerId===a.pointerId?b:a,d0=Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY),d1=Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY),w=Math.atan2(e.clientY-q.clientY,e.clientX-q.clientX)-Math.atan2(o.clientY-q.clientY,o.clientX-q.clientX);r=Math.max(4,Math.min(260,r*d0/Math.max(20,d1)));az+=Math.atan2(Math.sin(w),Math.cos(w));el=Math.max(.12,Math.min(1.5,el+(e.clientY-o.clientY)*.002))}P.set(e.pointerId,e)}
+cv.oncontextmenu=e=>e.preventDefault();cv.onwheel=e=>{e.preventDefault();r=Math.max(4,Math.min(260,r*Math.exp(e.deltaY*.001)))}
+function size(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}onresize=size;size();if(Q.has('bare'))document.body.classList.add('bare')
+let last=performance.now(),time=1000,drawn=false;const api=window.__lab={S,camera,R,scene,time:()=>time,ready:()=>S.ready(-76),hold:false,tick(dt){time+=dt;S.move(time,-76,1,false)},draw(){camera.position.set(t.x+Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,t.z+Math.cos(az)*Math.cos(el)*r);camera.lookAt(t);R.render(scene,camera)}}
+function frame(now){requestAnimationFrame(frame);if(!api.hold){api.draw();api.tick(Math.min(.1,(now-last)/1000))}last=now;if(!drawn&&S.ready(-76)){drawn=true;lines(showL);LB.setAttribute('aria-pressed',showL);document.querySelector('#stat').textContent=` 読みこみ ${Math.round(S.stat.bytes/1024)}KB、三角形 ${R.info.render.triangles.toLocaleString()}。`}}
+requestAnimationFrame(frame)
+</script></html>

@@ -5,15 +5,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {APP,LINE,U,toWorld,loadCity,raster,inCore,inPoly,polyArea,grid,segDist,railways,S} from './geo.mjs'
-const WORK=process.argv[2],OUT=path.join(APP,'geo29');fs.mkdirSync(OUT,{recursive:true})
+const WORK=process.argv[2],OUT=process.env.SOBU_OUT||path.join(APP,'geo29');fs.mkdirSync(OUT,{recursive:true})
 const ov=k=>JSON.parse(fs.readFileSync(path.join(WORK,'ov',k+'.geojson'))).features
 const r2=v=>Math.round(v*100)/100,med=a=>{a=[...a].sort((p,q)=>p-q);return a[a.length>>1]}
 const city=await loadCity(),R=raster(city.tris),rail=railways()
 const GROUND_Y=(x,z)=>S.ground(x,z)
 // 既存の地面データがある所（四角い範囲の中にも無い所がある）
-const inGround=(x,z)=>R.height(x,z)!==null
+let plain=false   // 地面データの無い試験場（line.json の near を指定した時）で、交差点の信号・横断歩道を作る間だけ 平らな地面とみなす
+const inGround=(x,z)=>plain||R.height(x,z)!==null
 // 車を走らせる範囲。これより外は遠景の道だけ
-const NEAR=z=>z>-235&&z<205
+const NEAR=z=>LINE.near?z>LINE.near[0]&&z<LINE.near[1]:z>-235&&z<205
 const BG=grid(8);for(const b of city.buildings)BG.add(...b.box,b)
 const inBuilding=(x,z,low=.6)=>{for(const b of BG.near(x,z))if(b.h>low&&x>=b.box[0]&&x<=b.box[2]&&z>=b.box[1]&&z<=b.box[3]&&inPoly(x,z,b.poly))return b;return null}
 const sectionOf=x=>(LINE.sections.find(s=>x>=s.x[0]&&x<s.x[1])||(x<0?LINE.sections.at(-1):LINE.sections[0])).id
@@ -141,6 +142,7 @@ count.急すぎて車を通さない道=0;for(const e of edges)if(e.c>0&&e.c<7)f
 // 同じ点に集まる道は高さをそろえる
 for(const n of nodes.values()){const on=n.e.filter(e=>e.c>0);if(!on.length)continue;const ys=on.map(e=>e.a===n?e.y[0]:e.y.at(-1)),y=med(ys);n.y=y;for(const e of on)e.y[e.a===n?0:e.y.length-1]=y}
 for(const [n,h] of hN)n.y??=h
+const road0=R.road;if(LINE.near){plain=true;R.road=()=>true}
 // ---- 横断歩道（Overture の crosswalk の線）と信号
 const near=(x,z,r,f)=>{let d=r,q=null;for(const [e,i] of EG.near(x,z,r)){if(e.dead||f&&!f(e))continue;const v=segDist(x,z,e.p0?.[i-1]??e.p[i-1],e.p0?.[i]??e.p[i]);if(v<d){d=v;q=e}}return q&&{e:q,d}}
 // 道を細かくし直したので さがす表も作り直す
@@ -207,6 +209,7 @@ items.pole.forEach((p,i)=>{const c=[...pg.near(p[0],p[2],10)].filter(j=>j>i).map
  for(const [,j] of c){if((deg.get(i)||0)>=2)break;if((deg.get(j)||0)>=2)continue;const q=items.pole[j];let ok=true
   for(let t=.08;t<.93&&ok;t+=.08){const x=p[0]+(q[0]-p[0])*t,z=p[2]+(q[2]-p[2])*t;if(inBuilding(x,z,1.7)||rail.near(x,z).d<1.9)ok=false}
   if(ok){wires.push([i,j]);deg.set(i,(deg.get(i)||0)+1);deg.set(j,(deg.get(j)||0)+1)}}})
+plain=false;R.road=road0
 // ---- 遠くの建物（PLATEAU LOD1）。今ある建物・線路・道路と重なるものは使わない
 const far=[],FG=grid(8);let over=0,inside=0
 for(const [h,c] of JSON.parse(fs.readFileSync(path.join(WORK,'far.json'))).sort((a,b)=>b[0]-a[0])){
@@ -239,7 +242,7 @@ const waters=[];for(const f of ov('water')){if(!/Polygon/.test(f.geometry.type)|
  for(const poly of f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates){const p=poly[0].map(toWorld).slice(0,-1);if(p.length>2)waters.push(clip(p))}}
 function clip(p){const b=LINE.bbox,[x0,z1]=toWorld([b[0],b[1]]),[x1,z0]=toWorld([b[2],b[3]]);for(const [k,v,s] of [[0,x0,1],[0,x1,-1],[1,z0,1],[1,z1,-1]]){const o=[];for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length],A=(a[k]-v)*s,C=(c[k]-v)*s;if(A>=0)o.push(a);if((A>=0)!==(C>=0)){const t=A/(A-C);o.push([a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t])}}p=o;if(!p.length)break}return p}
 // 川の上に建つ既存の建物（柳橋の船宿など）の下に 台と杭を置く（推定）
-const decks=[];for(const b of city.buildings){if(b.h<1.2||rail.near((b.box[0]+b.box[2])/2,(b.box[1]+b.box[3])/2).d<3)continue;let w=0,n=0;const dx=(b.box[2]-b.box[0])/7,dz=(b.box[3]-b.box[1])/7
+const decks=[];for(const b of LINE.near?[]:city.buildings){if(b.h<1.2||rail.near((b.box[0]+b.box[2])/2,(b.box[1]+b.box[3])/2).d<3)continue;let w=0,n=0;const dx=(b.box[2]-b.box[0])/7,dz=(b.box[3]-b.box[1])/7
  for(let i=.5;i<7;i++)for(let j=.5;j<7;j++){const x=b.box[0]+dx*i,z=b.box[1]+dz*j;if(inPoly(x,z,b.poly)){n++;if(R.water(x,z))w++}}if(n&&w/n>.5)decks.push(b)}
 count.川の上の台=decks.length
 // ---- 書き出し
