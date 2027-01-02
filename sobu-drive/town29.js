@@ -1,7 +1,8 @@
 // 新しい町の 地面と 線路ぎわの写真つき建物（第30版）。データは town29/（scripts/sobu/town.py が作る）
 // 近づいたら読みこみ、離れたら解放する。写真の無い面・読みこみ前の建物は 窓を計算で描く（streets29.js の WALL29）
-import {WALL29} from './streets29.js?v=6'
+import {WALL29} from './streets29.js?v=7'
 import {aged,photo,PHOTO,AGEOF} from './look31.js?v=2'
+const HIDE34={n:1181,id:[774,775]}
 export const TOWNS=[{id:'kinshicho',x:[512.5,960]}],V='?v=1'
 export function createTowns({T,root,see,small,night,smear={},groundColor=c=>c}){
  const url=f=>new URL('./town29/'+f+V,import.meta.url),world=new T.Group();world.userData.sobuTown=true;root.add(world)
@@ -28,7 +29,8 @@ export function createTowns({T,root,see,small,night,smear={},groundColor=c=>c}){
  const blank=new T.DataTexture(new Uint8Array([160,158,150,255]),1,1);blank.needsUpdate=true
  function buildings(buf,smear={}){const dv=new DataView(buf),hn=dv.getUint32(0,true),pn=dv.getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hn))),P=new Int16Array(buf,8+hn,pn>>1),Q=new Uint16Array(buf,8+hn+pn)
   const mats=Array.from({length:Math.max(1,H.pages)},material),bins=new Map();let o=0
-  H.b.forEach(([h,poly,runs],i)=>{const cx=Math.floor((poly[0])/45);for(const [page,n] of runs){const p=page===255?0:page,key=p+','+cx;if(!bins.has(key))bins.set(key,{p,list:[],n:0});const b=bins.get(key);b.list.push([o,n*3,h,i,page===255?0:1]);b.n+=n*3;o+=n*3}})
+  // 藤棚（大横川親水公園）は park34.js が 骨組みで描くので、平たい箱の方は 出さない
+  H.b.forEach(([h,poly,runs],i)=>{const hide=H.b.length===HIDE34.n&&HIDE34.id.includes(i);if(hide){for(const r of runs)o+=r[1]*3;return}const cx=Math.floor((poly[0])/45);for(const [page,n] of runs){const p=page===255?0:page,key=p+','+cx;if(!bins.has(key))bins.set(key,{p,list:[],n:0});const b=bins.get(key);b.list.push([o,n*3,h,i,page===255?0:1]);b.n+=n*3;o+=n*3}})
   const out=[];for(const {p,list,n} of bins.values()){const pos=new Float32Array(n*3),uv=new Float32Array(n*2),sp=new Float32Array(n*3),md=new Int16Array(n*2);let k=0
    for(const [a,c,h,i,has] of list)for(let j=a;j<a+c;j++,k++){pos[k*3]=H.x0+P[j*3]/H.scale;pos[k*3+1]=P[j*3+1]/H.scale-.02;pos[k*3+2]=H.z0+P[j*3+2]/H.scale;uv[k*2]=Q[j*2]/65535;uv[k*2+1]=Q[j*2+1]/65535;sp[k*3]=h;sp[k*3+1]=i%997;sp[k*3+2]=has}
    // 写真が ぼやけて しみに見える壁：写真をやめて、その壁の元の色に 計算した窓を描く

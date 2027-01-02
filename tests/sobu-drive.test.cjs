@@ -246,3 +246,21 @@ test('大きい交差点（junction33）：ほかの道の車道の中だけを 
   assert.deepEqual([...set].map(v=>R.indexOf(v)),[0,5]);assert.deepEqual(ends,[[8,0,0]])
   assert.deepEqual(spans(0,10,s=>s<4||s>4.9,1).length,2);assert.equal(spans(0,1,()=>false).length,0)
 })
+
+test('さんぽ：運転できる駅は すべて 歩ける範囲に入り、駅へ直接とべる', async () => {
+  const html=read('sobu-drive/index.html'),{STOPS}=await import(url('drive.js')),stops=JSON.parse(html.match(/const stops27=(\[\[.*?\]\])\n/)[1].replace(/'/g,'"'))
+  const east=Math.max(512,...stops.map(p=>p[1]+86))
+  assert.ok(html.includes('const EAST20=Math.max(512,...stops27.map(p=>p[1]+86))'));assert.equal(html.includes('Math.min(512,n)'),false)
+  for(const s of STOPS){const q=stops.find(p=>p[0]===s.name);assert.ok(q,s.name);assert.ok(q[1]>-493&&q[1]<east,s.name)}
+  assert.ok(html.includes("g.label='駅へ 行く'"))
+})
+
+test('大横川親水公園（park34）：面と置く物がそろい、車道や線路をふさがない', () => {
+  const d=JSON.parse(read('sobu-drive/geo29/midori.json')),p=d.park34;assert.ok(p,'build.mjs のあとに park.py を動かす')
+  for(const k of ['water','court','spray','lawn','cobble','brick','grass'])assert.ok(p.layers.find(l=>l.k===k)?.i.length>0,k)
+  for(const l of p.layers)assert.ok(Math.max(...l.i)<l.v.length/2&&l.i.length%3===0,l.k)
+  assert.equal(p.court.length,2);assert.equal(p.pergola.length,2);assert.ok(p.rocks.length>800&&p.stairs.length>30)
+  const trees=d.tree.filter(t=>t[3]===34);assert.ok(trees.length>300)
+  for(const r of d.roads)if(r[2]>0&&r[2]<7)for(let i=0;i<r[8].length;i+=3)for(const t of trees)assert.ok(Math.hypot(r[8][i]-t[0],r[8][i+2]-t[2])>r[3]*.9)
+  assert.equal(d.parks.some(q=>q[1].length>300&&Math.min(...q[1].filter((_,i)=>i%2===0))>725&&Math.min(...q[1].filter((_,i)=>i%2===0))<735),false)
+})

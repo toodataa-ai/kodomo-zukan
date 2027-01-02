@@ -1,6 +1,7 @@
 #!/bin/bash
 # 街を作り直したあとの点検を まとめて動かす：bash scripts/sobu/all.sh [出力フォルダ] [URL]
 # つじつま（check）・首都高・地面の穴・テスト・通し運転・自動撮影を 同時に動かす。URL を省くと 画面の点検は しない
+# 両国〜錦糸町の地図（midori.json）を作り直した時は 先に park.py（大横川親水公園）と poles33.mjs --write を動かす
 cd "$(dirname "$0")/../..";O=${1:-/tmp/sobu-check};U=$2;mkdir -p "$O"
 node scripts/sobu/check.mjs --out "$O/check" >"$O/check.log" 2>&1 &
 node scripts/sobu/holes.mjs >"$O/holes.log" 2>&1 &
