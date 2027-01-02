@@ -15,7 +15,7 @@ Object.assign(sun.shadow.camera,{left:-39,right:39,top:36,bottom:-36,near:1,far:
 const FX31=renderer.isWebGLRenderer?L31.install(T):null
 // 空の 色と 雲（総武線の sky31 と 同じ 式）。水面に 映す（空そのものは 前からの 空を 使う）
 // 水面の 小波（総武線の wave31 から 川の表を 使う 部分を のぞいたもの）。fl=流れの 向き
-const WAVEF=`vec2 s31=vec2(0.);vec3 refl31=vec3(0.);
+const WAVEF=`vec2 s31=vec2(0.);vec3 refl31=vec3(0.);float wc31=0.;
 vec3 nd31(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.);float a=hs31(i),b=hs31(i+vec2(1.,0.)),c=hs31(i+vec2(0.,1.)),d=hs31(i+vec2(1.,1.));
  return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
 vec2 wave31(vec2 p,float t,vec2 fm,float px){
@@ -452,7 +452,9 @@ if(fl===0&&T>.3)for(let [X,Z,W,D] of ARCH)if(X!==170&&x>X-W/2&&x<X+W/2)for(let s
 // 川（町の川、南の山から流れてくる）
 let w=0
 {let cx=12+(z<-100+CDZ?5*Math.sin((z+100-CDZ)/34):z<-44&&z>-42+CDZ?4*Math.sin((z+44)/13)*ss(-44,-52,z)*ss(-42+CDZ,-50+CDZ,z):0),dx=Math.abs(x-cx)
-if((z<24&&z>-44||z<-40+CDZ&&z>-100+CDZ)&&dx<3.8){H=Math.min(H,-1.25)}
+// 2027-01-02 利用者：川が 海に 注いでいない → 海岸（z≈30）まで のばし、河口に 向かって 少しずつ 広げる
+if((z<22&&z>-44||z<-40+CDZ&&z>-100+CDZ)&&dx<3.8){H=Math.min(H,-1.25)}
+else if(z>=22&&z<40){let W=3.8+(z-20)*.28,V=-1.25-Math.max(0,z-24)*.06+Math.max(0,dx-W+1.2)*.55;if(V<H)H=V}   // 河口：なだらかな 岸
 else if(z<=-44&&z>=-40+CDZ){let V=-.85+Math.max(0,dx-3.4)*.9;if(V<H){H=V;if(dx<3.6)w=1}}
 if(z<=-98+CDZ){let F=-.85+Math.max(0,-102+CDZ-z)*.022,V=F+Math.max(0,dx-3.4)*1.05;if(V<H){H=V;if(dx<3.6)w=1}}}
 // 深緑峡：高原の水が南の山あいへ流れ落ちる谷
@@ -541,7 +543,7 @@ ground.userData.masks=[];ground.userData.ground=true;ground.setMatrixAt(0,new T.
 }
 // 海：深さで色が変わり（浅瀬は明るい青緑、沖は濃い青）、波がゆれて光り、岸に白い波が寄せる
 if(SOFT)B(65,SEA-.5,0,3000,1,3000,0x3f8ea3)
-else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<15.5&&z<17.5&&z>-70?255:0}  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
+else{const dd=new Uint8Array(GNX*GNZ*2);for(let q=0;q<GNX*GNZ;q++){dd[q*2]=Math.max(0,Math.min(255,Math.round((SEA-GH[q])/5*255)));let x=GX0+(q%GNX)*GS,z=GZ0+Math.floor(q/GNX)*GS;dd[q*2+1]=GW[q]===2||x>4&&x<15.5&&z<17.5&&z>-70?255:x>4&&x<20&&z>=17.5&&z<32&&Math.abs(x-12)<3.8+Math.max(0,z-20)*.28?Math.round(255*Math.max(0,Math.min(1,(32-z)/8))):0}   // 河口では 川の 色から 海の 色へ  // 2027-01-02：東の 岸（x=16 の 低い 地面）まで 水が はみ出して、商店街の 前に 水色の 帯が 見えていた
 const dt=new T.DataTexture(dd,GNX,GNZ,T.RGFormat,T.UnsignedByteType);dt.magFilter=dt.minFilter=T.LinearFilter;dt.wrapS=dt.wrapT=T.ClampToEdgeWrapping;dt.needsUpdate=true
 const sm=new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.05})
 sm.onBeforeCompile=sh=>{sh.uniforms.uT=WFT;sh.uniforms.uD={value:dt};if(FX31)Object.assign(sh.uniforms,SKYU)
@@ -550,19 +552,29 @@ if(FX31)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#includ
 sh.fragmentShader='uniform float uT;uniform sampler2D uD;varying vec3 vSW;\nfloat sh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh2(i),sh2(i+vec2(1,0)),f.x),mix(sh2(i+vec2(0,1)),sh2(i+1.),f.x),f.y);}\n'+sh.fragmentShader
 .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
-vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));
+${FX31?`vec3 c=mix(vec3(.40,.74,.68),vec3(.08,.40,.47),smoothstep(0.,.09,dp));c=mix(c,vec3(.02,.15,.27),smoothstep(.09,.6,dp));
+// 浅瀬：水の底に ゆらめく 光の あみ目
+{vec2 q=vSW.xz*2.6;float ca=pow(1.-abs(sn(q+vec2(uT*.35,uT*.2))-sn(q*1.37-vec2(uT*.28,-uT*.31))),7.);c+=vec3(.55,.75,.62)*ca*.22*(1.-smoothstep(.02,.12,dp));}`:`vec3 c=mix(vec3(.50,.82,.78),vec3(.22,.60,.68),smoothstep(0.,.1,dp));c=mix(c,vec3(.09,.32,.50),smoothstep(.1,.7,dp));`}
 // 川：海より緑がかった濃い色。流れにそった筋
 float rv=texture2D(uD,uv).g;vec3 rc=${FX31?'mix(vec3(.3,.31,.22),vec3(.09,.17,.15),smoothstep(0.,.08,dp))*(.85+.3*sn(vSW.xz*.9+uT*.01))':'mix(vec3(.3,.46,.39),vec3(.14,.28,.29),smoothstep(0.,.1,dp))'};rc*=.93+.12*sn(vec2(vSW.x*.25,vSW.z*3.)+vec2(uT*.6,0.));c=mix(c,rc,rv);
 float n1=sn(vSW.xz*.55+vec2(uT*.25,uT*.1)),n2=sn(vSW.xz*1.7-vec2(uT*.4,-uT*.3));c*=.94+.08*n1+.05*n2;
 float shore=1.-smoothstep(0.,.045,dp),wv=.5+.5*sin(dp*160.-uT*1.8+n1*3.);float foam=shore*smoothstep(.35,.9,wv*.7+n2*.5)+(1.-smoothstep(0.,.012,dp))*.8;
 c=mix(c,vec3(.96,.98,.97),clamp(foam,0.,1.)*.85*(1.-rv*.7));diffuseColor.rgb=c;}`)
 .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);float px=length(vViewPosition)*SC31*.0019/max(.12,abs(v.y))*.32,rv=texture2D(uD,(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)})).g;
- // 総武線と 同じ 小波4段（川は 流れの 向きに）。海は その上に 大きな うねり
- vec2 p=vSW.xz*SC31*.32;s31=wave31(p,uT,mix(vec2(.62,.55),vec2(.5,.36),rv),px);s31+=(1.-rv)*vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9))*.035*clamp(1.5-px*.6,0.,1.);
- vec3 n=normalize(vec3(-s31.x,1.,-s31.y));normal=normalize((viewMatrix*vec4(n,0.)).xyz);roughnessFactor=mix(.14,.32,clamp(px*9.,0.,1.));
- vec3 h=normalize(vec3(-s31.x*.75,1.,-s31.y*.75));float f=.035+.9*pow(1.-max(dot(v,h),0.),4.2);vec3 r=reflect(-v,h);r.y=abs(r.y);refl31=skyc31(r,uT)*f*mix(.85,.6,rv);}`:`{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`}`).replace('#include <opaque_fragment>',FX31?`outgoingLight=outgoingLight*.66+refl31;
-#include <opaque_fragment>`:`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
+${FX31?`{vec3 v=normalize(vViewPosition)*mat3(viewMatrix);vec2 uv=(vSW.xz-vec2(${GX0.toFixed(1)},${GZ0.toFixed(1)}))/vec2(${(GNX*GS).toFixed(1)},${(GNZ*GS).toFixed(1)});float rv=texture2D(uD,uv).g,dp=texture2D(uD,uv).r;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)dp=1.;
+ // 2027-01-02 利用者：海の 水の 質感が 足りない → 岸へ 向かう うねり5本（波長 4〜0.4）＋総武線の 小波。画素より 細かい 波は 消す。川は おだやかに
+ vec2 P=vSW.xz,g=vec2(0.);float t=uT,px=length(vViewPosition)*.0011/max(.15,abs(v.y)),cr=0.,cw=0.,calm=1.-rv*.75;
+ #define WV(dx,dz,L,A,S) {vec2 d=normalize(vec2(dx,dz));float k=6.283/L,ph=dot(d,P)*k-t*S*k,fd=clamp(L/(px*7.)-1.,0.,1.)*calm*(.35+1.1*sn(P*(.6/L)+vec2(dx,dz)*9.+t*.02));g+=d*k*A*cos(ph)*fd;cr+=sin(ph)*fd*A;cw+=fd*A;}
+ WV(.12,-1.,4.1,.05,.55) WV(-.35,-.94,2.3,.026,.42) WV(.55,-.84,1.3,.013,.33) WV(-.6,-.8,.72,.0065,.25) WV(.2,-.98,.41,.0034,.19)
+ vec2 p=P*SC31*.32;g+=wave31(p,t,mix(vec2(.56,.3),vec2(.5,.36),rv),px*SC31*.32/1.1)*.7;s31=g;
+ vec3 n=normalize(vec3(-g.x,1.,-g.y));normal=normalize((viewMatrix*vec4(n,0.)).xyz);roughnessFactor=mix(.05,.24,clamp(px*6.,0.,1.));
+ float f=.02+.98*pow(1.-max(dot(v,n),0.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);refl31=skyc31(r,t)*f*mix(1.,.7,rv);
+ // 日の 照り返し：太陽の 向きに はね返る 所だけ まぶしく、波の 面ごとに きらきら
+ float sd=max(dot(r,sd31),0.),sp=step(.965,hs31(floor(P*26.)+floor(t*7.)));refl31+=vec3(1.,.95,.84)*(1.-nt31s)*(pow(sd,700.)*9.+pow(sd,70.)*.3+sp*pow(sd,14.)*2.2)*(1.-rv*.5);
+ // 白波：うねりの 山の うち 風の 強い 所だけ、沖に 白い くだけ波
+ wc31=smoothstep(.74,1.,cr/max(cw,1e-4))*smoothstep(.6,.82,sn(P*.32+vec2(t*.05,-t*.03)))*smoothstep(.45,.75,sn(P*1.9-vec2(t*.2,t*.1)))*(1.-rv)*smoothstep(.06,.2,dp)*(1.-smoothstep(.012,.04,px))*.8;}`:`{vec2 g=vec2(sin(vSW.x*1.3+uT*1.1)+.7*sin(vSW.z*.9+vSW.x*.4-uT*.8),cos(vSW.z*1.2-uT*.9)+.7*sin(vSW.x*.7-vSW.z*1.1+uT*1.3))*.05+vec2(sn(vSW.xz*2.+uT*.5)-.5,sn(vSW.zx*2.-uT*.4)-.5)*.12;normal=normalize(normal+vec3(g.x,0.,g.y));}`}`).replace('#include <opaque_fragment>',FX31?`outgoingLight=mix(outgoingLight*.5+refl31,vec3(.93,.96,.96)*(1.-nt31s*.7),wc31);
+#include <opaque_fragment>
+gl_FragColor.a=wc31>.3?1.:.5;   // 仕上げで 水面を 見分ける しるし（白波の 所は 映さない）`:`{float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);outgoingLight=mix(outgoingLight,vec3(.78,.88,.93),fr*.38);}
 #include <opaque_fragment>`)}
 const sg=new T.PlaneGeometry(3000,3000,1,1);sg.rotateX(-Math.PI/2);const sea=new T.Mesh(sg,sm);sea.position.set(65,SEA,0);sea.receiveShadow=true;sea.userData.masks=[];scene.add(sea)}
 // 森：山の斜面に針葉樹と広葉樹をまぜて植える
@@ -640,7 +652,8 @@ hidden=[...next];for(let o of touched)touch(o)}}
 
 // Shoreline and river
 for(let [x,w] of [[-28,72],[42,52]])B(x,-.55,18.6,w,.95,.32,0xb8b4a2)
-for(let i=0;i<390;i++)B(rand()*90-45,SEA+.012,rand()*72-30,.15+rand()*1.2,.012,.03+rand()*.08,pick([0x7fbdc0,0x66b0b4,0x3c8295]))
+// 2027-01-02：水面に 波を 描くように したので、海に 置いていた さざ波の 筆あと（390本）は 水面の 波が ない ときだけ
+for(let i=0;i<390;i++){let x=rand()*90-45,z=rand()*72-30,w=.15+rand()*1.2,d=.03+rand()*.08,c=pick([0x7fbdc0,0x66b0b4,0x3c8295]);if(!FX31)B(x,SEA+.012,z,w,.012,d,c)}   // 乱数の 順番は 変えない（ほかの 置き場所が ずれないように）
 for(let i=0;i<350;i++){let x=rand()*69-35,z=rand()*37-18;if(x<8||x>16)B(x,-.024,z,.04+rand()*.22,.035,.1,pick([0xaaba72,0x7e9652,0x879c67]),rand()*3)}
 // Decks follow the grade. Leave the road opening free of piers.
 const PIERS=[]
@@ -3292,15 +3305,26 @@ for(let [g,m] of HALTS)terrain.push([g,m,new T.Sphere(g.position.clone(),20)])
 // 質感：建物・道・屋根・地面に 総武線と 同じ レシピ（コンクリートの ざらつき・雨だれ・舗装の 補修跡と ひび・白線の かすれ・塗装の むら）。木は 風で ゆれる
 if(FX31){L31.edged(mat);L31.aged(matPlain);for(const k in PAT)L31.roof(PAT[k]);L31.sway(fMat)}
 const POST=SOFT?null:(()=>{const rt=new T.WebGLRenderTarget(1,1,{samples:MOB?0:4,type:T.HalfFloatType});rt.depthTexture=new T.DepthTexture(1,1)
-const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()},uAO:{value:0}},depthTest:false,depthWrite:false,
+const m=new T.ShaderMaterial({uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uN:{value:.1},uF:{value:1000},uFocus:{value:20},uR:{value:7},uPx:{value:new T.Vector2()},uAO:{value:0},uSSR:{value:0},uIP:{value:new T.Matrix4()},uCW:{value:new T.Matrix4()},uVP:{value:new T.Matrix4()},uCam:{value:new T.Vector3()},uTm:{value:0},...SKYU},depthTest:false,depthWrite:false,
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:`uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR,uAO;uniform vec2 uPx;varying vec2 vU;
+fragmentShader:`#include <common>
+${FX31?SKYF:''}
+uniform sampler2D tC,tD;uniform float uN,uF,uFocus,uR,uAO,uSSR,uTm;uniform vec2 uPx;uniform mat4 uIP,uCW,uVP;uniform vec3 uCam;varying vec2 vU;
 float lin(float d){float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
 float FZ;
 float coc(vec2 uv){float z=lin(texture2D(tD,uv).r);return clamp(abs(1.-FZ/z)*.85-.14,0.,1.);}
 void main(){FZ=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?(i==1?-.05:.05):0.,i>2?(i==3?-.05:.05):0.);FZ+=min(lin(texture2D(tD,vec2(.5,.52)+o).r),uFocus*1.6);}FZ/=5.;float c0=coc(vU),R=uR*c0;vec3 acc=texture2D(tC,vU).rgb;float ws=1.;
 for(int i=0;i<14;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/14.)*R;vec2 uv=vU+vec2(cos(a),sin(a))*r*uPx;float cs=coc(uv)*uR;float w=clamp(cs-r*.7+.6,0.,1.);acc+=texture2D(tC,uv).rgb*w;ws+=w;}
 vec3 c=acc/ws;
+${FX31?`// 2027-01-02 利用者：水面に 映る 建物 → 総武線と 同じ やり方：水面で はね返った 線を 画面の 奥行きの 中で たどり、ぶつかった 建物・鉄橋・電車・木の 色を 映す（画面の 外の 物は 空の 色）
+{vec4 s0=texture2D(tC,vU);if(uSSR>0.&&s0.a>.4&&s0.a<.6){float raw=texture2D(tD,vU).r;vec4 e=uIP*vec4(vU*2.-1.,raw*2.-1.,1.);vec3 w=(uCW*vec4(e.xyz/e.w,1.)).xyz,v=normalize(uCam-w);
+ float d0=lin(raw);vec2 wob=vec2(sin(w.x*4.1+uTm*1.3)+sin(w.z*2.7-uTm*1.1),sin(w.z*3.7+uTm*1.2)+sin(w.x*2.3+uTm*.9))*.022;vec3 n=normalize(vec3(wob.x,1.,wob.y)),r=reflect(-v,n);r.y=max(r.y,.02);
+ float f=.1+.9*pow(1.-max(dot(v,n),0.),3.),t=(.03+d0*.004)*(1.+.3*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)),prev=0.;vec3 hit=vec3(0.);float ok=0.;
+ for(int i=0;i<${MOB?20:30};i++){vec3 p=w+r*t;vec4 q=uVP*vec4(p,1.);if(q.w<.1)break;vec2 uv=q.xy/q.w*.5+.5;if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)break;float g=q.w-lin(texture2D(tD,uv).r);
+  if(g>.01&&g<.1+t*.3){float a=prev,b=t;for(int k=0;k<4;k++){float h=(a+b)*.5;vec4 q2=uVP*vec4(w+r*h,1.);vec2 u2=q2.xy/q2.w*.5+.5;if(q2.w-lin(texture2D(tD,u2).r)>.005)b=h;else a=h;}
+   vec4 q3=uVP*vec4(w+r*b,1.);vec2 u3=q3.xy/q3.w*.5+.5;vec4 h4=texture2D(tC,u3);vec2 ed=smoothstep(vec2(0.),vec2(.08),u3)*(1.-smoothstep(vec2(.92),vec2(1.),u3));if(h4.a>.6){hit=h4.rgb;ok=ed.x*ed.y*(1.-smoothstep(60.,120.,t));break;}}
+  prev=t;t=t*${MOB?'1.34':'1.25'}+.03;}
+ c=mix(c,c*.55+hit*.6,ok*min(1.,f*1.6+.18));}}`:''}
 // 接地部分・すき間の 自然な 暗さ（総武線の 仕上げと 同じ：実際の 大きさで 約2mの 範囲で まわりより へこんでいる 所）。模型の 目盛りに 直して 使う
 if(uAO>0.){float d0=lin(texture2D(tD,vU).r),R=clamp(uAO/d0,2.,40.),ph=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.283,o=0.;
  for(int i=0;i<8;i++){float a=ph+float(i)*2.4,rr=R*sqrt((float(i)+.6)/8.);vec2 q=vec2(cos(a),sin(a))*rr*uPx;float b=2.*d0-lin(texture2D(tD,vU+q).r)-lin(texture2D(tD,vU-q).r);o+=smoothstep(.003,.03,b)*(1.-smoothstep(.1,.3,b));}
@@ -3510,7 +3534,7 @@ if(MOB)renderer.shadowMap.needsUpdate=(shadowF++&1)===0
 updateTrip(mid,dir)
 if(POST&&stage.classList.contains('diorama')&&!cab){renderer.getDrawingBufferSize(POST.sz);if(POST.rt.width!==POST.sz.x||POST.rt.height!==POST.sz.y)POST.rt.setSize(POST.sz.x,POST.sz.y)
 const u=POST.q.material.uniforms;u.uN.value=camera.near;u.uF.value=camera.far;u.uFocus.value=camera.position.distanceTo(target);u.uPx.value.set(1/POST.sz.x,1/POST.sz.y);u.uR.value=5*renderer.getPixelRatio();u.uAO.value=FX31&&L31.FX.finish?.5/4.26*POST.sz.y/2/Math.tan(camera.fov*pi/360):0
-renderer.setRenderTarget(POST.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(POST.ps,POST.oc)}
+renderer.setRenderTarget(POST.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);if(FX31){const u=POST.q.material.uniforms;u.uSSR.value=L31.FX.water?1:0;u.uIP.value.copy(camera.projectionMatrixInverse);u.uCW.value.copy(camera.matrixWorld);u.uVP.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);u.uCam.value.copy(camera.position);u.uTm.value=WFT.value}renderer.render(POST.ps,POST.oc)}
 else renderer.render(scene,camera)
 }
 function resize(){let w=stage.clientWidth,h=canvas.clientHeight||420;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}

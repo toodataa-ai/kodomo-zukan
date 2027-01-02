@@ -66,7 +66,7 @@ void age31(inout vec3 c,inout float rough,inout float metal,inout vec3 nv,vec3 w
  #endif
  wear31=clamp(wear31,0.,1.);float k=K*wear31,kd=K*mix(.3,1.,wear31);   // k=古さ、kd=新しくても見える 継ぎ目や素地
  c*=1.+k*(.35+.65*grey)*((big-.5)*.24+(mid-.5)*.2*near);
- bool road=up&&w.y<1.2&&grey>.5&&l<.17,mark=up&&l>.55&&w.y<1.2;
+ bool road=up&&w.y<1.2&&w.y>-1.&&grey>.5&&l<.17,mark=up&&l>.55&&w.y<1.2&&w.y>-1.;   // 模型：海の 白波（y=-2.6m）を 白線と まちがえて かすれさせないように、地面より 低い 所は のぞく
  #ifdef BOAT31
  {float wood=step(c.b*1.35,c.r)*step(l,.3)*step(sat,.86);
   float v=up?0.:1.,gr=vn31(vec2(dot(w.xz,vec2(.93,.37))*3.,(up?dot(w.xz,vec2(-.37,.93)):w.y)*60.))*.6+vn31(vec2(dot(w.xz,vec2(.93,.37))*9.,(up?dot(w.xz,vec2(-.37,.93)):w.y)*150.))*.4;
